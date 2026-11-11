@@ -43,6 +43,7 @@ from Model.pipeline import recomendar, respuesta_json
 from api import acceso as acceso_mod
 from api import admin as admin_mod
 from api import captacion as captacion_mod
+from api import texto as texto_mod
 from api import cuentas as cuentas_mod
 from api import fuentes as fuentes_mod
 from api import demo as demo_mod
@@ -92,6 +93,7 @@ from Model.prep import SMMLV as SMMLV_COP
 app.include_router(demo_mod.router)
 app.include_router(admin_mod.router)
 app.include_router(captacion_mod.router)
+app.include_router(texto_mod.router)
 # Aprobación de cuentas de empresas desde /admin (login; ver design/login/CONTRATO_AUTH.md).
 # Sin almacén de la nube conectado responde 503 `no_disponible`.
 app.include_router(cuentas_mod.router)
