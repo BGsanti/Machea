@@ -112,6 +112,69 @@ def guardar(registro: Dict[str, Any]) -> None:
             RESULTADOS_TEXTO.popitem(last=False)
 
 
+_ESTADOS_QUE_AVANZAN = ("nuevo", "en_cola", "llamando", "contactado", "sin_respuesta", "calificado")
+
+
+def aplicar_a_prospecto(registro: Dict[str, Any]) -> Optional[str]:
+    """Lo que se habló por WhatsApp con Camila Texto pasa al prospecto (y de ahí al CRM de Machea).
+
+    Solo para `agente=camila` y solo si la conversación trae el teléfono de un prospecto que ya existe. Devuelve lo que
+    hizo («no_contactar», «demo_agendada», «calificado», «no_interesado») o None si no hizo nada."""
+    if registro.get("agente") != "camila" or not registro.get("telefono"):
+        return None
+    a = captacion.almacen()
+    p = a.por_telefono(captacion._digitos(registro["telefono"]))
+    if p is None:
+        return None
+    v = registro.get("variables") or {}
+    calif = {**(p.get("calificacion") or {})}
+    for k in ("leads_mes", "crm_actual", "fuente_leads"):
+        if v.get(k) not in (None, ""):
+            calif[k] = v[k]
+    if str(v.get("es_decisor") or "").lower() in ("si", "influye", "no", "no_sabe"):
+        calif["es_decisor"] = str(v["es_decisor"]).lower()
+    if str(v.get("interes") or "").lower() in ("alto", "medio", "bajo"):
+        calif["interes"] = str(v["interes"]).lower()
+    if v.get("tiempo_respuesta") not in (None, ""):
+        calif["tiempo_respuesta_texto"] = str(v["tiempo_respuesta"])[:200]
+    if v.get("motivo_no_demo") not in (None, ""):
+        calif["motivo_no_demo"] = str(v["motivo_no_demo"])[:80]
+    demo = _bool(v.get("demo_agendada")) is True
+    no_contactar = _bool(v.get("no_contactar")) is True
+    cambios: Dict[str, Any] = {"calificacion": calif}
+    if str(v.get("tipo_empresa") or "").lower() in captacion.TIPOS_EMPRESA:
+        cambios["tipo_empresa"] = str(v["tipo_empresa"]).lower()
+    if v.get("nombre_contacto"):
+        cambios["contacto_nombre"] = str(v["nombre_contacto"])[:120]
+    if v.get("cargo_contacto"):
+        cambios["contacto_cargo"] = str(v["cargo_contacto"])[:120]
+
+    if no_contactar:
+        wa = {k: x for k, x in (calif.get("whatsapp") or {}).items() if k != "pendiente"}
+        cambios.update(estado="no_contactar", score="X", puntos=0, calificacion={**calif, "whatsapp": wa})
+        resultado = "no_contactar"
+    else:
+        puntos, letra = captacion.puntuar({**calif, "demo_agendada": demo, "no_contactar": False})
+        if demo:
+            cambios.update(estado="demo_agendada", score=letra, puntos=puntos)
+            inicio = captacion._inicio_cita(v.get("fecha_hora_demo"))
+            if not any(c.get("prospecto_id") == p["id"] and c.get("inicio") == inicio and c.get("tipo") == "demo" for c in a.listar_citas()):
+                a.crear_cita({"prospecto_id": p["id"], "tipo": "demo", "inicio": inicio,
+                              "texto_acordado": str(v.get("fecha_hora_demo") or "")[:160] or None,
+                              "canal": "whatsapp", "estado": "confirmada", "origen": "agente_camila"})
+            resultado = "demo_agendada"
+        elif calif.get("interes") == "bajo" or str(calif.get("motivo_no_demo") or "").lower() in ("no_interesado", "ya_tiene_solucion"):
+            cambios.update(estado="no_interesado", score=letra, puntos=puntos)
+            resultado = "no_interesado"
+        elif p.get("estado") in _ESTADOS_QUE_AVANZAN:
+            cambios.update(estado="calificado", score=letra, puntos=puntos)
+            resultado = "calificado"
+        else:
+            resultado = "sin_cambio"
+    a.actualizar(p["id"], **cambios)
+    return resultado
+
+
 @router.post("/webhooks/dapta/texto")
 async def webhook_texto(request: Request):
     secreto = os.environ.get("TEXTO_WEBHOOK_SECRET", "")
@@ -137,4 +200,11 @@ async def webhook_texto(request: Request):
     donde = enmascarar_telefono(registro["telefono"]) if registro["telefono"] else "sin teléfono"
     resultado = {True: "exitosa", False: "sin éxito", None: "sin evaluar"}[registro["exito"]]
     metricas.registrar("texto_recibido", f"Conversación de texto {resultado} ({agente}) · {donde}", "ok")
-    return {"status": "ok"}
+    aplicado = None
+    try:                                           # el resultado pasa al prospecto, sin que un fallo rompa el webhook
+        aplicado = aplicar_a_prospecto(registro)
+        if aplicado:
+            metricas.registrar("texto_aplicado", f"WhatsApp de Camila: {aplicado} · {donde}", "ok")
+    except Exception:
+        logger.exception("webhook texto: no se pudo pasar el resultado al prospecto")
+    return {"status": "ok", **({"prospecto": aplicado} if aplicado else {})}

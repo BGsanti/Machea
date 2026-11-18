@@ -153,3 +153,122 @@ def enviar(pedido: Dict[str, Any]) -> None:
         logger.info("seguimiento WhatsApp enviado: caso=%s tel=...%s", pedido["caso"], pedido["telefono"][-4:])
     except Exception as exc:
         logger.warning("seguimiento WhatsApp falló: %s", exc)
+
+
+# ---------------------------------------------------------------------------
+# Camila (B2B): WhatsApp para calificar y confirmar demos a quien pidió una demostración
+# ---------------------------------------------------------------------------
+#
+# Cuando Camila cuelga, a la persona se le escribe por WhatsApp para seguir calificando o para dejar la demo
+# confirmada. Las respuestas las atiende «Camila Texto» (el agente de texto asignado a esa línea).
+#
+#   plantilla                     cuándo                                               categoría Meta
+#   machea_demo_confirmada        quedó la demo con día y hora exactos                 UTILIDAD
+#   machea_demo_pendiente         pidió la demo y no quedó agendada (no contestó,      UTILIDAD
+#                                 colgó, o quedó solo una franja)
+#   machea_captacion_inicial      lista fría (no pidió nada). APAGADA: exige visto     MARKETING
+#                                 bueno de Diego (Ley 2300 y datos) y CAPTACION_WHATSAPP_FRIO=true
+#
+# Interruptores (todo apagado por defecto, se puede desplegar ya):
+#   CAPTACION_WHATSAPP=true            enciende el envío (además requiere DAPTA_WHATSAPP_CAMILA_FLOW_URL)
+#   DAPTA_WHATSAPP_CAMILA_FLOW_URL     el flow de Dapta que envía la plantilla (distinto del de Manuela)
+#   CAPTACION_WHATSAPP_FRIO=true       permite escribir también a la lista fría
+#
+# Reglas que no se saltan: nunca a quien pidió no ser contactado, número equivocado, no le interesa o su interés fue
+# bajo; una sola vez cada plantilla por prospecto; máximo 2 mensajes al día por teléfono; y solo dentro del horario
+# (fuera de él queda pendiente y lo envía la cola).
+
+import threading
+from datetime import datetime
+
+B2B_DEMO_CONFIRMADA = "machea_demo_confirmada"
+B2B_DEMO_PENDIENTE = "machea_demo_pendiente"
+B2B_CAPTACION_INICIAL = "machea_captacion_inicial"
+
+_NO_ESCRIBIR = {"numero_equivocado", "no_interesado", "ya_tiene_solucion", "pidio_no_ser_contactado"}
+_ESTADOS_BLOQUEADOS = {"no_contactar", "numero_invalido", "no_interesado"}
+_DIAS = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"]
+_MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"]
+
+
+def b2b_activo() -> bool:
+    return os.environ.get("CAPTACION_WHATSAPP", "").lower() == "true" and bool(os.environ.get("DAPTA_WHATSAPP_CAMILA_FLOW_URL"))
+
+
+def fecha_y_hora(inicio_iso: Optional[str]) -> tuple:
+    """'2026-11-24T16:00:00-05:00' -> ('martes 24 de noviembre', '4:00 p. m.'); (None, None) si no es una hora exacta."""
+    try:
+        d = datetime.fromisoformat(str(inicio_iso))
+    except ValueError:
+        return None, None
+    return (f"{_DIAS[d.weekday()]} {d.day} de {_MESES[d.month - 1]}",
+            f"{d.hour % 12 or 12}:{d.minute:02d} {'a. m.' if d.hour < 12 else 'p. m.'}")
+
+
+def plantilla_b2b(p: Dict[str, Any], datos: Dict[str, Any], *, demo: bool, no_contactar: bool, inicio_iso: Optional[str]) -> Optional[str]:
+    """Qué plantilla corresponde (o None si no hay que escribir). No mira horarios ni topes: eso es de preparar_b2b."""
+    if no_contactar or p.get("estado") in _ESTADOS_BLOQUEADOS:
+        return None
+    if str(datos.get("motivo_no_demo") or "").lower() in _NO_ESCRIBIR or str(datos.get("interes") or "").lower() == "bajo":
+        return None
+    if p.get("origen") != "demo_web":
+        return B2B_CAPTACION_INICIAL if os.environ.get("CAPTACION_WHATSAPP_FRIO", "").lower() == "true" and not demo else None
+    if demo and fecha_y_hora(inicio_iso)[0]:
+        return B2B_DEMO_CONFIRMADA
+    return B2B_DEMO_PENDIENTE
+
+
+def preparar_b2b(p: Dict[str, Any], telefono_e164: str, call_id: str, datos: Dict[str, Any], *, demo: bool, no_contactar: bool,
+                 inicio_iso: Optional[str]) -> Optional[Dict[str, Any]]:
+    """El pedido para el flow de WhatsApp de Camila, o None si no se debe escribir (o ya se escribió)."""
+    plantilla = plantilla_b2b(p, datos, demo=demo, no_contactar=no_contactar, inicio_iso=inicio_iso)
+    if not plantilla:
+        return None
+    enviadas = ((p.get("calificacion") or {}).get("whatsapp") or {}).get("enviadas") or []
+    if plantilla in enviadas:
+        return None
+    if call_id:
+        if "b2b:" + call_id in _ENVIADAS:
+            return None
+        _ENVIADAS["b2b:" + call_id] = True
+        while len(_ENVIADAS) > _MAX_ENVIADAS:
+            _ENVIADAS.popitem(last=False)
+    try:
+        limites.tope_simple(llave=f"wa:{telefono_e164[-10:]}", tope=2, segundos=DIA, mensaje="")
+    except Rechazo:
+        logger.warning("seguimiento B2B: tope diario de WhatsApp para ...%s", telefono_e164[-4:])
+        return None
+    fecha, hora = fecha_y_hora(inicio_iso) if plantilla == B2B_DEMO_CONFIRMADA else (None, None)
+    nombre = str(p.get("contacto_nombre") or "").strip().split(" ")[0]
+    return {
+        "agente": "camila",
+        "telefono": telefono_e164,
+        "plantilla": plantilla,
+        "prospecto_id": p.get("id"),
+        "origen": p.get("origen"),
+        # Variables de la plantilla (en Dapta se llaman igual). Nunca vacías: Meta rechaza una variable sin valor.
+        "nombre": nombre or "equipo",
+        "empresa": str(p.get("empresa") or "tu empresa")[:60],
+        "fecha": fecha or "",
+        "hora": hora or "",
+    }
+
+
+def enviar_b2b(pedido: Dict[str, Any]) -> bool:
+    """Dispara el flow de Dapta de Camila. Best-effort: nunca rompe el webhook. True si Dapta lo aceptó."""
+    url = os.environ.get("DAPTA_WHATSAPP_CAMILA_FLOW_URL")
+    if not url:
+        return False
+    try:
+        import httpx
+        with httpx.Client(timeout=15.0) as c:
+            c.post(url, json=pedido).raise_for_status()
+        logger.info("seguimiento B2B WhatsApp enviado: plantilla=%s tel=...%s", pedido["plantilla"], pedido["telefono"][-4:])
+        return True
+    except Exception as exc:
+        logger.warning("seguimiento B2B WhatsApp falló: %s", exc)
+        return False
+
+
+def enviar_b2b_en_segundo_plano(pedido: Dict[str, Any]) -> None:
+    threading.Thread(target=enviar_b2b, args=(pedido,), daemon=True).start()

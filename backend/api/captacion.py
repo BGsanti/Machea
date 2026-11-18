@@ -561,7 +561,66 @@ def procesar_resultado(body: Dict[str, Any]) -> Dict[str, Any]:
                                  "origen": "agente_camila"})
     a.actualizar(p["id"], **cambios)
     metricas.registrar("captacion_resultado", f"Camila: {cambios.get('estado', 'resultado')} ({letra}) · {enmascarar_telefono(p['telefono'])}", "ok")
+    _whatsapp_tras_llamada(a, p, cambios, str(llamada.get("call_id") or llamada.get("id") or ""), datos, demo=demo, no_contactar=no_contactar)
     return {"status": "ok", "prospecto_id": p["id"], "estado": cambios.get("estado"), "score": cambios.get("score"), "cita": bool(cita)}
+
+
+def _marcar_whatsapp(a: Any, p: Dict[str, Any], calif: Dict[str, Any], pedido: Dict[str, Any], *, enviado: bool) -> None:
+    """Deja en la calificación del prospecto qué plantilla se envió (o quedó pendiente), para no repetirla."""
+    wa = {**(calif.get("whatsapp") or {})}
+    if enviado:
+        wa["enviadas"] = [*wa.get("enviadas", []), pedido["plantilla"]]
+        wa["ultimo_envio"] = _ahora_iso()
+        wa.pop("pendiente", None)
+    else:
+        wa["pendiente"] = pedido
+    a.actualizar(p["id"], calificacion={**calif, "whatsapp": wa})
+
+
+def _whatsapp_tras_llamada(a: Any, p: Dict[str, Any], cambios: Dict[str, Any], call_id: str, datos: Dict[str, Any], *,
+                           demo: bool, no_contactar: bool) -> None:
+    """Cuando Camila cuelga: escribe por WhatsApp a quien pidió la demo (ver api/seguimiento.py). Nunca rompe el webhook."""
+    if not seguimiento.b2b_activo():
+        return
+    try:
+        pw = {**p, **cambios}
+        inicio = _inicio_cita(datos.get("fecha_hora_demo")) if demo else None
+        pedido = seguimiento.preparar_b2b(pw, _e164_de_fila(pw), call_id, datos, demo=demo, no_contactar=no_contactar, inicio_iso=inicio)
+        if not pedido:
+            return
+        calif = pw.get("calificacion") or {}
+        if ventana_permitida()[0]:
+            seguimiento.enviar_b2b_en_segundo_plano(pedido)
+            _marcar_whatsapp(a, p, calif, pedido, enviado=True)
+            metricas.registrar("captacion_whatsapp", f"WhatsApp «{pedido['plantilla']}» · {enmascarar_telefono(p['telefono'])}", "ok")
+        else:                                                   # fuera de horario: lo envía la cola cuando abra la ventana
+            _marcar_whatsapp(a, p, calif, pedido, enviado=False)
+            metricas.registrar("captacion_whatsapp", f"WhatsApp «{pedido['plantilla']}» pendiente (fuera de horario) · {enmascarar_telefono(p['telefono'])}", "info")
+    except Exception:
+        logger.exception("captación: no se pudo preparar el WhatsApp posterior a la llamada")
+
+
+def enviar_whatsapp_pendientes(maximo: int = 10) -> int:
+    """Envía los WhatsApp que quedaron esperando el horario. Lo llama la cola (cron cada ~10 min)."""
+    if not seguimiento.b2b_activo() or not ventana_permitida()[0]:
+        return 0
+    a = almacen()
+    enviados = 0
+    for p in a.listar(None, 500):
+        calif = p.get("calificacion") or {}
+        pedido = (calif.get("whatsapp") or {}).get("pendiente")
+        if not pedido:
+            continue
+        if p.get("estado") in ("no_contactar", "numero_invalido", "no_interesado"):      # pidió no ser contactado entre tanto
+            wa = {k: v for k, v in (calif.get("whatsapp") or {}).items() if k != "pendiente"}
+            a.actualizar(p["id"], calificacion={**calif, "whatsapp": wa})
+            continue
+        seguimiento.enviar_b2b_en_segundo_plano(pedido)
+        _marcar_whatsapp(a, p, calif, pedido, enviado=True)
+        enviados += 1
+        if enviados >= maximo:
+            break
+    return enviados
 
 
 # ---------------------------------------------------------------------------
@@ -665,6 +724,7 @@ def procesar_cola(maximo: int = 3) -> Dict[str, Any]:
         return {"status": "fuera_de_horario", "detalle": motivo, "llamados": 0}
     a = almacen()
     ahora = datetime.now(TZ)
+    whatsapp = enviar_whatsapp_pendientes()                   # los mensajes que esperaban el horario salen primero
     liberados = 0
     for p in a.listar("llamando", 500):                       # llamadas sin resultado hace rato: se reprograman
         ult = _fecha(p.get("ultimo_intento"))
@@ -693,7 +753,8 @@ def procesar_cola(maximo: int = 3) -> Dict[str, Any]:
             detalle.append(r["detalle"])
             if "tope diario" in r["detalle"]:
                 break
-    return {"status": "ok", "llamados": llamados, "errores": errores, "liberados": liberados, "en_turno": len(turno), "detalle": detalle}
+    return {"status": "ok", "llamados": llamados, "errores": errores, "liberados": liberados, "en_turno": len(turno), "detalle": detalle,
+            "whatsapp_enviados": whatsapp}
 
 
 @router.post("/api/captacion/cola")
