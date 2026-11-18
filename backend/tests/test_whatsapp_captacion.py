@@ -102,6 +102,21 @@ class TestTrasLaLlamada(unittest.TestCase):
                          (seg.B2B_DEMO_PENDIENTE, "Juan", "Inmobiliaria Prueba", "+573125923915", "camila"))
         self.assertEqual(self.a.obtener(p["id"])["calificacion"]["whatsapp"]["enviadas"], [seg.B2B_DEMO_PENDIENTE])
 
+    def test_llamada_corta_con_interes_bajo_inventado_no_descarta_al_lead(self):
+        """La llamada real de 15 s: el audio no se reconoció, el análisis puso «interés bajo» y el lead quedaba perdido."""
+        p = prospecto(self.a)
+        r = cap.procesar_resultado(llamada(p, "user_hangup", 15470, interes="bajo",
+                                           motivo_no_demo="La llamada terminó antes de que el usuario respondiera."))
+        self.assertEqual(r["estado"], "en_cola")                       # se reintenta, no queda como «no interesado»
+        self.mock_enviar.assert_called_once()
+        self.assertEqual(self.mock_enviar.call_args[0][0]["plantilla"], seg.B2B_DEMO_PENDIENTE)
+
+    def test_conversacion_real_con_interes_bajo_si_descarta(self):
+        p = prospecto(self.a)
+        r = cap.procesar_resultado(llamada(p, "user_hangup", 95000, interes="bajo", motivo_no_demo="no_interesado"))
+        self.assertEqual(r["estado"], "no_interesado")
+        self.mock_enviar.assert_not_called()
+
     def test_demo_agendada_manda_confirmacion_con_fecha_y_hora(self):
         p = prospecto(self.a)
         cap.procesar_resultado(llamada(p, demo_agendada=True, fecha_hora_demo="2026-11-24 16:00", interes="alto"))

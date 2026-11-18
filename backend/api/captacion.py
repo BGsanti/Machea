@@ -56,6 +56,7 @@ router = APIRouter()
 
 TZ = timezone(timedelta(hours=-5))          # Colombia no tiene horario de verano
 MAX_INTENTOS = 3
+CONVERSACION_MINIMA_MS = 30_000
 ESTADOS_NO_LLAMAR = {"no_contactar", "numero_invalido", "no_interesado", "demo_agendada"}
 
 
@@ -511,6 +512,10 @@ def procesar_resultado(body: Dict[str, Any]) -> Dict[str, Any]:
         dur = int(llamada.get("duration_ms") or 0)
     except (TypeError, ValueError):
         dur = 0
+    # Menos de 30 s no es una conversación (la apertura sola dura ~10 s): si colgó o el audio no se reconoció, el análisis
+    # inventa «interés bajo». Se trata como «no se llegó a hablar»: se reintenta y se le escribe por WhatsApp.
+    if dur < CONVERSACION_MINIMA_MS and _bool(datos.get("demo_agendada")) is not True and _bool(datos.get("no_contactar")) is not True:
+        sin_contacto = True
 
     nuevo = a.registrar_llamada({
         "prospecto_id": p["id"], "call_id": str(llamada.get("call_id") or llamada.get("id") or "") or None,
@@ -561,7 +566,8 @@ def procesar_resultado(body: Dict[str, Any]) -> Dict[str, Any]:
                                  "origen": "agente_camila"})
     a.actualizar(p["id"], **cambios)
     metricas.registrar("captacion_resultado", f"Camila: {cambios.get('estado', 'resultado')} ({letra}) · {enmascarar_telefono(p['telefono'])}", "ok")
-    _whatsapp_tras_llamada(a, p, cambios, str(llamada.get("call_id") or llamada.get("id") or ""), datos, demo=demo, no_contactar=no_contactar)
+    _whatsapp_tras_llamada(a, p, cambios, str(llamada.get("call_id") or llamada.get("id") or ""), datos, demo=demo, no_contactar=no_contactar,
+                           sin_contacto=sin_contacto)
     return {"status": "ok", "prospecto_id": p["id"], "estado": cambios.get("estado"), "score": cambios.get("score"), "cita": bool(cita)}
 
 
@@ -578,11 +584,13 @@ def _marcar_whatsapp(a: Any, p: Dict[str, Any], calif: Dict[str, Any], pedido: D
 
 
 def _whatsapp_tras_llamada(a: Any, p: Dict[str, Any], cambios: Dict[str, Any], call_id: str, datos: Dict[str, Any], *,
-                           demo: bool, no_contactar: bool) -> None:
+                           demo: bool, no_contactar: bool, sin_contacto: bool = False) -> None:
     """Cuando Camila cuelga: escribe por WhatsApp a quien pidió la demo (ver api/seguimiento.py). Nunca rompe el webhook."""
     if not seguimiento.b2b_activo():
         return
     try:
+        if sin_contacto and not demo:        # no se habló: lo que el análisis dedujo («interés bajo») no cuenta
+            datos = {k: v for k, v in datos.items() if k not in ("interes", "motivo_no_demo")}
         pw = {**p, **cambios}
         inicio = _inicio_cita(datos.get("fecha_hora_demo")) if demo else None
         pedido = seguimiento.preparar_b2b(pw, _e164_de_fila(pw), call_id, datos, demo=demo, no_contactar=no_contactar, inicio_iso=inicio)
