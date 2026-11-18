@@ -26,6 +26,7 @@ from fastapi import APIRouter, HTTPException, Request
 
 from api import captacion
 from api import grabaciones
+from api import seguimiento
 from api.metricas import enmascarar_telefono, metricas
 
 logger = logging.getLogger("machea.texto")
@@ -163,6 +164,11 @@ def aplicar_a_prospecto(registro: Dict[str, Any]) -> Optional[str]:
                               "texto_acordado": str(v.get("fecha_hora_demo") or "")[:160] or None,
                               "canal": "whatsapp", "estado": "confirmada", "origen": "agente_camila"})
             resultado = "demo_agendada"
+            if inicio and seguimiento.b2b_activo():          # la cita se agendó (o se cambió) por WhatsApp: recordatorios nuevos
+                wa = {**(calif.get("whatsapp") or {})}
+                ya_enviados = [r for r in wa.get("recordatorios") or [] if r.get("enviado")]
+                nuevos = seguimiento.calcular_recordatorios(datetime.now(TZ_BOGOTA), datetime.fromisoformat(inicio), captacion.proxima_ventana)
+                cambios["calificacion"] = {**calif, "whatsapp": {**wa, "demo_inicio": inicio, "recordatorios": ya_enviados + nuevos}}
         elif calif.get("interes") == "bajo" or str(calif.get("motivo_no_demo") or "").lower() in ("no_interesado", "ya_tiene_solucion"):
             cambios.update(estado="no_interesado", score=letra, puntos=puntos)
             resultado = "no_interesado"

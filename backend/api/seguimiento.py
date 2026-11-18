@@ -184,6 +184,8 @@ from datetime import datetime
 B2B_DEMO_CONFIRMADA = "machea_demo_confirmada"
 B2B_DEMO_PENDIENTE = "machea_demo_pendiente"
 B2B_CAPTACION_INICIAL = "machea_captacion_inicial"
+B2B_RECORDATORIO_FECHA = "machea_demo_recordatorio_fecha"      # «tu demostración es el martes 24 a las 4:00 p. m.»
+B2B_RECORDATORIO_HOY = "machea_demo_recordatorio"              # «hoy a las 4:00 p. m. es tu demostración»
 
 _NO_ESCRIBIR = {"numero_equivocado", "no_interesado", "ya_tiene_solucion", "pidio_no_ser_contactado"}
 _ESTADOS_BLOQUEADOS = {"no_contactar", "numero_invalido", "no_interesado"}
@@ -219,7 +221,7 @@ def plantilla_b2b(p: Dict[str, Any], datos: Dict[str, Any], *, demo: bool, no_co
 
 
 def preparar_b2b(p: Dict[str, Any], telefono_e164: str, call_id: str, datos: Dict[str, Any], *, demo: bool, no_contactar: bool,
-                 inicio_iso: Optional[str]) -> Optional[Dict[str, Any]]:
+                 inicio_iso: Optional[str], resumen: str = "") -> Optional[Dict[str, Any]]:
     """El pedido para el flow de WhatsApp de Camila, o None si no se debe escribir (o ya se escribió)."""
     plantilla = plantilla_b2b(p, datos, demo=demo, no_contactar=no_contactar, inicio_iso=inicio_iso)
     if not plantilla:
@@ -251,6 +253,11 @@ def preparar_b2b(p: Dict[str, Any], telefono_e164: str, call_id: str, datos: Dic
         "empresa": str(p.get("empresa") or "tu empresa")[:60],
         "fecha": fecha or "",
         "hora": hora or "",
+        # Contexto para «Camila Texto» (variables de la conversación): cuando la persona responde, ya sabe qué se habló.
+        "nombre_contacto": str(p.get("contacto_nombre") or "")[:80],
+        "demo_agendada": "true" if demo else "false",
+        "fecha_hora_demo": f"{fecha} a las {hora}" if fecha else "",
+        "resumen": str(resumen or "")[:300],
     }
 
 
@@ -272,3 +279,72 @@ def enviar_b2b(pedido: Dict[str, Any]) -> bool:
 
 def enviar_b2b_en_segundo_plano(pedido: Dict[str, Any]) -> None:
     threading.Thread(target=enviar_b2b, args=(pedido,), daemon=True).start()
+
+
+# ---------------------------------------------------------------------------
+# Recordatorios de la cita (los envía la cola, cada ~10 min)
+# ---------------------------------------------------------------------------
+#
+# Cadencia según qué tan lejos esté la demostración (todo a las 10:00 a. m., dentro del horario):
+#   · a más de 10 días: un recordatorio cada 10 días
+#   · desde 5 días antes: uno a los 5 días
+#   · siempre: el día antes y el mismo día (3 horas antes, nunca antes de las 8:00)
+# Un recordatorio no se manda si queda a menos de 2 horas de ahora, a menos de 1 hora del anterior, ni después de la cita.
+
+from datetime import timedelta
+from typing import Callable, List
+
+HORA_RECORDATORIO = 10
+MARGEN_MINIMO = timedelta(hours=2)
+SEPARACION_MINIMA = timedelta(hours=1)
+TOLERANCIA_RETRASO = timedelta(hours=3)      # un recordatorio que se atrasó más que esto (cron caído) ya no se manda
+
+
+def calcular_recordatorios(ahora: datetime, inicio: datetime, ajustar: Callable[[datetime], datetime]) -> List[Dict[str, Any]]:
+    """[{cuando, plantilla, enviado}] en orden. `ajustar` mueve una hora al primer instante dentro del horario."""
+    if inicio <= ahora + MARGEN_MINIMO:
+        return []
+    tz = inicio.tzinfo
+    dias = (inicio.date() - ahora.date()).days
+
+    def a_las(dia, hora=HORA_RECORDATORIO):
+        return datetime(dia.year, dia.month, dia.day, hora, 0, tzinfo=tz)
+
+    candidatos = []
+    if dias > 10:
+        k = 1
+        while (inicio.date() - (ahora.date() + timedelta(days=10 * k))).days >= 5:
+            candidatos.append((a_las(ahora.date() + timedelta(days=10 * k)), B2B_RECORDATORIO_FECHA))
+            k += 1
+    if dias >= 5:
+        candidatos.append((a_las(inicio.date() - timedelta(days=5)), B2B_RECORDATORIO_FECHA))
+    if dias >= 2:
+        candidatos.append((a_las(inicio.date() - timedelta(days=1)), B2B_RECORDATORIO_FECHA))
+    candidatos.append((max(a_las(inicio.date(), 8), inicio - timedelta(hours=3)), B2B_RECORDATORIO_HOY))
+
+    salida: List[Dict[str, Any]] = []
+    for t, plantilla in sorted(candidatos, key=lambda c: c[0]):
+        t = ajustar(t)
+        if t < ahora + MARGEN_MINIMO or t >= inicio - timedelta(minutes=30):
+            continue
+        if salida and t - datetime.fromisoformat(salida[-1]["cuando"]) < SEPARACION_MINIMA:
+            continue
+        salida.append({"cuando": t.isoformat(), "plantilla": plantilla, "enviado": False})
+    return salida
+
+
+def pedido_recordatorio(p: Dict[str, Any], plantilla: str, inicio_iso: str, telefono_e164: str) -> Optional[Dict[str, Any]]:
+    """El pedido para el flow de un recordatorio, o None si ya hay demasiados mensajes hoy a ese teléfono."""
+    try:
+        limites.tope_simple(llave=f"wr:{telefono_e164[-10:]}", tope=2, segundos=DIA, mensaje="")
+    except Rechazo:
+        return None
+    fecha, hora = fecha_y_hora(inicio_iso)
+    if not fecha:
+        return None
+    return {
+        "agente": "camila", "telefono": telefono_e164, "plantilla": plantilla, "prospecto_id": p.get("id"), "origen": p.get("origen"),
+        "nombre": (str(p.get("contacto_nombre") or "").strip().split(" ")[0] or "equipo"),
+        "empresa": str(p.get("empresa") or "tu empresa")[:60], "fecha": fecha, "hora": hora,
+        "nombre_contacto": str(p.get("contacto_nombre") or "")[:80], "demo_agendada": "true", "fecha_hora_demo": f"{fecha} a las {hora}",
+    }

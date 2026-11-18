@@ -186,6 +186,20 @@ Todo vive en `backend/api/seguimiento.py` (reglas) y `backend/api/captacion.py` 
 | No contestó, colgó, o quedó solo una franja | `machea_demo_pendiente` |
 | Lista fría (no pidió nada) | `machea_captacion_inicial`: **apagada** hasta el visto bueno de Diego |
 
+El pedido que recibe el flow de Dapta trae también el contexto para Camila Texto (`nombre_contacto`, `demo_agendada`, `fecha_hora_demo`, `resumen`):
+son las variables del agente, así que cuando la persona responde ya sabe qué se habló y puede confirmar la cita, dar detalles o reprogramarla.
+
+### Recordatorios de la cita
+Al quedar la demo con hora exacta (por llamada o por WhatsApp) se programan en `prospectos.calificacion.whatsapp.recordatorios`; los envía la cola (cron cada 10 min), siempre dentro del horario:
+
+| Faltan | Recordatorios |
+|---|---|
+| Más de 10 días | uno cada 10 días, más el de 5 días antes |
+| De 5 a 10 días | uno a los 5 días antes |
+| Siempre | el día antes (10:00 a. m., plantilla `machea_demo_recordatorio_fecha`) y el mismo día (3 horas antes, nunca antes de las 8:00; plantilla `machea_demo_recordatorio`) |
+
+No se programa uno que quede a menos de 2 horas de ahora ni a menos de 1 hora del anterior. Si la cita cambia por WhatsApp se reprograman; si la persona pide no ser contactada, o el prospecto deja de estar en `demo_agendada`, se cancelan; uno atrasado más de 3 horas (cron caído) ya no se manda.
+
 **Nunca** se escribe a quien pidió no ser contactado, número equivocado, «no me interesa» o interés bajo; una sola vez cada plantilla por prospecto; máximo 2 mensajes al día por teléfono.
 Solo dentro del horario de llamadas: fuera de él el mensaje queda en `prospectos.calificacion.whatsapp.pendiente` y lo envía la cola (`/api/captacion/cola`, cron cada 10 min).
 

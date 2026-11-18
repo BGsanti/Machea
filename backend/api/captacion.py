@@ -585,18 +585,27 @@ def _marcar_whatsapp(a: Any, p: Dict[str, Any], calif: Dict[str, Any], pedido: D
 
 def _whatsapp_tras_llamada(a: Any, p: Dict[str, Any], cambios: Dict[str, Any], call_id: str, datos: Dict[str, Any], *,
                            demo: bool, no_contactar: bool, sin_contacto: bool = False) -> None:
-    """Cuando Camila cuelga: escribe por WhatsApp a quien pidió la demo (ver api/seguimiento.py). Nunca rompe el webhook."""
+    """Cuando Camila cuelga: escribe por WhatsApp a quien pidió la demo (ver api/seguimiento.py) y, si quedó la cita,
+    deja programados los recordatorios. Nunca rompe el webhook."""
     if not seguimiento.b2b_activo():
         return
     try:
         if sin_contacto and not demo:        # no se habló: lo que el análisis dedujo («interés bajo») no cuenta
             datos = {k: v for k, v in datos.items() if k not in ("interes", "motivo_no_demo")}
         pw = {**p, **cambios}
+        calif = {**(pw.get("calificacion") or {})}
         inicio = _inicio_cita(datos.get("fecha_hora_demo")) if demo else None
-        pedido = seguimiento.preparar_b2b(pw, _e164_de_fila(pw), call_id, datos, demo=demo, no_contactar=no_contactar, inicio_iso=inicio)
+        if demo and inicio and not no_contactar:
+            wa = {**(calif.get("whatsapp") or {}), "demo_inicio": inicio,
+                  "recordatorios": seguimiento.calcular_recordatorios(datetime.now(TZ), datetime.fromisoformat(inicio), proxima_ventana)}
+            calif["whatsapp"] = wa
+            pw["calificacion"] = calif
+            a.actualizar(p["id"], calificacion=calif)
+        resumen = datos.get("resumen_llamada") or ""
+        pedido = seguimiento.preparar_b2b(pw, _e164_de_fila(pw), call_id, datos, demo=demo, no_contactar=no_contactar, inicio_iso=inicio,
+                                          resumen=resumen)
         if not pedido:
             return
-        calif = pw.get("calificacion") or {}
         if ventana_permitida()[0]:
             seguimiento.enviar_b2b_en_segundo_plano(pedido)
             _marcar_whatsapp(a, p, calif, pedido, enviado=True)
@@ -608,24 +617,64 @@ def _whatsapp_tras_llamada(a: Any, p: Dict[str, Any], cambios: Dict[str, Any], c
         logger.exception("captación: no se pudo preparar el WhatsApp posterior a la llamada")
 
 
+def _enviar_recordatorios_vencidos(a: Any, p: Dict[str, Any], calif: Dict[str, Any], ahora: datetime) -> int:
+    """Manda los recordatorios de la cita que ya tocan. Devuelve cuántos mandó."""
+    wa = {**(calif.get("whatsapp") or {})}
+    recs = [dict(r) for r in wa.get("recordatorios") or []]
+    if not recs:
+        return 0
+    inicio = _fecha(wa.get("demo_inicio"))
+    cancelar = p.get("estado") != "demo_agendada" or inicio is None or inicio <= ahora
+    enviados, cambio = 0, False
+    for r in recs:
+        if r.get("enviado") or r.get("cancelado"):
+            continue
+        cuando = _fecha(r.get("cuando"))
+        if cancelar:
+            r["cancelado"], cambio = True, True
+            continue
+        if cuando is None or cuando > ahora:
+            continue
+        r["enviado"], cambio = True, True
+        if ahora - cuando > seguimiento.TOLERANCIA_RETRASO:       # se atrasó demasiado (cron caído): ya no tiene sentido
+            r["vencido"] = True
+            continue
+        pedido = seguimiento.pedido_recordatorio(p, r["plantilla"], wa["demo_inicio"], _e164_de_fila(p))
+        if pedido:
+            seguimiento.enviar_b2b_en_segundo_plano(pedido)
+            metricas.registrar("captacion_whatsapp", f"Recordatorio «{r['plantilla']}» · {enmascarar_telefono(p['telefono'])}", "ok")
+            enviados += 1
+        else:
+            r["omitido"] = True
+    if cambio:
+        a.actualizar(p["id"], calificacion={**calif, "whatsapp": {**wa, "recordatorios": recs}})
+    return enviados
+
+
 def enviar_whatsapp_pendientes(maximo: int = 10) -> int:
-    """Envía los WhatsApp que quedaron esperando el horario. Lo llama la cola (cron cada ~10 min)."""
+    """Envía los WhatsApp que esperaban el horario y los recordatorios de citas que ya tocan. Lo llama la cola (cron ~10 min)."""
     if not seguimiento.b2b_activo() or not ventana_permitida()[0]:
         return 0
     a = almacen()
+    ahora = datetime.now(TZ)
     enviados = 0
     for p in a.listar(None, 500):
         calif = p.get("calificacion") or {}
-        pedido = (calif.get("whatsapp") or {}).get("pendiente")
-        if not pedido:
+        wa = calif.get("whatsapp") or {}
+        pedido = wa.get("pendiente")
+        if pedido:
+            if p.get("estado") in ("no_contactar", "numero_invalido", "no_interesado"):      # pidió no ser contactado entre tanto
+                calif = {**calif, "whatsapp": {k: v for k, v in wa.items() if k != "pendiente"}}
+                a.actualizar(p["id"], calificacion=calif)
+            else:
+                seguimiento.enviar_b2b_en_segundo_plano(pedido)
+                _marcar_whatsapp(a, p, calif, pedido, enviado=True)
+                calif = {**calif, "whatsapp": {**{k: v for k, v in wa.items() if k != "pendiente"},
+                                              "enviadas": [*wa.get("enviadas", []), pedido["plantilla"]]}}
+                enviados += 1
+        if p.get("estado") in ("no_contactar", "numero_invalido"):
             continue
-        if p.get("estado") in ("no_contactar", "numero_invalido", "no_interesado"):      # pidió no ser contactado entre tanto
-            wa = {k: v for k, v in (calif.get("whatsapp") or {}).items() if k != "pendiente"}
-            a.actualizar(p["id"], calificacion={**calif, "whatsapp": wa})
-            continue
-        seguimiento.enviar_b2b_en_segundo_plano(pedido)
-        _marcar_whatsapp(a, p, calif, pedido, enviado=True)
-        enviados += 1
+        enviados += _enviar_recordatorios_vencidos(a, p, calif, ahora)
         if enviados >= maximo:
             break
     return enviados
