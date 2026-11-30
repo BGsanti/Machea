@@ -1,22 +1,27 @@
 """
 api/correo.py
 =============
-Envío de los correos del backend (hoy: el enlace de la demo con marca y el aviso al equipo).
+Envío de los correos del backend: la demo con marca, el aviso al equipo y los correos de la cuenta
+(confirmar el correo, recuperar la clave, cuenta aprobada o rechazada).
 
-DOS CAMINOS, en este orden:
-  1. SMTP directo con una cuenta de Gmail y su "contraseña de aplicación".
+TRES CAMINOS, en este orden:
+  1. Resend, por su API HTTPS (el camino de producción desde 2026-11-30).
+         RESEND_API_KEY=<llave con permiso de solo envío para machea.co>   (solo en Render)
+     Opcionales: CORREO_REMITENTE ("Machea <no-responder@machea.co>"), CORREO_RESPUESTA (equipo@machea.co).
+     El dominio machea.co está verificado en Resend (DKIM, SPF y DMARC en Namecheap): llega a la bandeja,
+     no a spam. Usa HTTPS, así que el bloqueo de SMTP de Render no lo afecta.
+  2. SMTP directo con una cuenta de Gmail y su "contraseña de aplicación".
          SMTP_USER=machea.co@gmail.com   SMTP_PASSWORD=<16 letras>
      Opcionales: SMTP_HOST (smtp.gmail.com), SMTP_PORT (465 = SSL; 587 = STARTTLS),
      SMTP_FROM ("Machea <machea.co@gmail.com>"), CORREO_RESPUESTA (equipo@machea.co).
      Sale desde la propia cuenta de Gmail: SPF y DKIM alinean y llega a la bandeja, no a spam.
-  2. Un flow de Dapta con un nodo de Gmail (`DAPTA_EMAIL_FLOW_URL`), que necesita conectar
+  3. Un flow de Dapta con un nodo de Gmail (`DAPTA_EMAIL_FLOW_URL`), que necesita conectar
      Google en Dapta.
 
 Sin ninguno configurado no se envía nada, y la página lo dice (muestra el enlace para abrirlo).
 
-RENDER: el plan GRATIS bloquea el correo saliente (puertos 25, 465 y 587 desde sep-2025); los
-planes de pago (desde Starter) no. Si el servicio volviera al plan gratis, hay que pasar a un
-proveedor por API (Resend, Brevo…).
+RENDER: el plan GRATIS bloquea el correo saliente por SMTP (puertos 25, 465 y 587 desde sep-2025);
+por eso Resend va primero.
 
 Es best-effort: un fallo se registra y NUNCA rompe la respuesta al usuario.
 """
@@ -36,6 +41,12 @@ from api.metricas import metricas
 logger = logging.getLogger("uvicorn.error")
 
 CORREO_RESPUESTA_DEFECTO = "equipo@machea.co"
+REMITENTE_DEFECTO = "Machea <no-responder@machea.co>"
+RESEND_URL = "https://api.resend.com/emails"
+
+
+def _resend_configurado() -> bool:
+    return bool((os.environ.get("RESEND_API_KEY") or "").strip())
 
 
 def _smtp_configurado() -> bool:
@@ -43,7 +54,33 @@ def _smtp_configurado() -> bool:
 
 
 def configurado() -> bool:
-    return _smtp_configurado() or bool(os.environ.get("DAPTA_EMAIL_FLOW_URL"))
+    return _resend_configurado() or _smtp_configurado() or bool(os.environ.get("DAPTA_EMAIL_FLOW_URL"))
+
+
+def _por_resend(payload: Dict[str, Any]) -> None:
+    import httpx
+
+    cuerpo: Dict[str, Any] = {
+        "from": (os.environ.get("CORREO_REMITENTE") or "").strip() or REMITENTE_DEFECTO,
+        "to": [payload["to"]],
+        "subject": payload["subject"],
+        "reply_to": (os.environ.get("CORREO_RESPUESTA") or "").strip() or CORREO_RESPUESTA_DEFECTO,
+    }
+    if payload.get("html"):
+        cuerpo["html"] = payload["html"]
+    if payload.get("text"):
+        cuerpo["text"] = payload["text"]
+    if "\n" in cuerpo["subject"] or "\r" in cuerpo["subject"]:      # igual que el SMTP: un asunto con salto no sale
+        raise ValueError("asunto con salto de línea")
+    clave = os.environ["RESEND_API_KEY"].strip()
+    with httpx.Client(timeout=15.0) as c:
+        r = c.post(RESEND_URL, json=cuerpo, headers={"Authorization": f"Bearer {clave}"})
+    if r.status_code >= 400:                  # el error nunca lleva la llave: solo el código y el nombre que da Resend
+        try:
+            nombre = str((r.json() or {}).get("name") or "")[:60]
+        except ValueError:
+            nombre = ""
+        raise RuntimeError(f"Resend respondió {r.status_code} {nombre}".strip())
 
 
 def _por_smtp(payload: Dict[str, Any]) -> None:
@@ -84,7 +121,9 @@ def _por_flow_de_dapta(payload: Dict[str, Any]) -> None:
 def enviar(payload: Dict[str, Any]) -> None:
     """`payload` = {to, subject, html, text}. No lanza nunca."""
     try:
-        if _smtp_configurado():
+        if _resend_configurado():
+            _por_resend(payload)
+        elif _smtp_configurado():
             _por_smtp(payload)
         elif os.environ.get("DAPTA_EMAIL_FLOW_URL"):
             _por_flow_de_dapta(payload)
@@ -98,7 +137,9 @@ def enviar(payload: Dict[str, Any]) -> None:
 
 
 def modo() -> str:
-    """"smtp", "flow" o "ninguno": por dónde saldría un correo hoy."""
+    """"resend", "smtp", "flow" o "ninguno": por dónde saldría un correo hoy."""
+    if _resend_configurado():
+        return "resend"
     if _smtp_configurado():
         return "smtp"
     return "flow" if os.environ.get("DAPTA_EMAIL_FLOW_URL") else "ninguno"
@@ -108,7 +149,12 @@ def probar() -> Tuple[bool, str]:
     """Inicia sesión en el SMTP SIN enviar nada: comprueba la contraseña de aplicación.
 
     Devuelve (ok, mensaje para mostrar). Nunca incluye la contraseña ni lanza.
+    Con Resend no hay nada que probar sin enviar: la llave es de solo envío y no puede leer el dominio.
     """
+    if _resend_configurado():
+        remitente = (os.environ.get("CORREO_REMITENTE") or "").strip() or REMITENTE_DEFECTO
+        return True, (f"El correo sale por Resend como {remitente}. Para comprobarlo de verdad, crea una cuenta de "
+                      "prueba y revisa Resend → Logs.")
     if not _smtp_configurado():
         if os.environ.get("DAPTA_EMAIL_FLOW_URL"):
             return False, "El correo sale por un flow de Dapta: no se puede probar sin enviar un mensaje."
