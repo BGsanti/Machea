@@ -92,6 +92,8 @@ VARIABLES = [
     ("DEMO_SECRET", "recomendada", "Firma de los enlaces de demo (si falta, se deriva de DAPTA_API_KEY)"),
     ("SUPABASE_ANON_KEY", "recomendada", "Permite probar la base de datos desde el panel"),
     ("ADMIN_TOTP_SECRET", "recomendada", "Segundo factor (código de app de autenticación) para entrar al panel"),
+    ("RESEND_API_KEY", "recomendada", "Llave de Resend (solo envío): por aquí salen todos los correos"),
+    ("CORREO_REMITENTE", "opcional", "Remitente de los correos (por defecto Machea <no-responder@machea.co>)"),
     ("SMTP_USER", "opcional", "Cuenta de Gmail que envía los correos de la demo"),
     ("SMTP_PASSWORD", "opcional", "Contraseña de aplicación de esa cuenta"),
     ("CORREO_EQUIPO", "opcional", "A dónde avisa cada demo solicitada"),
@@ -589,11 +591,11 @@ def _chk_correo() -> Dict[str, Any]:
     meta = {"modo": modo, "ultimo_envio": ok["t"] if ok else None, "ultimo_error": err["t"] if err else None}
     if modo == "ninguno":
         return _res("correo", "Correo (demo con marca)", "comunicacion", SIN_CONFIGURAR,
-                    "Sin SMTP_USER y SMTP_PASSWORD: la demo se entrega solo en pantalla.", **meta)
+                    "Sin RESEND_API_KEY: no sale ningún correo (la demo se entrega solo en pantalla).", **meta)
     if err and (not ok or err["t"] > ok["t"]):
         return _res("correo", "Correo (demo con marca)", "comunicacion", DEGRADADO,
                     "El último envío falló. Usa «Probar conexión».", **meta)
-    via = "Gmail (SMTP)" if modo == "smtp" else "un flow de Dapta"
+    via = {"resend": "Resend", "smtp": "Gmail (SMTP)"}.get(modo, "un flow de Dapta")
     return _res("correo", "Correo (demo con marca)", "comunicacion", OK, f"Configurado por {via}.", **meta)
 
 
