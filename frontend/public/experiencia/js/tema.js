@@ -311,7 +311,13 @@
     var usaEstandar = ESTANDAR && !esMachea;
     // "Pruébalo con tu marca" (js/demo.js): Machea vestido con el color de otra
     // empresa. Es UN solo acento, como en Machea: el color principal de la marca.
-    var demo = esMachea && M.demo && M.demo.primario ? M.demo : null;
+    // El formulario de una empresa del CRM (crm/src/crm/quiz/match.ts pone `M.crm`): sus TRES colores, con el mismo
+    // reparto que su pantalla de Marca promete. El principal va en botones y selecciones (aquí, --marca y --acento),
+    // el de acento en el % de match y el secundario en el texto fuerte, si es lo bastante oscuro para leerse.
+    var crm = esMachea && M.crm && M.crm.primario ? M.crm : null;
+    // El CRM se pinta por el mismo camino que la demo de "Pruébalo con tu marca" (en styles.css, data-demo solo
+    // recolorea con el color de la empresa) y encima suma sus otros dos colores (más abajo).
+    var demo = !crm && esMachea && M.demo && M.demo.primario ? M.demo : crm;
     var paleta = demo
       ? { primario: demo.primario, acento: demo.primario, tinta: PALETA_MACHEA.tinta }
       : esMachea ? PALETA_MACHEA : usaEstandar ? {} : (M.paleta || {});
@@ -425,6 +431,30 @@
         tokens['--sobre-acento'] = textoSobre;
         tokens['--texto-cta'] = textoSobre;
         raiz.dataset.demo = '1';
+        if (crm) {
+          var masLegible = function (c) { return contraste(c, '#ffffff') >= contraste(c, oscuro) ? '#ffffff' : oscuro; };
+          if (crm.acento) {
+            tokens['--crm-acento'] = crm.acento;
+            tokens['--sobre-crm-acento'] = masLegible(crm.acento);
+          }
+          // 7:1 (AAA) contra el fondo: un secundario claro o vivo se queda en el navy de siempre.
+          if (crm.secundario && contraste(crm.secundario, SUPERFICIE_MACHEA.fondo) >= 7) tokens['--tinta'] = crm.secundario;
+          // La tipografía de la empresa (una de las de Google Fonts que el CRM permite). Solo letras, números y
+          // espacios: nada de lo que llegue de afuera se mete tal cual en una hoja de estilos ni en una dirección.
+          var fuenteCrm = M.crmFuente;
+          if (typeof fuenteCrm === 'string' && /^[A-Za-z0-9 ]{2,40}$/.test(fuenteCrm)) {
+            tokens['--fuente-titulos'] = '"' + fuenteCrm + '", system-ui, -apple-system, "Segoe UI", sans-serif';
+            tokens['--fuente-cuerpo'] = tokens['--fuente-titulos'];
+            if (!document.getElementById('gdf-fuente-crm')) {
+              var hoja = document.createElement('link');
+              hoja.id = 'gdf-fuente-crm';
+              hoja.rel = 'stylesheet';
+              hoja.href = 'https://fonts.googleapis.com/css2?family=' + encodeURIComponent(fuenteCrm).replace(/%20/g, '+') + ':wght@400;700&display=swap';
+              document.head.appendChild(hoja);
+            }
+          }
+          raiz.dataset.crm = '1';
+        }
       } else {
         tokens['--sobre-marca'] = '#ffffff';
         tokens['--sobre-acento'] = '#ffffff';

@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { and, count, eq, gte, lt, ne, notInArray, sql, sum } from "drizzle-orm";
 import { bd } from "@/db/cliente";
 import { empresaActual } from "@/db/empresa";
-import { candidatos, casos, eventos, formularios, inmuebles, invitaciones, oportunidades, proyectos, tareas, usuarios } from "@/db/esquema";
+import { candidatos, casos, eventos, formularios, oportunidades, tareas } from "@/db/esquema";
 import { soloVeLoSuyo } from "@/auth/permisos";
 import type { Usuario } from "@/auth/sesion";
 import { Tarjeta } from "@/ui/basicos";
@@ -14,7 +14,7 @@ import { formatoFechaHora, formatoMoneda } from "../formato";
 import { obtenerObjeto } from "../objetos";
 import { etapasCerradas } from "../opciones";
 import { perfilDe } from "../perfiles";
-import { ejecutarInforme, listaInformes, obtenerConfiguracion, obtenerPreferencias } from "../servidor/consultas";
+import { obtenerConfiguracion, obtenerPreferencias } from "../servidor/consultas";
 import { recientes } from "../servidor/repositorio";
 import { periodoDe, resumenPanel } from "../servidor/panel";
 import { EncabezadoInicio } from "./encabezado-inicio";
@@ -22,7 +22,7 @@ import { ListaParaHoy } from "./inicio-hoy";
 import { PaginaMiDia } from "./mi-dia";
 import { AvisoLeadsAtascados } from "./leads-atascados";
 import { PanelGerente } from "./panel-gerente";
-import { PrimerosPasos, TarjetaInformes, type InformeWidget, type PasoInicial } from "./inicio-cliente";
+import { PrimerosPasos, type PasoInicial } from "./inicio-cliente";
 
 export async function PaginaInicio({ usuario, app, parametros = {} }: { usuario: Usuario; app: string; parametros?: Record<string, string | string[] | undefined> }) {
   // Un asesor ve «Mi día»: solo lo suyo. El gerente, el dueño y quien solo consulta ven el panel del equipo.
@@ -33,24 +33,15 @@ export async function PaginaInicio({ usuario, app, parametros = {} }: { usuario:
   const en7 = new Date(ahora.getTime() + 7 * 864e5);
   const hoy = fechaLocal();
 
-  const [prefs, config, vistos, todos] = await Promise.all([
-    obtenerPreferencias(usuario.id),
-    obtenerConfiguracion(),
-    recientes(usuario.id, 8),
-    listaInformes(),
-  ]);
+  const [prefs, config, vistos] = await Promise.all([obtenerPreferencias(usuario.id), obtenerConfiguracion(), recientes(usuario.id, 8)]);
 
   const perfil = perfilDe(config.perfil);
-  const tablaCatalogo = perfil.catalogo?.objeto === "proyectos" ? proyectos : perfil.catalogo?.objeto === "inmuebles" ? inmuebles : null;
-  const [[conLeads], [conLlamadas], [conEventos], [conTareas], [conFormularios], [conCatalogo], [conEquipo], [conInvitaciones], tareasHoy, citas] = await Promise.all([
+  const [[conLeads], [conLlamadas], [conEventos], [conTareas], [conFormularios], tareasHoy, citas] = await Promise.all([
     db.select({ n: count() }).from(candidatos).where(eq(candidatos.empresaId, empresaId)),
     db.select({ n: count() }).from(tareas).where(and(eq(tareas.empresaId, empresaId), eq(tareas.tipo, "llamada"))),
     db.select({ n: count() }).from(eventos).where(eq(eventos.empresaId, empresaId)),
     db.select({ n: count() }).from(tareas).where(eq(tareas.empresaId, empresaId)),
     db.select({ n: count() }).from(formularios).where(eq(formularios.empresaId, empresaId)),
-    tablaCatalogo ? db.select({ n: count() }).from(tablaCatalogo).where(eq(tablaCatalogo.empresaId, empresaId)) : Promise.resolve([{ n: 0 }]),
-    db.select({ n: count() }).from(usuarios).where(eq(usuarios.empresaId, empresaId)),
-    db.select({ n: count() }).from(invitaciones).where(eq(invitaciones.empresaId, empresaId)),
     db
       .select({ id: tareas.id, asunto: tareas.asunto, fechaVencimiento: tareas.fechaVencimiento, prioridad: tareas.prioridad })
       .from(tareas)
@@ -72,44 +63,18 @@ export async function PaginaInicio({ usuario, app, parametros = {} }: { usuario:
       .limit(50),
   ]);
 
+  // Solo pasos que llevan a una sección con botón en la barra: formularios, leads, citas y las tareas del día.
   const paso = {
     formulario: { id: "formulario", titulo: perfil.id === "machea" ? "Cree el formulario de demo" : "Cree su primer formulario", texto: "Arme las preguntas, ponga su marca y publíquelo.", href: "/formularios", icono: "ClipboardList", hecho: (conFormularios?.n ?? 0) > 0 },
-    catalogo: perfil.catalogo
-      ? {
-          id: "catalogo",
-          titulo: perfil.catalogo.objeto === "proyectos" ? "Cargue sus proyectos" : "Cargue sus inmuebles",
-          texto: "Los leads y los formularios pueden preguntar por uno.",
-          href: `/ventas/o/${perfil.catalogo.objeto}?nuevo=1`,
-          icono: perfil.catalogo.icono,
-          hecho: (conCatalogo?.n ?? 0) > 0,
-        }
-      : null,
-    equipo: { id: "equipo", titulo: "Invite a su equipo", texto: "Cada asesor ve solo sus leads y los nuevos se reparten por turnos.", href: "/equipo", icono: "UserCog", hecho: (conEquipo?.n ?? 0) > 1 || (conInvitaciones?.n ?? 0) > 0 },
     leads: { id: "leads", titulo: perfil.id === "machea" ? "Agregue sus primeros prospectos" : "Agregue sus primeros leads", texto: "Cree uno o importe una lista en CSV.", href: "/ventas/o/candidatos?importar=1", icono: "UserPlus", hecho: (conLeads?.n ?? 0) > 0 },
     llamada: { id: "llamada", titulo: "Registre una llamada", texto: "Con un clic deja el resultado y el seguimiento.", href: "/ventas/o/candidatos", icono: "PhoneCall", hecho: (conLlamadas?.n ?? 0) > 0 },
     cita: { id: "cita", titulo: perfil.id === "machea" ? "Agende una demo" : perfil.id === "constructora" ? "Agende una visita" : "Agende una visita", texto: "Aparece en el calendario y en «Mis citas».", href: "/ventas/p/calendario", icono: "CalendarPlus", hecho: (conEventos?.n ?? 0) > 0 },
     tarea: { id: "tarea", titulo: "Cree una tarea de seguimiento", texto: "Le aparece aquí el día que toca.", href: "/ventas/o/tareas?nuevo=1", icono: "ListChecks", hecho: (conTareas?.n ?? 0) > 0 },
   };
-  const pasos: PasoInicial[] = (perfil.id === "machea"
-    ? [paso.formulario, paso.leads, paso.equipo, paso.llamada, paso.cita, paso.tarea]
-    : [paso.formulario, paso.catalogo, paso.equipo, paso.leads, paso.llamada, paso.cita]
-  ).filter((p): p is PasoInicial => p !== null);
+  const pasos: PasoInicial[] =
+    perfil.id === "machea" ? [paso.formulario, paso.leads, paso.llamada, paso.cita, paso.tarea] : [paso.formulario, paso.leads, paso.llamada, paso.cita];
   const completos = pasos.every((p) => p.hecho);
   const primerosPasosOcultos = prefs.sugerenciasOcultas.includes("primeros-pasos");
-
-  const widgets = async (objeto: string): Promise<InformeWidget[]> =>
-    Promise.all(
-      todos
-        .filter((i) => i.objeto === objeto)
-        .slice(0, 6)
-        .map(async (i) => ({ id: i.id, nombre: i.nombre, tipoGrafico: i.tipoGrafico, resultado: await ejecutarInforme(i, usuario.id) })),
-    );
-  const [deCandidatos, deOportunidades, deContactos, deCasos] = await Promise.all([
-    widgets("candidatos"),
-    widgets("oportunidades"),
-    widgets("contactos"),
-    widgets("casos"),
-  ]);
 
   const hora = Number(new Intl.DateTimeFormat("es-CO", { timeZone: ZONA_HORARIA, hour: "numeric", hourCycle: "h23" }).format(ahora));
   const saludo = hora < 5 ? "Buenas noches" : hora < 12 ? "Buenos días" : hora < 19 ? "Buenas tardes" : "Buenas noches";
@@ -128,7 +93,7 @@ export async function PaginaInicio({ usuario, app, parametros = {} }: { usuario:
 
       {usuario.rol === "admin" ? <AvisoLeadsAtascados empresaId={empresaId} app={app} /> : null}
 
-      <PanelGerente r={resumen} moneda={config.moneda} etiquetaNegocios={perfil.inicio.etiquetaNegocios} dias={dias} />
+      <PanelGerente r={resumen} dias={dias} />
 
       {completos ? null : <PrimerosPasos pasos={pasos} esAdmin={usuario.rol === "admin"} sinLeads={(conLeads?.n ?? 0) === 0} oculto={primerosPasosOcultos} />}
 
@@ -190,23 +155,6 @@ export async function PaginaInicio({ usuario, app, parametros = {} }: { usuario:
           </Tarjeta>
         </div>
       </div>
-
-      <section aria-label="Informes" className="space-y-3">
-        <h2 className="text-base font-semibold text-slate-800">Sus informes</h2>
-        <div className="grid gap-4 lg:grid-cols-2">
-          <TarjetaInformes objeto="candidatos" informes={deCandidatos} moneda={config.moneda} app={app} />
-          <TarjetaInformes objeto="oportunidades" informes={deOportunidades} moneda={config.moneda} app={app} />
-          <TarjetaInformes objeto="contactos" informes={deContactos} moneda={config.moneda} app={app} />
-          <TarjetaInformes objeto="casos" informes={deCasos} moneda={config.moneda} app={app} />
-        </div>
-        <p className="text-sm text-slate-500">
-          Cree sus propios informes en{" "}
-          <Link href="/ventas/p/analisis" className="text-marca-700 hover:underline">
-            Análisis
-          </Link>
-          : aparecerán aquí automáticamente.
-        </p>
-      </section>
     </div>
   );
 }

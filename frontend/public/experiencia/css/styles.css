@@ -6597,6 +6597,13 @@ html[data-demo='1'] .gdf-confirm-llamada--error {
   color: #b3261e;
 }
 
+/* El formulario de una empresa del CRM (js/tema.js, data-crm): el % de match va en su color de acento, como
+   promete su pantalla de Marca. El botón principal sigue en su color principal (--acento del quiz). */
+html[data-crm='1'] .gdf-project-badge {
+  background: var(--crm-acento, var(--acento));
+  color: var(--sobre-crm-acento, var(--sobre-acento));
+}
+
 /* -------------------------------------------------------------------------
    Hoja "Antes de llamarte" (templates.js, permisoLlamada): permiso para compartir
    los datos con la empresa dueña del proyecto antes de que Manuela llame

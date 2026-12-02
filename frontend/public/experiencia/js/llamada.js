@@ -133,8 +133,11 @@
       cb({ estado: 'lista', real: false, mensaje: 'Demostración: desde este formulario no se hace ninguna llamada.' });
       return;
     }
+    // Formulario de una empresa del CRM: la llamada la pide su CRM (POST <GDF_CRM.base>/llamar), que busca el
+    // proyecto en su catálogo y se la pasa al backend con los mismos topes y horario (crm/src/crm/quiz/match.ts).
+    var crm = window.GDF_CRM;
     var base = (window.GDF_CONFIG || {}).DAPTA_LLAMADA_BASE;
-    if (!base) {
+    if (!base && !crm) {
       cb({ estado: 'error', mensaje: 'Falta window.GDF_CONFIG.DAPTA_LLAMADA_BASE (ver js/config.js).' });
       return;
     }
@@ -143,6 +146,13 @@
     if (!payload) {
       cb({ estado: 'error', mensaje: 'No se pudo armar la llamada: falta el proyecto elegido.' });
       return;
+    }
+    // Los ids del catálogo de una empresa del CRM no son números: se mandan tal cual y el CRM los valida. Con el
+    // motor local la tarjeta se identifica por nombre: el id sale de su proyecto del catálogo (`vm.local`).
+    if (crm && state.answers.operacion !== 'arriendo') {
+      var vm = (state.reco.items || []).filter(function (x) { return x.id === state.chosen; })[0];
+      var idCrm = (vm && vm.local && vm.local.id) || state.chosen;
+      if (idCrm) payload.apartamento.id_proyecto = String(idCrm);
     }
     // De qué formulario viene el lead y, si es una demo con marca, el token firmado: el
     // servidor lo verifica; uno falso o vencido se ignora y Manuela habla como Machea.
@@ -155,7 +165,8 @@
     }
     if (window.GDF_DEMO && window.GDF_DEMO.token) payload.demo = window.GDF_DEMO.token;
 
-    fetch(base.replace(/\/$/, '') + '/api/llamar', {
+    var url = crm ? crm.base + '/llamar' : base.replace(/\/$/, '') + '/api/llamar';
+    fetch(url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
@@ -163,7 +174,7 @@
       .then(function (res) {
         return res.json().then(function (d) {
           if (!res.ok) {
-            console.error('[GDF/llamada] /api/llamar respondió ' + res.status + ':', d);
+            console.error('[GDF/llamada] ' + url + ' respondió ' + res.status + ':', d);
             cb({ estado: 'error', mensaje: d.detail || 'No pudimos iniciar la llamada.' });
             return;
           }
@@ -187,7 +198,7 @@
         });
       })
       .catch(function (err) {
-        console.error('[GDF/llamada] fallo de red contra ' + base, err);
+        console.error('[GDF/llamada] fallo de red contra ' + url, err);
         cb({ estado: 'error', mensaje: 'No pudimos conectar con el servidor de llamadas.' });
       });
   }

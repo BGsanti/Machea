@@ -52,6 +52,7 @@ from api import programados
 from api import grabaciones as grabaciones_mod
 from api import llamadas
 from api import seguimiento
+from api import servicio as servicio_mod
 from api.limites import Rechazo, ip_del_cliente, limites
 from api.metricas import enmascarar_telefono, metricas
 
@@ -103,6 +104,8 @@ app.include_router(fuentes_mod.router)
 # Postgres (esquema `acceso`, supabase/migrations/20261014090000_cuentas_login.sql) y se conectan con
 # DATABASE_URL, solo en las variables de Render. Sin ella, el login y /admin → Cuentas responden 503.
 app.include_router(acceso_mod.router)
+# El match y la llamada para el CRM (api/servicio.py), servidor a servidor con MACHEA_SERVICIO_SECRETO.
+app.include_router(servicio_mod.router)
 acceso_mod.instalar_manejadores(app)
 
 
@@ -417,7 +420,8 @@ class SolicitudLlamada(BaseModel):
     # edad (ver QUESTIONS_ARRIENDO en data.js), y mandar un 0 para cumplir el
     # contrato le diría a Manuela que tiene delante a alguien de cero años.
     edad: Optional[int] = None
-    personas_a_cargo: int
+    # Opcional por lo mismo que la edad: el formulario corto de un proyecto del CRM (api/servicio.py) no la pregunta.
+    personas_a_cargo: Optional[int] = None
     entorno_deseado: str
     # "compra" (por defecto, el recorrido de siempre) o "arriendo". Decide qué
     # le decimos a Manuela que está vendiendo: un canon mensual no se habla
@@ -517,7 +521,7 @@ def api_llamar(payload: SolicitudLlamada, request: Request, tareas: BackgroundTa
         # Lo que el recorrido no preguntó va declarado como tal, no como un 0.
         "edad": payload.edad if payload.edad is not None else "No informada",
         "entorno_deseado": payload.entorno_deseado or "Sin preferencia declarada",
-        "personas_a_cargo": payload.personas_a_cargo,
+        "personas_a_cargo": payload.personas_a_cargo if payload.personas_a_cargo is not None else "No informado",
         "piso_preferido": "Sin preferencia",
         "tipo_operacion": payload.tipo_operacion,
         "tipo_inmueble": payload.tipo_inmueble or "apartamento",

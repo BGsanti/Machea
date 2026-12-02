@@ -86,6 +86,50 @@
   animation: anillo 900ms var(--ease-salida) backwards;
 }
 
+/*
+ * El botón principal del catálogo público (/c/<slug>): lo único que la empresa quiere que se toque. Un anillo que late
+ * con el color de SU marca (--primario), un brillo que lo cruza de vez en cuando y una flecha que se asoma. Se frena al
+ * pasar el cursor, para no moverse justo cuando alguien va a pulsarlo.
+ */
+.boton-resalte {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  animation: resalte-anillo 2.2s ease-out infinite;
+}
+.boton-resalte::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(105deg, transparent 35%, rgb(255 255 255 / 0.5) 50%, transparent 65%);
+  transform: translateX(-130%);
+  animation: resalte-brillo 3.4s ease-in-out infinite;
+  pointer-events: none;
+}
+.boton-resalte .flecha-resalte {
+  display: inline-block;
+  animation: resalte-flecha 1.6s ease-in-out infinite;
+}
+.boton-resalte:hover,
+.boton-resalte:focus-visible,
+.boton-resalte:hover::after,
+.boton-resalte:hover .flecha-resalte {
+  animation-play-state: paused;
+}
+@keyframes resalte-anillo {
+  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--primario) 55%, transparent); }
+  70%, 100% { box-shadow: 0 0 0 16px color-mix(in srgb, var(--primario) 0%, transparent); }
+}
+@keyframes resalte-brillo {
+  0%, 55% { transform: translateX(-130%); }
+  100% { transform: translateX(130%); }
+}
+@keyframes resalte-flecha {
+  0%, 100% { transform: translateX(0); }
+  50% { transform: translateX(5px); }
+}
+
 /* Quien prefiere menos movimiento no ve animaciones: todo aparece de una vez. */
 @media (prefers-reduced-motion: reduce) {
   *,

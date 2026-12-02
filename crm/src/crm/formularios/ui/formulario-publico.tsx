@@ -32,6 +32,7 @@ export function FormularioPublico({
   token,
   nombreEmpresa,
   vistaPrevia = false,
+  fijos,
 }: {
   config: ConfigFormulario;
   catalogo: string[];
@@ -39,8 +40,10 @@ export function FormularioPublico({
   token: string;
   nombreEmpresa: string;
   vistaPrevia?: boolean;
+  /** Respuestas que ya vienen dadas y no se preguntan (en la página de un proyecto: cuál es el proyecto). */
+  fijos?: Record<string, string>;
 }) {
-  const [valores, setValores] = useState<Record<string, string>>({});
+  const [valores, setValores] = useState<Record<string, string>>(fijos ?? {});
   const [autoriza, setAutoriza] = useState(false);
   const [trampa, setTrampa] = useState("");
   const [errores, setErrores] = useState<Record<string, string>>({});
@@ -124,7 +127,7 @@ export function FormularioPublico({
       {config.textos.subtitulo ? <p className="mt-1.5 text-[15px] text-slate-600">{config.textos.subtitulo}</p> : null}
 
       <form onSubmit={enviar} noValidate className="mt-6 space-y-4">
-        {config.campos.map((c, i) => (
+        {config.campos.filter((c) => !(fijos && c.id in fijos)).map((c, i) => (
           <div key={c.id} className="animate-subir" style={{ animationDelay: `${Math.min(i, 8) * 35}ms` }}>
             <Pregunta campo={c} valor={valores[c.id] ?? ""} error={errores[c.id]} catalogo={catalogo} onCambio={(v) => cambiar(c.id, v)} />
           </div>

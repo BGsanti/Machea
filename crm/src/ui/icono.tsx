@@ -92,6 +92,8 @@ import {
   Trash2,
   Palette,
   Image,
+  ImagePlus,
+  FileSpreadsheet,
   Type,
   Send,
   Shield,
@@ -261,6 +263,8 @@ const iconos: Record<string, LucideIcon> = {
   Trash2,
   Palette,
   Image,
+  ImagePlus,
+  FileSpreadsheet,
   Type,
   Send,
 };

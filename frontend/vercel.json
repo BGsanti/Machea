@@ -43,11 +43,19 @@
     {
       "source": "/crm/:path*",
       "destination": "https://machea2.vercel.app/crm/:path*"
+    },
+    {
+      "source": "/p/:slug",
+      "destination": "https://machea2.vercel.app/crm/p/:slug"
+    },
+    {
+      "source": "/c/:slug",
+      "destination": "https://machea2.vercel.app/crm/c/:slug"
     }
   ],
   "headers": [
     {
-      "source": "/((?!admin|acceso|inicio|experiencia|anterior\\.html|crm).*)",
+      "source": "/((?!admin|acceso|inicio|experiencia|anterior\\.html|crm|p/|c/).*)",
       "headers": [
         {
           "key": "X-Content-Type-Options",
@@ -112,7 +120,7 @@
         },
         {
           "key": "Content-Security-Policy",
-          "value": "default-src 'self'; script-src 'self' 'sha256-LO7JRNdyZV0YC5d9Cx4AAuVuR08kBE/j6WcPMxztRXU=' https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://unpkg.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://machea-api.onrender.com https://*.tile.openstreetmap.org https://unpkg.com; connect-src 'self' https://machea-api.onrender.com https://ndfsrstnzttbmcxukixw.supabase.co https://photon.komoot.io; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'; upgrade-insecure-requests"
+          "value": "default-src 'self'; script-src 'self' 'sha256-l3wfESf051l6etQFyBGwJXoUhUoQUMWazdCgabhEIX0=' https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://unpkg.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://machea-api.onrender.com https://*.tile.openstreetmap.org https://unpkg.com; connect-src 'self' https://machea-api.onrender.com https://ndfsrstnzttbmcxukixw.supabase.co https://photon.komoot.io; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'; upgrade-insecure-requests"
         }
       ]
     },

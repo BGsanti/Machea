@@ -107,6 +107,7 @@ export function enlacePermitido(rol: unknown, id: string): boolean {
     case "automatizacion":
       return puede(rol, "automatizar");
     case "su-cuenta":
+    case "configuracion":
       return puede(rol, "configurar");
     default:
       return true;

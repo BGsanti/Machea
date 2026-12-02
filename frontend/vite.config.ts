@@ -17,6 +17,16 @@ export default defineConfig({
         target: process.env.MACHEA_API_LOCAL || 'http://127.0.0.1:8100',
         changeOrigin: false,
       },
+      // El CRM en el mismo sitio, como en producción (vercel.json): /crm, y las páginas públicas de cada empresa
+      // (/p/<proyecto>, /c/<catálogo>), que allá viven en /crm/p y /crm/c. El CRM corre con CRM_BASE_PATH=/crm.
+      // Así el quiz (?fuente=crm) llama a /crm/api/quiz/... sin salir de su origen.
+      // ws: el CRM en `next dev` no hidrata sin su websocket de recarga.
+      '^/crm(/.*)?$': { target: process.env.CRM_LOCAL || 'http://127.0.0.1:3123', changeOrigin: false, ws: true },
+      '^/(p|c)/[a-z0-9-]+/?$': {
+        target: process.env.CRM_LOCAL || 'http://127.0.0.1:3123',
+        changeOrigin: false,
+        rewrite: (ruta: string) => `/crm${ruta}`,
+      },
     },
   },
   build: {

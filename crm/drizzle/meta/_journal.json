@@ -36,6 +36,34 @@
       "when": 1793660703216,
       "tag": "0004_limpiar_asteriscos_descripcion",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796153436762,
+      "tag": "0005_catalogo_desde_archivo",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796154545245,
+      "tag": "0006_formulario_de_proyecto",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796156056533,
+      "tag": "0007_match_del_crm",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1796176910831,
+      "tag": "0008_tipografia_de_la_marca",
+      "breakpoints": true
     }
   ]
 }

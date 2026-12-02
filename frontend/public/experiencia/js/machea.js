@@ -231,6 +231,9 @@
   }
 
   function base() {
+    // Formulario de una empresa del CRM (js/crm-respaldo.js): el match lo pide su CRM, que le manda al modelo el
+    // catálogo de esa empresa (crm/src/crm/quiz/match.ts). Mismo contrato que /api/recomendar.
+    if (window.GDF_CRM) return window.GDF_CRM.base;
     return (window.GDF_CONFIG && window.GDF_CONFIG.MACHEA_BASE) || '';
   }
 

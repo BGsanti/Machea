@@ -692,6 +692,19 @@ export const configuracion = crm.table("configuracion", {
   /** En cuántos minutos debe contactarse un lead nuevo: más allá, se marca como atrasado. */
   slaMinutos: integer().notNull().default(5),
   impuestoPorcentaje: numeric({ precision: 5, scale: 2, mode: "number" }).notNull().default(19),
+  /** Los 3 colores de la marca, para el catálogo, las páginas de proyecto y el formulario de match. */
+  marcaColores: jsonb().$type<{ primario: string; secundario: string; acento: string }>(),
+  /** La tipografía de la marca (una de las de src/crm/catalogo/tipografias.ts, de Google Fonts). Null: la de Machea. */
+  marcaFuente: text(),
+  /** El logo en el almacén de archivos (src/crm/catalogo/almacen.ts) y su tipo. */
+  logoLlave: text(),
+  logoTipo: text(),
+  /** Va en la dirección pública del catálogo, /c/<slug>; único entre todas las empresas. */
+  catalogoSlug: text().unique(),
+  /** El formulario que sale en la página de cada proyecto (/p/<slug>), de la plantilla «apartamento». */
+  formularioProyectoId: uuid().references(() => formularios.id, { onDelete: "set null" }),
+  /** Lo que la empresa cambió de las preguntas del formulario de match (src/crm/quiz/preguntas.ts). Null: las de siempre. */
+  matchPreguntas: jsonb().$type<Record<string, unknown>>(),
   actualizadoEn: marcaTiempo().notNull().defaultNow(),
 });
 
@@ -720,7 +733,57 @@ export const proyectos = crm.table("proyectos", {
   activo: boolean().notNull().default(true),
   sitioWeb: text(),
   descripcion: text(),
-});
+  // Lo que pide el match de Machea y lo que muestra la página del proyecto (src/crm/catalogo/).
+  localidad: text(),
+  habitaciones: integer().array(),
+  banos: integer(),
+  amenidades: text().array(),
+  operacion: text().notNull().default("venta"),
+  /** Va en su página pública /p/<slug>; único entre todas las empresas. */
+  slug: text(),
+  /** Por qué no entra al match (sin ciudad Bogotá, localidad, precio o segmento), o null si entra. */
+  motivoFueraDelMatch: text(),
+}, (t) => [uniqueIndex().on(t.slug), index().on(t.empresaId)]);
+
+/** Fotos de cada proyecto, en el orden en que se muestran: la primera es la portada. El archivo vive en el almacén (`llave`). */
+export const fotosProyecto = crm.table(
+  "fotos_proyecto",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    empresaId: empresa(),
+    proyectoId: uuid()
+      .notNull()
+      .references(() => proyectos.id, { onDelete: "cascade" }),
+    orden: integer().notNull().default(0),
+    llave: text().notNull(),
+    tipo: text().notNull(),
+    ancho: integer().notNull(),
+    alto: integer().notNull(),
+    bytes: integer().notNull(),
+    creadoEn: marcaTiempo().notNull().defaultNow(),
+  },
+  (t) => [index().on(t.proyectoId), uniqueIndex().on(t.llave)],
+);
+
+/**
+ * Lo que pasa en el formulario de match de una empresa (/experiencia con ?fuente=crm, src/crm/quiz/): cada match,
+ * lead y llamada pedida. Sirve para los topes por persona (`ipHash`, la misma huella diaria de los formularios) y,
+ * en los leads, guarda la autorización que aceptó: la prueba ante la SIC.
+ */
+export const eventosQuiz = crm.table(
+  "eventos_quiz",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    empresaId: empresa(),
+    tipo: text().$type<"match" | "lead" | "llamada">().notNull(),
+    ipHash: text().notNull(),
+    candidatoId: uuid().references(() => candidatos.id, { onDelete: "set null" }),
+    datos: jsonb().$type<Record<string, unknown>>(),
+    consentimiento: jsonb().$type<{ version: string; texto: string; aceptadaEn: string }>(),
+    creadoEn: marcaTiempo().notNull().defaultNow(),
+  },
+  (t) => [index().on(t.empresaId, t.tipo, t.creadoEn), index().on(t.ipHash, t.creadoEn)],
+);
 
 export const inmuebles = crm.table("inmuebles", {
   ...comunes(),
