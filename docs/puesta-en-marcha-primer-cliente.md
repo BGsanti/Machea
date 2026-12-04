@@ -19,7 +19,7 @@ real son 4 archivos (la numeración de migraciones y dos pantallas de calendario
 | Qué | Resultado |
 |---|---|
 | Backend, pruebas | 379 en verde |
-| CRM, tipos (`tsc`) y pruebas | sin errores · 169 en verde |
+| CRM, tipos (`tsc`) y pruebas | sin errores · 170 en verde |
 | CRM, `next build` (producción) | compila con Next 16.4.5 |
 | Frontend, build y pruebas de acceso | compila · 30 en verde |
 | Escáner de secretos | sin hallazgos críticos |
@@ -30,8 +30,10 @@ desde la web (necesita `FIRECRAWL_API_KEY`), la subida de fotos a Supabase Stora
 
 ## Orden de puesta en producción (el orden importa)
 
-El código nuevo del CRM lee tablas y columnas que todavía no existen en la base. **Si se mezcla a `main` antes de migrar, Vercel despliega
-el CRM y producción queda con errores.** Por eso:
+El código nuevo del CRM lee tablas y columnas que todavía no existen en la base. **Mezclar antes de migrar es seguro**: la sonda de esquema
+(`crm/src/db/esquema-listo.ts`) ahora cubre hasta la 0008 y, mientras falte migrar, el CRM muestra «Estamos actualizando» con los pasos, en vez
+de fallar con errores 500 (hay una prueba que simula la base de producción actual). Aun así, **el CRM no funciona hasta migrar**, así que conviene
+hacerlo el mismo día. Orden recomendado:
 
 1. **Respaldar y revisar.** Con el usuario administrador del Session pooler (5432, `?sslmode=no-verify` para el CRM), solo en tu Terminal:
    contar filas de `drizzle.__drizzle_migrations` (deben ser **4** si falta la 0004, o **5** si ya se aplicó).
@@ -40,7 +42,7 @@ el CRM y producción queda con errores.** Por eso:
 3. **Storage.** Crear en Supabase el bucket **privado `crm-archivos`** (las fotos y los logos viven ahí; en producción el CRM se niega a arrancar sin
    `SUPABASE_URL` y `SUPABASE_SERVICE_KEY`).
 4. **Variables.** Ver la tabla de abajo. Las dos de `MACHEA_SERVICIO_SECRETO` deben ser **idénticas** y de 32+ caracteres.
-5. **Mezclar el PR a `main`.** Vercel despliega el frontend (con los rewrites nuevos de `/c/` y `/p/`) y el CRM (`machea2`).
+5. **Mezclar el PR a `main`** (si no se hizo antes). Vercel despliega el frontend (con los rewrites nuevos de `/c/` y `/p/`) y el CRM (`machea2`).
 6. **Render: Manual Deploy** (no despliega solo). Después, `GET /api/health` y `POST /api/servicio/recomendar` sin la cabecera debe dar 401 (503 si falta la variable en Render).
 7. **Prueba de humo** con tu número (abajo).
 
