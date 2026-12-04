@@ -207,10 +207,68 @@
     });
   }
 
+  // ---------------------------------------------------------------------------
+  // FORMULARIO DE UNA EMPRESA DEL CRM (window.GDF_CRM, ver js/crm-respaldo.js)
+  // ---------------------------------------------------------------------------
+  // Los datos son de esa empresa: el lead va a SU CRM (POST <GDF_CRM.base>/leads, crm/src/crm/quiz/match.ts) y
+  // nada pasa por la base de leads de Machea. Mismas tres reglas de arriba: nunca bloquea y SIEMPRE llama al cb.
+  //   - No se buscan resultados anteriores: el CRM no los devuelve al navegador (serían datos de la empresa).
+  //   - El interés y la llamada los registra el CRM al pedir la llamada (POST <base>/llamar): no hay nada que marcar.
+  function guardarConsultaCrm(state, resultado, cb) {
+    var controller = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+    var terminado = false;
+    var timer = setTimeout(function () { if (controller) controller.abort(); }, TIMEOUT_MS * 2);
+    function terminar(id) {
+      if (terminado) return;
+      terminado = true;
+      clearTimeout(timer);
+      if (cb) cb(id);
+    }
+    fetch(window.GDF_CRM.base + '/leads', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        nombre: state.nombre,
+        apellido: state.apellido,
+        correo: state.correo,
+        telefono: state.telefono,
+        respuestas: state.answers,
+        resultados: (resultado.items || []).slice(0, 10).map(function (vm) {
+          // Con el motor local la tarjeta se identifica por nombre: el id sale de su proyecto del catálogo.
+          var id = (vm.local && vm.local.id) || vm.id;
+          return { id: String(id), nombre: vm.nombre, score: typeof vm.score === 'number' ? vm.score : null };
+        }),
+        autorizacion: autorizacionRegistro(state),
+      }),
+      signal: controller ? controller.signal : undefined,
+    })
+      .then(function (res) {
+        return res.json().then(function (d) {
+          if (!res.ok) {
+            console.warn('[GDF/datos] el CRM no guardó el lead (' + res.status + '):', d && d.detail);
+            terminar(null);
+            return;
+          }
+          terminar(d.id || null);
+        });
+      })
+      .catch(function (err) {
+        console.warn('[GDF/datos] el CRM no respondió:', err && err.message);
+        terminar(null);
+      });
+  }
+
+  var datosCrm = {
+    buscarResultados: function (telefono, correo, cb) { cb({ encontrado: false }); },
+    guardarConsulta: guardarConsultaCrm,
+    marcarInteres: function () {},
+    marcarIntencion: function () {},
+  };
+
   window.GDF = window.GDF || {};
   // En la demo pública (js/demo.js) no se guarda nada: sin `GDF.datos`, main.js salta cada
   // escritura (todas van detrás de un `if (window.GDF.datos)`).
-  window.GDF.datos = window.GDF_DEMO_PUBLICA ? null : {
+  window.GDF.datos = window.GDF_DEMO_PUBLICA ? null : window.GDF_CRM ? datosCrm : {
     buscarResultados: buscarResultados,
     guardarConsulta: guardarConsulta,
     marcarInteres: marcarInteres,

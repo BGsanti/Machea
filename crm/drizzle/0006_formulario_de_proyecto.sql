@@ -1,0 +1,2 @@
+ALTER TABLE "crm"."configuracion" ADD COLUMN "formulario_proyecto_id" uuid;--> statement-breakpoint
+ALTER TABLE "crm"."configuracion" ADD CONSTRAINT "configuracion_formulario_proyecto_id_formularios_id_fk" FOREIGN KEY ("formulario_proyecto_id") REFERENCES "crm"."formularios"("id") ON DELETE set null ON UPDATE no action;

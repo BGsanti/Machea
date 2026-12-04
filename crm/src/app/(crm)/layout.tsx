@@ -1,11 +1,10 @@
 import { urlMachea } from "@/auth/machea";
-import { puede, soloVeLoSuyo } from "@/auth/permisos";
+import { soloVeLoSuyo } from "@/auth/permisos";
 import { modoAuth } from "@/auth/servidor";
 import { requerirUsuario } from "@/auth/sesion";
 import { esEsquemaIncompleto } from "@/db/esquema-listo";
 import { Actualizando } from "@/ui/actualizando";
 import { notificacionesDe, obtenerConfiguracion, tareasAbiertas } from "@/crm/servidor/consultas";
-import { cuantasPersonas } from "@/crm/servidor/equipo-consultas";
 import { procesarBandeja } from "@/crm/servidor/ingesta";
 import { medidorRespuesta } from "@/crm/servidor/panel";
 import { BarraApps } from "@/crm/ui/shell/barra-apps";
@@ -13,7 +12,6 @@ import { AvisosEnVivo } from "@/crm/ui/shell/avisos-en-vivo";
 import { BarraUtilidades } from "@/crm/ui/shell/barra-utilidades";
 import { CuentaMenu } from "@/crm/ui/shell/cuenta-menu";
 import { TarjetaMedidor } from "@/crm/ui/shell/medidor-respuesta";
-import { TarjetaInvitar } from "@/crm/ui/shell/tarjeta-invitar";
 import { PaletaComandos } from "@/crm/ui/shell/paleta-comandos";
 import { Cabecera } from "@/crm/ui/shell/cabecera";
 
@@ -35,11 +33,8 @@ export default async function LayoutCrm({ children }: { children: React.ReactNod
     notificacionesDe(usuario.id),
     tareasAbiertas(usuario.id),
   ]);
-  // Lo que acompaña abajo de la barra lateral. Si algo falla, la barra sale sin esas tarjetas: nunca tumba la página.
-  const [medidor, personas] = await Promise.all([
-    medidorRespuesta(soloVeLoSuyo(usuario.rol) ? usuario.id : null, config.slaMinutos).catch(() => null),
-    puede(usuario.rol, "equipo") ? cuantasPersonas().catch(() => 2) : Promise.resolve(2),
-  ]);
+  // Lo que acompaña abajo de la barra lateral. Si algo falla, la barra sale sin esa tarjeta: nunca tumba la página.
+  const medidor = await medidorRespuesta(soloVeLoSuyo(usuario.rol) ? usuario.id : null, config.slaMinutos).catch(() => null);
   const enMachea = modoAuth() === "machea";
   return (
     <div className="flex h-screen overflow-hidden">
@@ -47,12 +42,7 @@ export default async function LayoutCrm({ children }: { children: React.ReactNod
         empresa={config.nombreEmpresa}
         perfil={config.perfil}
         rol={usuario.rol}
-        pie={
-          <>
-            {personas <= 1 ? <TarjetaInvitar /> : null}
-            {medidor ? <TarjetaMedidor m={medidor} /> : null}
-          </>
-        }
+        pie={medidor ? <TarjetaMedidor m={medidor} /> : null}
         cuenta={<CuentaMenu usuario={{ nombre: usuario.nombre, email: usuario.email, rol: usuario.rol }} urlMachea={enMachea ? urlMachea() : undefined} />}
       />
       <AvisosEnVivo />

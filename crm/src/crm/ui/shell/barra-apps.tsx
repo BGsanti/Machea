@@ -14,8 +14,8 @@ const CLAVE_BARRA = "machea-barra";
 
 /**
  * Barra lateral del panel de Machea. Pantallas anchas: logo, empresa y secciones con nombre; abajo, lo que acompaña todo el
- * día (cómo va la respuesta, invitar al equipo) y la cuenta. Se puede plegar a solo íconos con el botón de arriba; en
- * pantallas angostas está siempre plegada. Las apps completas del CRM quedan en «Más herramientas».
+ * día (cómo va la respuesta) y la cuenta. Se puede plegar a solo íconos con el botón de arriba; en pantallas angostas
+ * está siempre plegada. «Más herramientas» solo aparece si `navMasHerramientas` tiene enlaces (hoy está vacía).
  */
 export function BarraApps({ empresa, perfil, rol, pie, cuenta }: { empresa: string; perfil: string; rol: string; pie?: ReactNode; cuenta: ReactNode }) {
   const ruta = usePathname();
@@ -91,24 +91,26 @@ export function BarraApps({ empresa, perfil, rol, pie, cuenta }: { empresa: stri
           ))}
         </ul>
 
-        <div className="mt-4 border-t border-white/10 pt-3">
-          <button
-            type="button"
-            onClick={() => setMasAbierto(!masAbierto)}
-            aria-expanded={masAbierto}
-            className="flex w-full items-center justify-between rounded-lg px-3 py-2 text-xs font-semibold tracking-wide text-riel-texto uppercase hover:bg-white/8 max-lg:hidden group-data-[colapsada=true]/barra:hidden"
-          >
-            Más herramientas
-            <Icono nombre={masAbierto ? "ChevronDown" : "ChevronRight"} className="size-4" />
-          </button>
-          <ul className={clsx("space-y-0.5", !masAbierto && "hidden", "max-lg:block group-data-[colapsada=true]/barra:block")}>
-            {mas.map((e) => (
-              <li key={e.id}>
-                <Enlace enlace={e} activo={activo?.id === e.id} />
-              </li>
-            ))}
-          </ul>
-        </div>
+        {mas.length > 0 ? (
+          <div className="mt-4 border-t border-white/10 pt-3">
+            <button
+              type="button"
+              onClick={() => setMasAbierto(!masAbierto)}
+              aria-expanded={masAbierto}
+              className="flex w-full items-center justify-between rounded-lg px-3 py-2 text-xs font-semibold tracking-wide text-riel-texto uppercase hover:bg-white/8 max-lg:hidden group-data-[colapsada=true]/barra:hidden"
+            >
+              Más herramientas
+              <Icono nombre={masAbierto ? "ChevronDown" : "ChevronRight"} className="size-4" />
+            </button>
+            <ul className={clsx("space-y-0.5", !masAbierto && "hidden", "max-lg:block group-data-[colapsada=true]/barra:block")}>
+              {mas.map((e) => (
+                <li key={e.id}>
+                  <Enlace enlace={e} activo={activo?.id === e.id} />
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
       </nav>
 
       <div className="shrink-0 space-y-2 px-2 pb-3 lg:px-3 group-data-[colapsada=true]/barra:px-2">

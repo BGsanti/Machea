@@ -5,13 +5,19 @@ import type { CampoForm, ConfigFormulario } from "./tipos";
  * por defecto. La empresa las edita como quiera; nada es obligatorio salvo el nombre y el teléfono.
  */
 
-export type PlantillaId = "comprador" | "proyecto" | "demo";
+export type PlantillaId = "comprador" | "proyecto" | "demo" | "apartamento";
 
 export const PLANTILLAS: Record<PlantillaId, { etiqueta: string; descripcion: string }> = {
   comprador: { etiqueta: "Interesado en un inmueble", descripcion: "Compra o arriendo, tipo de inmueble, zona y presupuesto." },
   proyecto: { etiqueta: "Interesado en un proyecto", descripcion: "Proyecto, ingresos del hogar, subsidio y cuota inicial." },
   demo: { etiqueta: "Agenda una demo (empresas)", descripcion: "Tipo de empresa, leads al mes, pauta y qué quiere resolver." },
+  apartamento: { etiqueta: "Página de un proyecto", descripcion: "Para la pauta de un solo apartamento: contacto, dos preguntas y la llamada." },
 };
+
+/** La casilla con la que la persona pide que la llamen ya (la página de cada proyecto la trae). */
+export const CAMPO_LLAMADA = "quiere_llamada";
+/** La pregunta del proyecto: en la página de un proyecto viene llena y escondida. */
+export const CAMPO_PROYECTO = "interes";
 
 const campo = (c: CampoForm): CampoForm => c;
 
@@ -87,6 +93,25 @@ export function textoAutorizacion(empresa: string): string {
   );
 }
 
+export const VERSION_AUTORIZACION_PROYECTO = "proyecto-v1";
+
+/**
+ * La autorización del formulario de las páginas de proyecto, que se crea y publica sola al subir el catálogo: por eso
+ * no lleva nada entre corchetes. Es el mismo esquema del formulario de match (frontend/public/experiencia/js/consentimiento.js):
+ * la empresa es la responsable y Machea opera el formulario y la llamada en su nombre; el canal para ejercer los derechos
+ * y la política son los de Machea. Debe revisarla el abogado de Machea antes de abrir el servicio a empresas clientes.
+ */
+export function textoAutorizacionProyecto(empresa: string): string {
+  const nombre = empresa.trim() || "la empresa";
+  return (
+    `Autorizo a ${nombre} a usar mis datos personales (nombre, teléfono, correo y mis respuestas) para contactarme por llamada, ` +
+    `WhatsApp o correo sobre sus proyectos de vivienda y hacer seguimiento a mi solicitud. Una asistente virtual puede llamarme; ` +
+    `la llamada puede ser grabada y transcrita para resumirla a un asesor. ${nombre} es la responsable del tratamiento y Machea opera este ` +
+    `formulario y la llamada en su nombre, como encargada. Puedo consultar, actualizar, rectificar o suprimir mis datos y revocar esta ` +
+    `autorización escribiendo a equipo@machea.co. Política de tratamiento: https://www.machea.co/privacidad/`
+  );
+}
+
 export function plantillaFormulario(id: PlantillaId, empresa: string): { nombre: string; config: ConfigFormulario } {
   const base = { marca: { color: "#ff6259", logoUrl: "", nombre: empresa.trim() }, consentimiento: { activo: true, texto: textoAutorizacion(empresa), version: "borrador-1" } };
   switch (id) {
@@ -99,6 +124,23 @@ export function plantillaFormulario(id: PlantillaId, empresa: string): { nombre:
             c.id === "interes" ? { ...c, etiqueta: "¿Qué proyecto te interesa?", requerido: true } : c,
           ),
           textos: { titulo: "Conoce nuestros proyectos", subtitulo: "Déjanos tus datos y un asesor te contacta para contarte todo y agendar una visita.", boton: "Quiero que me contacten", exitoTitulo: "¡Listo! Recibimos tus datos", exitoMensaje: "Un asesor te contactará muy pronto." },
+        },
+      };
+    case "apartamento":
+      return {
+        nombre: "Página de un proyecto",
+        config: {
+          ...base,
+          consentimiento: { activo: true, texto: textoAutorizacionProyecto(empresa), version: VERSION_AUTORIZACION_PROYECTO },
+          campos: [
+            CAMPOS_BASE.nombre,
+            CAMPOS_BASE.telefono,
+            { ...CAMPOS_BASE.correo, requerido: true },
+            { ...bibliotecaPorId.get(CAMPO_PROYECTO)!, etiqueta: "Proyecto" },
+            ...de("para_cuando", "cuota_inicial"),
+            { id: CAMPO_LLAMADA, tipo: "casilla", etiqueta: "Quiero que me llamen ahora", requerido: false },
+          ],
+          textos: { titulo: "¿Te interesa este proyecto?", subtitulo: "Déjanos tus datos y te contamos todo: precios, formas de pago y visitas.", boton: "Quiero más información", exitoTitulo: "¡Listo! Recibimos tus datos", exitoMensaje: "Un asesor te contactará muy pronto." },
         },
       };
     case "demo":

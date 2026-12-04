@@ -349,7 +349,48 @@
   // Compra: las 7 preguntas de siempre, con `operacion` delante. Arriendo:
   // el set de preguntas arriba, reusando `zona`/`ingresos`/`personas` de
   // Compra tal cual (mismo objeto, mismas opciones).
-  var QUESTIONS_COMPRA = [OPERACION].concat(QUESTIONS);
+  // -------------------------------------------------------------------------
+  // EL FORMULARIO DE UNA EMPRESA DEL CRM (window.GDF_CRM, ver js/crm-respaldo.js)
+  // -------------------------------------------------------------------------
+  // La empresa cambia cómo se dicen las preguntas desde su CRM (crm/src/crm/quiz/preguntas.ts, que ya validó todo):
+  // título, ayuda y etiquetas. Los `v` NO cambian nunca (viajan al modelo). `entorno_deseado` se puede ocultar o
+  // recortar; las extras se guardan con el lead y no puntúan (machea.js no las manda al modelo). Solo hay recorrido
+  // de Compra: el modelo y el catálogo de la empresa son de compra, así que no se pregunta `operacion`.
+  // Copias nuevas, nunca se tocan los objetos de arriba.
+  var CRM = window.GDF_CRM || null;
+  var PROTEGIDAS_CRM = { zona: 1, tipo: 1, ingresos: 1, personas: 1, habitaciones: 1, edad: 1 };
+
+  function conAjuste(q, ajuste) {
+    if (!ajuste) return q;
+    var copia = Object.assign({}, q);
+    if (ajuste.title) copia.title = ajuste.title;
+    if (typeof ajuste.sub === 'string') copia.sub = ajuste.sub;
+    if (q.options && q.options.length) {
+      var etiquetas = ajuste.etiquetas || {};
+      var quitar = q.id === 'entorno_deseado' ? (ajuste.quitar || []) : [];
+      copia.options = q.options
+        .filter(function (o) { return quitar.indexOf(o.v) === -1; })
+        .map(function (o) { return etiquetas[o.v] ? Object.assign({}, o, { label: etiquetas[o.v], chip: etiquetas[o.v] }) : o; });
+    }
+    return copia;
+  }
+
+  function preguntasDelCrm(base) {
+    var p = (CRM && CRM.preguntas) || {};
+    var ajustes = p.ajustes || {};
+    var ocultas = p.ocultas || [];
+    var propias = base
+      .filter(function (q) { return PROTEGIDAS_CRM[q.id] || ocultas.indexOf(q.id) === -1; })
+      .map(function (q) { return conAjuste(q, ajustes[q.id]); });
+    var extras = (p.extras || []).map(function (e) {
+      return { id: e.id, title: e.title, sub: e.sub || '', cols: 1, extra: true, options: e.options.slice() };
+    });
+    // `edad` va de última (ver arriba): contestarla salta a resultados, así que las extras entran antes.
+    var iEdad = propias.map(function (q) { return q.id; }).indexOf('edad');
+    return iEdad === -1 ? propias.concat(extras) : propias.slice(0, iEdad).concat(extras, propias.slice(iEdad));
+  }
+
+  var QUESTIONS_COMPRA = CRM ? preguntasDelCrm(QUESTIONS) : [OPERACION].concat(QUESTIONS);
   var QUESTIONS_ARRIENDO = [
     OPERACION,
     TIPO_PROPIEDAD,

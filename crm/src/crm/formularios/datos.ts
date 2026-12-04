@@ -30,12 +30,21 @@ export function edadDelToken(slug: string, token: string): number | null {
   return Date.now() - Number(ts);
 }
 
-/** La IP de quien envía, solo como huella del día: sirve para limitar abusos sin guardar la dirección. */
-export async function huellaDeIp(): Promise<string> {
+/** La IP de quien hace el pedido (la primera de x-forwarded-for: en Vercel la pone su borde). */
+export async function ipDelVisitante(): Promise<string> {
   const h = await headers();
-  const ip = (h.get("x-forwarded-for") ?? h.get("x-real-ip") ?? "desconocida").split(",")[0]!.trim();
+  return (h.get("x-forwarded-for") ?? h.get("x-real-ip") ?? "desconocida").split(",")[0]!.trim();
+}
+
+/** Una IP solo como huella del día: sirve para limitar abusos sin guardar la dirección. */
+export function huellaDe(ip: string): string {
   const dia = new Date().toISOString().slice(0, 10);
   return createHash("sha256").update(`${secreto()}|${ip}|${dia}`).digest("hex").slice(0, 24);
+}
+
+/** La IP de quien envía, solo como huella del día. */
+export async function huellaDeIp(): Promise<string> {
+  return huellaDe(await ipDelVisitante());
 }
 
 export function configDe(valor: unknown): ConfigFormulario | null {

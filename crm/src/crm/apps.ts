@@ -132,9 +132,8 @@ export function hrefPestana(app: string, pestana: Pestana): string {
 
 /**
  * Navegación de la barra lateral del panel de Machea. No quita nada: cada enlace lleva a una pestaña
- * que ya existe en `apps`, y las apps completas (Ventas, Servicio, Marketing…) siguen en «Más herramientas».
- * `prefijos` decide cuál queda marcado: gana el prefijo más largo que coincida con la ruta. La parte principal
- * de la barra depende del tipo de empresa (src/crm/perfiles.ts).
+ * que ya existe en `apps`. `prefijos` decide cuál queda marcado: gana el prefijo más largo que coincida con
+ * la ruta. La barra la define cada tipo de empresa (src/crm/perfiles.ts).
  */
 export interface EnlaceNav {
   id: string;
@@ -144,13 +143,12 @@ export interface EnlaceNav {
   prefijos: string[];
 }
 
-export const navMasHerramientas: EnlaceNav[] = [
-  { id: "ventas", etiqueta: "Ventas (todo)", icono: "ChartNoAxesCombined", href: "/ventas", prefijos: ["/ventas"] },
-  { id: "servicio", etiqueta: "Servicio", icono: "LifeBuoy", href: "/servicio", prefijos: ["/servicio"] },
-  { id: "marketing", etiqueta: "Marketing", icono: "Megaphone", href: "/marketing", prefijos: ["/marketing"] },
-  { id: "comercio", etiqueta: "Comercio", icono: "ShoppingCart", href: "/comercio", prefijos: ["/comercio"] },
-  { id: "su-cuenta", etiqueta: "Su cuenta", icono: "CreditCard", href: "/su-cuenta", prefijos: ["/su-cuenta"] },
-];
+/**
+ * Sin «Más herramientas» en esta versión del CRM: «Ventas (todo)» reabría Análisis, Negocios y Proyectos por la puerta
+ * de atrás. Las apps (Ventas, Servicio, Marketing, Comercio, Su cuenta) siguen existiendo en `apps` y se abren por su
+ * dirección; solo dejaron de tener botón.
+ */
+export const navMasHerramientas: EnlaceNav[] = [];
 
 /** El enlace de la barra lateral que corresponde a una ruta (el de prefijo más largo), o undefined. */
 export function enlaceActivo(ruta: string, principal: EnlaceNav[]): EnlaceNav | undefined {

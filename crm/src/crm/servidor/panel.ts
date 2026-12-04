@@ -58,7 +58,6 @@ export interface ResumenPanel {
   citasAntes: number;
   calientesAbiertos: number;
   sinAsignar: number;
-  pipeline: { total: number; n: number };
   serie: { dia: string; total: number }[];
   porAsesor: FilaAsesor[];
   embudo: { estado: string; total: number }[];
@@ -98,7 +97,7 @@ export async function resumenPanel(dias: Periodo, slaMinutos: number): Promise<R
     return num(r.rows[0]?.n);
   };
 
-  const [citas, citasAntes, otros, serie, porAsesor, embudo, porFuente, atrasados, pipeline] = await Promise.all([
+  const [citas, citasAntes, otros, serie, porAsesor, embudo, porFuente, atrasados] = await Promise.all([
     citasDe(dias, 0),
     citasDe(dias * 2, dias),
     db.execute<{ calientes: string; sin_asignar: string; atrasados: string }>(sql`
@@ -166,9 +165,6 @@ export async function resumenPanel(dias: Periodo, slaMinutos: number): Promise<R
       where c.empresa_id = ${empresaId} and not c.convertido and c.estado = 'nuevo'
         and coalesce(c.asignado_en, c.creado_en) < now() - make_interval(mins => (${slaMinutos})::int)
       order by coalesce(c.asignado_en, c.creado_en) asc limit 8`),
-    db.execute<{ total: string | null; n: string }>(sql`
-      select sum(importe) as total, count(*) as n from crm.oportunidades
-      where empresa_id = ${empresaId} and etapa not in ('cerrada_ganada', 'cerrada_perdida')`),
   ]);
 
   const o = otros.rows[0]!;
@@ -185,7 +181,6 @@ export async function resumenPanel(dias: Periodo, slaMinutos: number): Promise<R
     citasAntes,
     calientesAbiertos: num(o.calientes),
     sinAsignar: num(o.sin_asignar),
-    pipeline: { total: num(pipeline.rows[0]?.total), n: num(pipeline.rows[0]?.n) },
     serie: serie.rows.map((f) => ({ dia: f.dia, total: num(f.total) })),
     porAsesor: porAsesor.rows.map((f) => ({
       id: f.id,

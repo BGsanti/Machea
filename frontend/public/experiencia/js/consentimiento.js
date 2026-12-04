@@ -41,6 +41,9 @@
   }
 
   function esFormularioMachea() {
+    // El formulario de una empresa del CRM (js/crm-respaldo.js) va con el tenant de Machea, pero los datos son de
+    // esa empresa (es cliente de Machea, con cuenta): se autoriza a ella y Machea opera en su nombre.
+    if (window.GDF_CRM) return false;
     return (marca().slug || 'machea') === 'machea';
   }
 
@@ -54,6 +57,7 @@
    * riesgo alto). La lista de empresas con acuerdo está en config.js (MARCAS_CON_ACUERDO).
    */
   function esDemoDeMarca() {
+    if (window.GDF_CRM) return false;
     if (esFormularioMachea()) return false;
     return (config().MARCAS_CON_ACUERDO || []).indexOf(marca().slug) === -1;
   }

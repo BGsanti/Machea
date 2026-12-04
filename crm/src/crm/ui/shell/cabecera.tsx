@@ -65,10 +65,9 @@ export function Cabecera({ perfil, notificaciones, sinLeer }: { perfil: string; 
               <div className="p-4 text-sm text-slate-600">
                 <p className="font-semibold text-slate-800">Ayuda de Machea</p>
                 <ul className="mt-2 space-y-1.5">
-                  <li>Use la barra lateral para cambiar de sección; las demás herramientas están en «Más herramientas».</li>
+                  <li>Use la barra lateral para cambiar de sección: Inicio, Leads, Citas, Formularios y Configuración.</li>
                   <li>Busque cualquier lead, contacto o empresa con el buscador (Ctrl o ⌘ + K). Pulse «?» para ver todos los atajos.</li>
                   <li>El tema claro u oscuro se cambia en su cuenta, abajo a la izquierda.</li>
-                  <li>Automatice tareas desde Automatización › Flujos.</li>
                 </ul>
               </div>
             </Desplegable>

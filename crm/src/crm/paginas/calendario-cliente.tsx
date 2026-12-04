@@ -17,7 +17,12 @@ export interface EventoCalendario {
   todoElDia: boolean;
   ubicacion: string | null;
   privado: boolean;
+  /** De qué lead es la cita (null en una reunión interna o en una privada de otra persona). */
+  lead: { nombre: string; href: string } | null;
 }
+
+/** Lo que dice una cita en el calendario: de quién es y qué es. Una privada de otra persona solo dice «Ocupado». */
+const rotulo = (e: Pick<EventoCalendario, "asunto" | "privado" | "lead">) => (e.privado ? "Ocupado" : e.lead ? `${e.lead.nombre} · ${e.asunto}` : e.asunto);
 
 const HORA_INICIO = 7;
 const HORA_FIN = 21;
@@ -148,9 +153,9 @@ export function CalendarioCliente({
                 <ul className="mt-1 space-y-0.5">
                   {delDiaLista.slice(0, 3).map((e) => (
                     <li key={e.id}>
-                      <Link href={`/${app}/o/eventos/${e.id}`} className="block truncate rounded bg-pink-100 px-1.5 py-0.5 text-[11px] text-pink-900 hover:bg-pink-200">
+                      <Link href={`/${app}/o/eventos/${e.id}`} title={rotulo(e)} className="block truncate rounded bg-pink-100 px-1.5 py-0.5 text-[11px] text-pink-900 hover:bg-pink-200">
                         {e.todoElDia ? "" : `${hora(e.ini)} `}
-                        {e.privado ? "Ocupado" : e.asunto}
+                        {rotulo(e)}
                       </Link>
                     </li>
                   ))}
@@ -175,8 +180,8 @@ export function CalendarioCliente({
                     .filter((e) => e.todoElDia)
                     .map((e) => (
                       <li key={e.id}>
-                        <Link href={`/${app}/o/eventos/${e.id}`} className="block truncate rounded bg-pink-500 px-1.5 py-0.5 text-[11px] text-white">
-                          {e.privado ? "Ocupado" : e.asunto}
+                        <Link href={`/${app}/o/eventos/${e.id}`} title={rotulo(e)} className="block truncate rounded bg-pink-500 px-1.5 py-0.5 text-[11px] text-white">
+                          {rotulo(e)}
                         </Link>
                       </li>
                     ))}
@@ -216,10 +221,11 @@ export function CalendarioCliente({
                       <Link
                         key={e.id}
                         href={`/${app}/o/eventos/${e.id}`}
+                        title={rotulo(e)}
                         className="absolute inset-x-1 overflow-hidden rounded-md border-l-4 border-pink-500 bg-pink-50 px-1.5 py-1 text-[11px] text-pink-900 shadow-sm hover:bg-pink-100"
                         style={{ top: arriba, height: Math.min(alto, (HORA_FIN - HORA_INICIO) * ALTO_HORA - arriba) }}
                       >
-                        <p className="truncate font-semibold">{e.privado ? "Ocupado" : e.asunto}</p>
+                        <p className="truncate font-semibold">{rotulo(e)}</p>
                         <p className="truncate">
                           {hora(e.ini)} – {hora(e.fin)}
                           {e.ubicacion && !e.privado ? ` · ${e.ubicacion}` : ""}

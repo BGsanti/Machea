@@ -7,7 +7,7 @@ import { beforeEach, describe, it } from 'node:test';
 import { ErrorAuth } from '../src/auth/contrato.ts';
 import { sha256Hex } from '../src/auth/cripto.ts';
 import { ProveedorPrueba } from '../src/auth/proveedores/prueba.ts';
-import { almacenEnMemoria, destinoSeguro, rutaDeAcceso } from '../src/auth/sesion.ts';
+import { almacenEnMemoria, destinoAlEntrar, destinoSeguro, rutaDeAcceso } from '../src/auth/sesion.ts';
 import { fuerzaClave, sugerirUsuario, validarClave, validarCorreo, validarRegistro, validarUsuario } from '../src/auth/validacion.ts';
 
 const CLAVE = 'una frase larga 2026';
@@ -89,6 +89,21 @@ describe('redirección después de entrar', () => {
     assert.equal(destinoSeguro(null), '/inicio/');
     assert.equal(destinoSeguro('/\n/malo.com'), '/inicio/');
     assert.equal(rutaDeAcceso('/inicio/'), '/acceso/?volver=%2Finicio%2F');
+  });
+
+  it('una cuenta aprobada entra directo al CRM, sin pasar por la bienvenida', () => {
+    assert.equal(destinoAlEntrar('aprobada', '/crm/'), '/crm/');
+    assert.equal(destinoAlEntrar('aprobada', 'http://localhost:3123'), 'http://localhost:3123');
+  });
+
+  it('una cuenta en revisión o rechazada se queda en su aviso, aunque haya CRM', () => {
+    assert.equal(destinoAlEntrar('pendiente', '/crm/'), null);
+    assert.equal(destinoAlEntrar('rechazada', '/crm/'), null);
+  });
+
+  it('sin CRM configurado todo sigue como antes', () => {
+    assert.equal(destinoAlEntrar('aprobada', ''), null);
+    assert.equal(destinoAlEntrar('pendiente', ''), null);
   });
 });
 
