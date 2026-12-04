@@ -287,15 +287,20 @@
     // nombre escrito si no hay logo. Un logo claro (casi blanco) se pone sobre el color
     // de la marca: sobre el blanco del formulario desaparecería.
     var demoActiva = marca().demo;
-    var logoRegistro = demoActiva
-      ? '<div class="gdf-registro-logo gdf-registro-logo--demo' + (demoActiva.fondoLogo === 'oscuro' ? ' sobre-marca' : '') +
+    // El formulario de una empresa del CRM (window.GDF_CRM, js/crm-respaldo.js) también va con SU marca: su logo, o su
+    // nombre si no subió uno. Y su salida lleva a su catálogo, no a la landing de Machea.
+    var crm = window.GDF_CRM;
+    var marcaPropia = demoActiva || crm;
+    var logoRegistro = marcaPropia
+      ? '<div class="gdf-registro-logo gdf-registro-logo--demo' + (demoActiva && demoActiva.fondoLogo === 'oscuro' ? ' sobre-marca' : '') +
         '" role="img" aria-label="' + esc(nombreMarca()) + '">' + logoHtml('gdf-registro-logo-img') + '</div>'
       : '<div class="gdf-registro-logo" role="img" aria-label="Machea">' + ISOTIPO_MACHEA + '<span aria-hidden="true">machea</span></div>';
     // Salida de vuelta a la landing. Sin ella, quien entró con "Probar el
     // modelo" solo tenía el botón atrás del navegador. `_top` por si la app
     // corre dentro de un iframe (anterior.html). En una demo con marca no va:
-    // ese enlace llega por correo y no viene de la landing.
-    var volver = demoActiva
+    // ese enlace llega por correo y no viene de la landing. Tampoco va en el formulario general de una empresa del CRM:
+    // el «volver al catálogo» es solo de la página de cada proyecto.
+    var volver = demoActiva || crm
       ? ''
       : '<a class="gdf-registro-volver" href="/" target="_top">' + ic('flecha-izquierda', { tam: 16 }) + 'Volver a Machea</a>';
     return (

@@ -45,6 +45,37 @@ const sinColumna = (e: unknown) => {
   return c?.code === "42703" || c?.cause?.code === "42703";
 };
 
+/**
+ * SOLO DESARROLLO: en vez de leer `acceso.sesiones` (esa base solo existe en producción), le pregunta la sesión al
+ * backend de login que corre en tu computador (`GET /api/sesion` con la cookie). Así, en local, iniciar sesión en
+ * Machea abre directo el CRM, como en producción. Se ignora en Vercel y si no apunta a localhost.
+ */
+export function urlSesionDeDesarrollo(): string | null {
+  const crudo = process.env.MACHEA_SESION_DEV_URL;
+  // Sin NODE_ENV a propósito: para probar en local se corre el CRM compilado (`next start`), que es "production".
+  // Lo que lo protege es que no existe en Vercel y que solo acepta localhost.
+  if (!crudo || process.env.VERCEL) return null;
+  try {
+    const u = new URL(crudo);
+    const local = u.hostname === "localhost" || u.hostname === "127.0.0.1";
+    return local && (u.protocol === "http:" || u.protocol === "https:") ? u.origin : null;
+  } catch {
+    return null;
+  }
+}
+
+export async function buscarSesionPorApi(token: string, origen: string): Promise<CuentaMachea | null> {
+  try {
+    const r = await fetch(`${origen}/api/sesion`, { headers: { cookie: `${COOKIE_MACHEA}=${token}` }, cache: "no-store", signal: AbortSignal.timeout(5000) });
+    if (!r.ok) return null;
+    const c = ((await r.json()) as { cuenta?: Partial<CuentaMachea> }).cuenta;
+    if (!c?.id || !c.usuario || !c.correo || !c.estado) return null;
+    return { id: c.id, usuario: c.usuario, correo: c.correo, estado: c.estado, empresaId: null };
+  } catch {
+    return null;
+  }
+}
+
 export async function buscarSesionMachea(hash: string): Promise<CuentaMachea | null> {
   if (!/^[0-9a-f]{64}$/.test(hash)) return null;
   const db = await bd();

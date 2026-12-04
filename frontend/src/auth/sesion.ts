@@ -48,6 +48,15 @@ export function destinoSeguro(volver: string | null | undefined, porDefecto: str
   return v;
 }
 
+/**
+ * A dónde mandar a una cuenta que acaba de entrar a /inicio/: al CRM, solo si está aprobada y hay un CRM
+ * configurado (VITE_CRM_URL). Una en revisión o rechazada ve su aviso; sin CRM se queda en la bienvenida.
+ * null = quedarse en /inicio/.
+ */
+export function destinoAlEntrar(estado: string, urlCrm: string): string | null {
+  return estado === 'aprobada' && urlCrm ? urlCrm : null;
+}
+
 /** /acceso/?volver=<ruta actual>: a dónde mandar a quien llega sin sesión a una página protegida. */
 export function rutaDeAcceso(rutaActual: string): string {
   const destino = destinoSeguro(rutaActual, '');

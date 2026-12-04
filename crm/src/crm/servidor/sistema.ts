@@ -18,6 +18,7 @@ import {
   type CondicionFlujo,
   type FiltroInforme,
 } from "@/db/esquema";
+import { renombrarEnFormularioProyecto } from "../catalogo/publico";
 import { obtenerObjeto } from "../objetos";
 import type { EstadoAccion } from "./acciones";
 import { empresaEsInterna, obtenerConfiguracion, obtenerPreferencias } from "./consultas";
@@ -102,14 +103,17 @@ export async function guardarConfiguracion(formData: FormData): Promise<EstadoAc
     const datos = esquemaConfig.safeParse(Object.fromEntries(formData));
     if (!datos.success) return { ok: false, mensaje: datos.error.issues[0]?.message ?? "Revise los datos." };
     const db = await bd();
-    await obtenerConfiguracion();
+    const anterior = await obtenerConfiguracion();
     // El perfil de Machea (ventas B2B) es solo de la empresa de Machea.
     if (datos.data.perfil === "machea" && !(await empresaEsInterna())) return { ok: false, mensaje: "Ese tipo de empresa no está disponible." };
     await db
       .update(configuracion)
       .set({ ...datos.data, actualizadoEn: new Date() })
       .where(eq(configuracion.empresaId, usuario.empresaId));
+    // El formulario de las páginas de proyecto lleva el nombre copiado: que siga al nuevo.
+    await renombrarEnFormularioProyecto(usuario.empresaId, anterior.nombreEmpresa, datos.data.nombreEmpresa);
     revalidatePath("/", "layout");
+    revalidatePath("/formularios");
     return { ok: true, mensaje: "Configuración guardada." };
   } catch (e) {
     return error(e);

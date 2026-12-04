@@ -28,20 +28,13 @@ interface Comando {
 const COMANDOS: Comando[] = [
   { id: "inicio", etiqueta: "Inicio", icono: "House", href: "/inicio", grupo: "Ir a", claves: "mi dia panel resumen", atajo: "G I" },
   { id: "leads", etiqueta: "Leads", icono: "UserPlus", href: "/ventas/o/candidatos", grupo: "Ir a", claves: "candidatos interesados prospectos", atajo: "G L" },
-  { id: "contactos", etiqueta: "Contactos", icono: "Users", href: "/contactos", grupo: "Ir a", claves: "clientes personas" },
   { id: "citas", etiqueta: "Citas y calendario", icono: "CalendarDays", href: "/ventas/p/calendario", grupo: "Ir a", claves: "visitas agenda calendario", atajo: "G C" },
-  { id: "negocios", etiqueta: "Negocios", icono: "Crown", href: "/ventas/o/oportunidades", grupo: "Ir a", claves: "oportunidades ventas pipeline" },
   { id: "tareas", etiqueta: "Mis tareas", icono: "ListChecks", href: "/ventas/o/tareas?vista=mias_abiertas", grupo: "Ir a", claves: "pendientes seguimiento" },
-  { id: "analisis", etiqueta: "Análisis e informes", icono: "ChartPie", href: "/ventas/p/analisis", grupo: "Ir a", claves: "reportes graficas" },
   { id: "formularios", etiqueta: "Formularios", icono: "ClipboardList", href: "/formularios", grupo: "Ir a", claves: "captura embebido", permiso: "formularios" },
-  { id: "equipo", etiqueta: "Equipo", icono: "UserCog", href: "/equipo", grupo: "Ir a", claves: "asesores usuarios roles reparto invitar", permiso: "equipo", atajo: "G E" },
-  { id: "automatizacion", etiqueta: "Automatización", icono: "Workflow", href: "/automatizacion", grupo: "Ir a", claves: "flujos reglas", permiso: "automatizar" },
   { id: "configuracion", etiqueta: "Configuración de la empresa", icono: "Settings", href: "/configuracion", grupo: "Ir a", claves: "ajustes moneda perfil", permiso: "configurar" },
   { id: "nuevo-lead", etiqueta: "Nuevo lead", icono: "UserPlus", href: "/ventas/o/candidatos?nuevo=1", grupo: "Crear", claves: "agregar interesado", atajo: "N" },
   { id: "nueva-tarea", etiqueta: "Nueva tarea", icono: "ListChecks", href: "/ventas/o/tareas?nuevo=1", grupo: "Crear", claves: "recordatorio pendiente" },
-  { id: "nuevo-contacto", etiqueta: "Nuevo contacto", icono: "Users", href: "/contactos?nuevo=1", grupo: "Crear" },
   { id: "importar", etiqueta: "Importar leads desde CSV", icono: "Upload", href: "/ventas/o/candidatos?importar=1", grupo: "Crear", claves: "excel subir lista", permiso: "importar" },
-  { id: "invitar", etiqueta: "Invitar a alguien al equipo", icono: "Send", href: "/equipo", grupo: "Crear", claves: "asesor gerente agregar", permiso: "equipo" },
 ];
 
 const quitarTildes = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
@@ -101,9 +94,9 @@ export function PaletaComandos({ rol }: { rol: string }) {
       } else if (e.key === "g") {
         esperandoG = Date.now();
       } else if (esperandoG && Date.now() - esperandoG < 1200) {
-        const destino = { i: "/inicio", l: "/ventas/o/candidatos", c: "/ventas/p/calendario", e: "/equipo" }[e.key.toLowerCase()];
+        const destino = { i: "/inicio", l: "/ventas/o/candidatos", c: "/ventas/p/calendario" }[e.key.toLowerCase()];
         esperandoG = 0;
-        if (destino && (destino !== "/equipo" || puede(rol, "equipo"))) ir(destino);
+        if (destino) ir(destino);
       }
     };
     const alPedir = () => setAbierta(true);
@@ -290,7 +283,6 @@ const ATAJOS: [string, string][] = [
   ["G luego I", "Ir a Inicio"],
   ["G luego L", "Ir a Leads"],
   ["G luego C", "Ir a Citas"],
-  ["G luego E", "Ir a Equipo (gerente o dueño)"],
   ["?", "Ver esta lista"],
   ["Esc", "Cerrar lo que esté abierto"],
 ];

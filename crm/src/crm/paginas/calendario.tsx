@@ -1,5 +1,6 @@
 import type { Usuario } from "@/auth/sesion";
 import { desdeHoraLocal, diaSemana, esFechaValida, fechaLocal, sumarDias } from "../fechas";
+import { citaOculta, leadsDeCitas } from "../servidor/citas-de-leads";
 import { eventosEntre } from "../servidor/consultas";
 import { CalendarioCliente, type EventoCalendario } from "./calendario-cliente";
 
@@ -45,15 +46,21 @@ export async function PaginaCalendario({
   const fin = desdeHoraLocal(`${sumarDias(desde, dias)}T00:00`)!;
 
   const filas = await eventosEntre(inicio, fin, usuario.id, !todos);
-  const eventos: EventoCalendario[] = filas.map((e) => ({
-    id: e.id,
-    asunto: e.asunto,
-    inicio: e.inicio.toISOString(),
-    fin: e.fin.toISOString(),
-    todoElDia: e.todoElDia,
-    ubicacion: e.ubicacion,
-    privado: e.privado && e.propietarioId !== usuario.id,
-  }));
+  // De qué lead es cada cita. Una privada de otra persona sale como «Ocupado», y de ella tampoco se dice el lead.
+  const leads = await leadsDeCitas(filas.filter((e) => !citaOculta(e, usuario.id)));
+  const eventos: EventoCalendario[] = filas.map((e) => {
+    const lead = leads.get(e.id);
+    return {
+      id: e.id,
+      asunto: e.asunto,
+      inicio: e.inicio.toISOString(),
+      fin: e.fin.toISOString(),
+      todoElDia: e.todoElDia,
+      ubicacion: e.ubicacion,
+      privado: citaOculta(e, usuario.id),
+      lead: lead ? { nombre: lead.nombre, href: lead.href } : null,
+    };
+  });
 
   return (
     <CalendarioCliente

@@ -5,7 +5,6 @@ import { Tarjeta } from "@/ui/basicos";
 import { Icono } from "@/ui/icono";
 import { NumeroAnimado } from "@/ui/numero-animado";
 import { enlaceRegistro } from "../apps";
-import { formatoMonedaCorto } from "../formato";
 import { estadosCandidato, origenesCandidato } from "../opciones";
 import { PERIODOS, type Periodo, type ResumenPanel } from "../servidor/panel";
 import { AccionesContacto } from "../ui/acciones-contacto";
@@ -24,7 +23,7 @@ function iniciales(nombre: string) {
 }
 
 /** El panel del gerente: cómo está atendiendo el equipo los leads. Se calcula en el servidor, sin que el navegador pida nada. */
-export function PanelGerente({ r, moneda, etiquetaNegocios, dias }: { r: ResumenPanel; moneda: string; etiquetaNegocios: string; dias: Periodo }) {
+export function PanelGerente({ r, dias }: { r: ResumenPanel; dias: Periodo }) {
   const maxAsignados = Math.max(1, ...r.porAsesor.map((a) => a.asignados));
   const maxFuente = Math.max(1, ...r.porFuente.map((f) => f.total));
   const totalEmbudo = r.embudo.reduce((s, e) => s + e.total, 0);
@@ -75,7 +74,7 @@ export function PanelGerente({ r, moneda, etiquetaNegocios, dias }: { r: Resumen
         </div>
       ) : null}
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <Tile etiqueta="Leads nuevos" icono="UserPlus" href="/ventas/o/candidatos" indice={0}>
           <p className="text-3xl font-semibold text-slate-800">
             <NumeroAnimado valor={r.nuevos} />
@@ -116,23 +115,12 @@ export function PanelGerente({ r, moneda, etiquetaNegocios, dias }: { r: Resumen
           </div>
           <p className="mt-1 text-xs text-slate-500">{r.nuevos > 0 ? `${Math.round((r.citas / r.nuevos) * 100)} por cada 100 leads` : "en el periodo"}</p>
         </Tile>
-
-        <Tile etiqueta={etiquetaNegocios} icono="Crown" href="/ventas/o/oportunidades" indice={4}>
-          <p className="truncate text-3xl font-semibold text-slate-800">{formatoMonedaCorto(r.pipeline.total, moneda)}</p>
-          <p className="mt-1 text-xs text-slate-500">{r.pipeline.n} abiertos</p>
-        </Tile>
       </div>
 
       <div className="grid gap-4 xl:grid-cols-3">
-        <Tarjeta titulo="Equipo" icono={<Icono nombre="Users" className="size-4 text-marca-700" />} className="xl:col-span-2" sinRelleno acciones={<Link href="/equipo" className="text-xs text-marca-700 hover:underline">Administrar equipo</Link>}>
+        <Tarjeta titulo="Equipo" icono={<Icono nombre="Users" className="size-4 text-marca-700" />} className="xl:col-span-2" sinRelleno>
           {r.porAsesor.length === 0 ? (
-            <p className="px-4 py-8 text-center text-sm text-slate-500">
-              Todavía no hay asesores recibiendo leads.{" "}
-              <Link href="/equipo" className="font-medium text-marca-700 hover:underline">
-                Invita a tu equipo
-              </Link>
-              .
-            </p>
+            <p className="px-4 py-8 text-center text-sm text-slate-500">Todavía no hay asesores recibiendo leads.</p>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full min-w-[640px] text-sm">

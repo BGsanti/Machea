@@ -77,6 +77,8 @@
     var r = String(ruta || '');
     if (!r || /^https?:/i.test(r) || r.indexOf('data:') === 0) return r;
     if (r.indexOf('/experiencia/') === 0) return r;
+    // Las fotos de una empresa del CRM (/crm/api/fotos/<id>): mismo sitio, como las de /experiencia/.
+    if (r.indexOf('/crm/') === 0) return r;
     var base = (window.GDF_CONFIG || {}).MACHEA_BASE || '';
     return base.replace(/\/$/, '') + (r.charAt(0) === '/' ? r : '/' + r);
   }

@@ -30,6 +30,12 @@ const politica = [
 // mostrar su logo desde cualquier https (img-src). Nada más se relaja: siguen sin poder cargar scripts de otros sitios.
 const politicaFormularios = politica.replace("img-src 'self' data: blob:", "img-src 'self' data: blob: https:").replace("frame-ancestors 'none'", "frame-ancestors *");
 
+// El catálogo (/c/*), las páginas de proyecto (/p/*) y la pantalla de Marca muestran la tipografía de la empresa, que sale
+// de Google Fonts (solo de la lista de src/crm/catalogo/tipografias.ts): se abre para sus estilos y sus archivos de fuente.
+const politicaConFuentes = politica
+  .replace("style-src 'self' 'unsafe-inline'", "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com")
+  .replace("font-src 'self' data:", "font-src 'self' data: https://fonts.gstatic.com");
+
 const config: NextConfig = {
   basePath,
   // Para las direcciones que arma el navegador a mano (por ejemplo el audio de una llamada): Next no les pone el basePath.
@@ -37,8 +43,12 @@ const config: NextConfig = {
   // PGlite carga su WebAssembly desde node_modules; si se empaqueta, no lo encuentra.
   serverExternalPackages: ["@electric-sql/pglite"],
   experimental: {
-    // Detrás del rewrite, el Origin (www.machea.co) no coincide con el Host del despliegue del CRM.
-    serverActions: origenes.length ? { allowedOrigins: origenes } : undefined,
+    serverActions: {
+      // El archivo de proyectos (hasta 5 MB) y las fotos (hasta 8 MB) llegan por server actions: el tope de Next es 1 MB.
+      bodySizeLimit: "10mb",
+      // Detrás del rewrite, el Origin (www.machea.co) no coincide con el Host del despliegue del CRM.
+      ...(origenes.length ? { allowedOrigins: origenes } : {}),
+    },
   },
   async headers() {
     const comunes = [
@@ -51,10 +61,15 @@ const config: NextConfig = {
       { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains" },
     ];
     return [
-      // Todo menos los formularios públicos: sin poder incrustarse en otros sitios.
+      // Todo menos los formularios públicos, el catálogo y las páginas de proyecto, y la pantalla de Marca (esas llevan
+      // la tipografía de la empresa y tienen su propia regla abajo): sin poder incrustarse en otros sitios.
       {
-        source: "/:ruta((?!f/).*)",
+        source: "/:ruta((?!f/|c/|p/|formularios/marca).*)",
         headers: produccion ? [...comunes, { key: "X-Frame-Options", value: "DENY" }, { key: "Content-Security-Policy", value: politica }] : comunes,
+      },
+      {
+        source: "/:ruta(c/.*|p/.*|formularios/marca)",
+        headers: produccion ? [...comunes, { key: "X-Frame-Options", value: "DENY" }, { key: "Content-Security-Policy", value: politicaConFuentes }] : comunes,
       },
       {
         source: "/f/:slug",

@@ -41,6 +41,11 @@ test("la barra lateral esconde lo que el rol no puede usar", () => {
   assert.ok(enlacePermitido("asesor", "leads"));
 });
 
+test("el botón de configuración solo lo ve quien puede configurar la empresa", () => {
+  assert.ok(enlacePermitido("admin", "configuracion"));
+  for (const rol of ["gerente", "asesor", "lectura"]) assert.ok(!enlacePermitido(rol, "configuracion"), rol);
+});
+
 test("objetos personales y de gestión", () => {
   assert.ok(esObjetoPersonal("candidatos") && esObjetoPersonal("tareas") && !esObjetoPersonal("proyectos"));
   assert.ok(esObjetoDeGestion("flujos") && !esObjetoDeGestion("candidatos"));

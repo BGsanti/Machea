@@ -6,7 +6,7 @@ import { cache } from "react";
 import { bd, migracionesListas } from "@/db/cliente";
 import { contextoActual, type Usuario } from "@/db/contexto";
 import { usuarios } from "@/db/esquema";
-import { asegurarEmpresaMachea, asegurarMiembroMachea, buscarSesionMachea, COOKIE_MACHEA, urlMachea, type CuentaMachea } from "./machea";
+import { asegurarEmpresaMachea, asegurarMiembroMachea, buscarSesionMachea, buscarSesionPorApi, COOKIE_MACHEA, urlMachea, urlSesionDeDesarrollo, type CuentaMachea } from "./machea";
 import { ErrorPermiso, puede, rolDe, type Permiso } from "./permisos";
 import { auth, modoAuth } from "./servidor";
 
@@ -31,6 +31,8 @@ export const usuarioActual = cache(async (): Promise<Usuario | null> => {
 const cuentaDeLaCookie = cache(async (): Promise<CuentaMachea | null> => {
   const token = (await cookies()).get(COOKIE_MACHEA)?.value;
   if (!token) return null;
+  const dev = urlSesionDeDesarrollo();
+  if (dev) return buscarSesionPorApi(token, dev);
   return buscarSesionMachea(createHash("sha256").update(token).digest("hex"));
 });
 

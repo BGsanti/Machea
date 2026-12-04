@@ -1,24 +1,97 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { requerirPagina } from "@/auth/sesion";
-import { listarFormularios } from "@/crm/formularios/datos";
-import { perfilDe } from "@/crm/perfiles";
-import { obtenerConfiguracion } from "@/crm/servidor/consultas";
-import { ListaFormularios } from "./lista";
+import { estadoDePasos, formularioDeProyectos, listarCatalogo, marcaDeLaEmpresa } from "@/crm/catalogo/datos";
+import { CopiarEnlace } from "@/crm/catalogo/ui/copiar-enlace";
+import { PasosFormulario } from "@/crm/catalogo/ui/pasos";
+import { ProyectosConFotos } from "@/crm/catalogo/ui/proyectos-con-fotos";
+import { urlDelMatch } from "@/crm/catalogo/ui/publico";
+import { completarFormularios, matchDeLaEmpresa } from "@/crm/quiz/panel";
+import { Insignia, Tarjeta } from "@/ui/basicos";
+import { clasesBoton } from "@/ui/boton";
+import { Icono } from "@/ui/icono";
 
 export const metadata: Metadata = { title: "Formularios" };
 
+const LISTO = "bg-emerald-100 text-emerald-800";
+const AVISO = "bg-amber-100 text-amber-800";
+
+/**
+ * Los formularios de la empresa. Ya no se arman a mano: salen de su catálogo. Un formulario GENERAL de match (con el % de
+ * compatibilidad) y uno por proyecto, para pautar cada apartamento. Se editan las preguntas del general y el texto del de
+ * proyecto, pero no se "crean": suba o cambie el catálogo y se actualizan solos.
+ */
 export default async function PaginaFormularios() {
-  await requerirPagina("formularios");
-  const [config, filas] = await Promise.all([obtenerConfiguracion(), listarFormularios()]);
-  const perfil = perfilDe(config.perfil);
+  const usuario = await requerirPagina("formularios");
+  // Una empresa que subió su catálogo antes de que el formulario de proyecto se publicara solo: se pone al día aquí.
+  const previa = await marcaDeLaEmpresa();
+  if (previa.catalogoSlug) await completarFormularios(usuario.empresaId, usuario.id, previa.nombre);
+  const [hechos, catalogo, marca, deProyecto, match] = await Promise.all([estadoDePasos(), listarCatalogo(), marcaDeLaEmpresa(), formularioDeProyectos(), matchDeLaEmpresa()]);
+  const activos = catalogo.filter((p) => p.activo);
+  const enMatch = activos.filter((p) => !p.motivoFueraDelMatch);
+  const slug = marca.catalogoSlug;
+
   return (
     <main className="desplazable min-h-0 flex-1 overflow-y-auto p-4">
       <div className="animate-subir mx-auto max-w-5xl space-y-4">
-        <ListaFormularios
-          formularios={filas.map((f) => ({ ...f, actualizadoEn: f.actualizadoEn.toISOString() }))}
-          plantillaInicial={perfil.formulario.plantillaInicial}
-          perfil={perfil.id}
-        />
+        <PasosFormulario hechos={hechos} />
+        <header className="rounded-xl border border-slate-200 bg-white px-5 py-4 shadow-sm">
+          <h1 className="text-xl font-semibold text-slate-800">Formularios</h1>
+          <p className="mt-0.5 text-sm text-slate-500">
+            Sus formularios salen de su catálogo: uno general para encontrar el proyecto ideal con el % de match y uno por proyecto. Suba o cambie sus proyectos y se actualizan solos.
+          </p>
+        </header>
+
+        {!activos.length || !slug ? (
+          <section className="rounded-xl border border-dashed border-slate-300 bg-white px-6 py-12 text-center">
+            <span className="mx-auto inline-flex size-14 items-center justify-center rounded-full bg-marca-50 text-marca-700">
+              <Icono nombre="FileSpreadsheet" className="size-7" />
+            </span>
+            <h2 className="mt-4 text-lg font-semibold text-slate-800">Empiece subiendo sus proyectos</h2>
+            <p className="mx-auto mt-1 max-w-md text-sm text-slate-500">Cargue su catálogo en CSV, Excel o JSON y se crean su formulario general y el de cada proyecto.</p>
+            <Link href="/formularios/proyectos" className={`${clasesBoton("primario")} mt-5 inline-flex`}>
+              Subir mis proyectos
+            </Link>
+          </section>
+        ) : (
+          <>
+            <Tarjeta
+              titulo="Formulario general (match)"
+              icono={<Icono nombre="Sparkles" className="size-4 text-marca-700" />}
+              acciones={<Insignia color={enMatch.length ? LISTO : AVISO}>{enMatch.length ? "Publicado" : "Sin proyectos para el match"}</Insignia>}
+            >
+              <p className="text-sm text-slate-600">
+                La persona responde unas preguntas y el modelo le muestra cuáles de sus proyectos le encajan, con el % de match. {enMatch.length}{" "}
+                {enMatch.length === 1 ? "proyecto puntúa" : "proyectos puntúan"}.
+              </p>
+              <div className="mt-3 flex flex-wrap items-center gap-2">
+                <a href={urlDelMatch(slug)} target="_blank" rel="noopener" className={clasesBoton("secundario", "sm")}>
+                  <Icono nombre="ExternalLink" className="size-3.5" /> Abrir el formulario
+                </a>
+                <CopiarEnlace ruta={urlDelMatch(slug)} />
+                <a href={`/c/${slug}`} target="_blank" rel="noopener" className={clasesBoton("secundario", "sm")}>
+                  <Icono nombre="Building2" className="size-3.5" /> Su catálogo
+                </a>
+                <CopiarEnlace ruta={`/c/${slug}`} etiqueta="Copiar enlace del catálogo" />
+                <Link href="/formularios/match" className={clasesBoton("secundario", "sm")}>
+                  <Icono nombre="Pencil" className="size-3.5" /> Editar preguntas
+                </Link>
+              </div>
+            </Tarjeta>
+
+            <Tarjeta
+              titulo="Formulario de cada proyecto"
+              icono={<Icono nombre="ClipboardList" className="size-4 text-marca-700" />}
+              acciones={<Insignia color={deProyecto?.estado === "activo" ? LISTO : AVISO}>{deProyecto?.estado === "activo" ? "Publicado" : "Pausado"}</Insignia>}
+            >
+              <p className="text-sm text-slate-600">
+                Cada proyecto tiene su página con un formulario corto (nombre, correo, teléfono y la llamada) para pautar un solo apartamento. Es el mismo formulario en todas.
+                {deProyecto ? ` ${deProyecto.envios} ${deProyecto.envios === 1 ? "respuesta" : "respuestas"} hasta hoy.` : ""}
+              </p>
+              <ProyectosConFotos proyectos={activos} />
+            </Tarjeta>
+          </>
+        )}
       </div>
     </main>
   );
