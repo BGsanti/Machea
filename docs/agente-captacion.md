@@ -174,3 +174,42 @@ vuelve a preguntar. 3. Fría: se presenta y dice por qué llama sin que se sient
 - Evento real en Google Calendar / CRM, con Camila consultando disponibilidad y recordatorio la víspera.
 - Reintento por WhatsApp a quienes no contestan (el seguimiento por WhatsApp sigue apagado en el backend).
 - Aprender de las llamadas: mejores horas por tipo de empresa y qué apertura logra más demos.
+
+## 7. WhatsApp después de la llamada (Camila Texto)
+
+Cuando Camila cuelga, el backend le escribe por WhatsApp a quien **pidió la demostración** (`origen=demo_web`) y su respuesta la atiende **Camila Texto**.
+Todo vive en `backend/api/seguimiento.py` (reglas) y `backend/api/captacion.py` (enganche al webhook y cola); pruebas en `backend/tests/test_whatsapp_captacion.py`.
+
+| Qué pasó en la llamada | Plantilla |
+|---|---|
+| Quedó la demo con día y hora exactos | `machea_demo_confirmada` (con fecha y hora) |
+| No contestó, colgó, o quedó solo una franja | `machea_demo_pendiente` |
+| Lista fría (no pidió nada) | `machea_captacion_inicial`: **apagada** hasta el visto bueno de Diego |
+
+El pedido que recibe el flow de Dapta trae también el contexto para Camila Texto (`nombre_contacto`, `demo_agendada`, `fecha_hora_demo`, `resumen`):
+son las variables del agente, así que cuando la persona responde ya sabe qué se habló y puede confirmar la cita, dar detalles o reprogramarla.
+
+### Recordatorios de la cita
+Al quedar la demo con hora exacta (por llamada o por WhatsApp) se programan en `prospectos.calificacion.whatsapp.recordatorios`; los envía la cola (cron cada 10 min), siempre dentro del horario:
+
+| Faltan | Recordatorios |
+|---|---|
+| Más de 10 días | uno cada 10 días, más el de 5 días antes |
+| De 5 a 10 días | uno a los 5 días antes |
+| Siempre | el día antes (10:00 a. m., plantilla `machea_demo_recordatorio_fecha`) y el mismo día (3 horas antes, nunca antes de las 8:00; plantilla `machea_demo_recordatorio`) |
+
+No se programa uno que quede a menos de 2 horas de ahora ni a menos de 1 hora del anterior. Si la cita cambia por WhatsApp se reprograman; si la persona pide no ser contactada, o el prospecto deja de estar en `demo_agendada`, se cancelan; uno atrasado más de 3 horas (cron caído) ya no se manda.
+
+**Nunca** se escribe a quien pidió no ser contactado, número equivocado, «no me interesa» o interés bajo; una sola vez cada plantilla por prospecto; máximo 2 mensajes al día por teléfono.
+Solo dentro del horario de llamadas: fuera de él el mensaje queda en `prospectos.calificacion.whatsapp.pendiente` y lo envía la cola (`/api/captacion/cola`, cron cada 10 min).
+
+**Cuando la persona responde**, el webhook de texto (`/webhooks/dapta/texto?k=…&agente=camila`) pasa el resultado al prospecto: califica (`calificado`), agenda (`demo_agendada` + cita con `canal=whatsapp`) o marca `no_contactar` («BAJA»). De ahí llega al CRM por la bandeja interna.
+
+### Encenderlo (todo apagado por defecto)
+1. Línea de WhatsApp conectada en Dapta (Meta) y **asignada a Camila Texto**.
+2. Plantillas creadas en Dapta y aprobadas por Meta (`Plantillas_WhatsApp_Machea.md`, con los nombres de variables indicados).
+3. Flow de Dapta «Machea - WhatsApp de Camila»: disparador HTTP + condicional por `plantilla` + un nodo «Send Whatsapp Template v2» por plantilla.
+4. Render: `DAPTA_WHATSAPP_CAMILA_FLOW_URL` (URL del flow) y `CAPTACION_WHATSAPP=true`, luego Manual Deploy. `CAPTACION_WHATSAPP_FRIO` **se queda apagado**.
+5. En el agente Camila Texto, el webhook post-conversación: `https://<api>/webhooks/dapta/texto?k=<TEXTO_WEBHOOK_SECRET>&agente=camila` (y la variable `telefono` declarada en su análisis).
+
+Para apagarlo rápido: `CAPTACION_WHATSAPP=false` en Render.
