@@ -15,6 +15,13 @@ const SONDAS: { migracion: string; consulta: string }[] = [
   { migracion: "0003_equipo_reparto", consulta: "select activo, recibe_leads from crm.usuarios limit 0" },
   { migracion: "0003_equipo_reparto", consulta: "select asignado_en, primer_contacto_en from crm.candidatos limit 0" },
   { migracion: "0003_equipo_reparto", consulta: "select hash from crm.invitaciones limit 0" },
+  { migracion: "0005_catalogo_desde_archivo", consulta: "select marca_colores, logo_llave, logo_tipo, catalogo_slug from crm.configuracion limit 0" },
+  { migracion: "0005_catalogo_desde_archivo", consulta: "select localidad, habitaciones, banos, amenidades, operacion, slug, motivo_fuera_del_match from crm.proyectos limit 0" },
+  { migracion: "0005_catalogo_desde_archivo", consulta: "select llave from crm.fotos_proyecto limit 0" },
+  { migracion: "0006_formulario_de_proyecto", consulta: "select formulario_proyecto_id from crm.configuracion limit 0" },
+  { migracion: "0007_match_del_crm", consulta: "select match_preguntas from crm.configuracion limit 0" },
+  { migracion: "0007_match_del_crm", consulta: "select tipo, ip_hash from crm.eventos_quiz limit 0" },
+  { migracion: "0008_tipografia_de_la_marca", consulta: "select marca_fuente from crm.configuracion limit 0" },
 ];
 
 export class EsquemaIncompleto extends Error {
