@@ -3785,3 +3785,21 @@ dialog.ag::backdrop {
 .eq-card.pronto { background: var(--paper); border-style: dashed; }
 @media (max-width: 960px) { .eq { grid-template-columns: repeat(2, 1fr); } }
 @media (max-width: 620px) { .eq { grid-template-columns: 1fr; } }
+
+/* ---- Hero v3: barrio de noche (marca: cada ventana que se enciende es un lead contactado) ---- */
+.hero-v2 { background: radial-gradient(120% 90% at 78% 8%, #3b4d66 0%, #2d3b4e 45%, #1f2c3d 100%); color: #fff; padding-top: clamp(36px, 5vw, 72px); padding-bottom: clamp(170px, 17vw, 250px); }
+.hero-v2 .hero-bg:before { background-image: radial-gradient(#ffffff1f 1px, transparent 1.5px); background-size: 28px 28px; -webkit-mask-image: linear-gradient(180deg, #000 0%, #0000 70%); mask-image: linear-gradient(180deg, #000 0%, #0000 70%); }
+.hero-v2 .hero-bg img.casitas { max-height: 360px; opacity: 1; -webkit-mask-image: linear-gradient(180deg, #0000 0%, #000 38%); mask-image: linear-gradient(180deg, #0000 0%, #000 38%); filter: saturate(.9); }
+.hero-v2 .eyebrow { color: #ffb4ae; background: #ff62591f; border-color: #ff625955; }
+.hero-v2 .h-hero { color: #fff; font-size: clamp(2.5rem, 4.9vw, 4.3rem); font-weight: 800; letter-spacing: -0.03em; line-height: 1.02; }
+.hero-v2 .h-hero .hl { color: var(--coral); background-image: none; text-decoration: underline; text-decoration-color: #ff625988; text-decoration-thickness: .08em; text-underline-offset: .12em; }
+.hero-v2 .lead { color: #d7e0ec; font-size: clamp(1.02rem, 1.35vw, 1.2rem); max-width: 34em; }
+.hero-v2 .btn-line { color: #fff; border-color: #ffffff66; background: transparent; }
+.hero-v2 .btn-line:hover { background: #ffffff1a; border-color: #fff; }
+.hero-v2 .hero-note, .hero-v2 .hero-note li, .hero-v2 .hero-note span { color: #c4d0e0; }
+.hero-v2 .hero-note .ico { color: var(--coral); }
+.hero-v2 .hero-stats { border-top-color: #ffffff2e; }
+.hero-v2 .hero-stats dt { color: #fff; }
+.hero-v2 .hero-stats dt:first-line { color: #fff; }
+.hero-v2 .hero-stats dd { color: #b6c4d8; }
+.hero-v2 .lead-card { box-shadow: 0 30px 70px -20px #0009, 0 0 0 1px #ffffff22; }

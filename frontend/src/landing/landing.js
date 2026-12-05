@@ -78,6 +78,8 @@ function iniciarPrecios() {
   const bloquePiloto = $('#piloto'), bloqueGarantia = $('#garantia');
   if (bloquePiloto) bloquePiloto.hidden = !piloto;
   if (bloqueGarantia) bloqueGarantia.hidden = !garantia;
+  const qaGarantia = $('#qaGarantia');
+  if (qaGarantia) qaGarantia.hidden = !garantia;
   if (garantia) $$('[data-g]').forEach((el) => { const v = garantia[el.dataset.g]; if (v !== undefined) el.textContent = String(v); });
   const maxLeads = Math.max(1, ...planes.map((p) => p.leads));
   const incluido = (d.included || []).map((t) => `<li>${ico('i-check')}<span>${esc(t)}</span></li>`).join('');
