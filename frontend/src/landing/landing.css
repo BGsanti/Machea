@@ -3983,3 +3983,21 @@ dialog.ag::backdrop {
 .vband .video-frame, .video-frame { border-radius: 14px; box-shadow: 0 24px 60px -28px #000a; }
 .vplay { box-shadow: none; }
 .vband { background: linear-gradient(180deg, #1b2636f2, #1b2636f7), url(/ciudad/ventanas-1600.webp) center / cover; }
+
+/* ================= Legibilidad: contraste corregido (texto blanco heredado, botones y acentos sobre fondo claro) ================= */
+.hero-v2 .lead-card { color: var(--navy); }
+.hero-v2 .lead-card b, .hero-v2 .lead-card .lc-who b { color: var(--navy); }
+.hero-v2 .lead-card .lc-who span, .hero-v2 .lead-card em { color: var(--ink-2); }
+.cta-strip .btn-line { background: transparent; color: #fff; border-color: #ffffff99; }
+.cta-strip .btn-line:hover { background: #ffffff1f; }
+.eyebrow { color: var(--coral-text) !important; }
+.hero-v2 .eyebrow { color: #ffd36e !important; }
+.vband .eyebrow, .final .eyebrow, .cta-strip .eyebrow { color: #ff8f87 !important; }
+.h-sec .acc, .sec-head h2 .acc { color: var(--coral-text); }
+.vband h2 .acc, .final h2 .acc { color: #ff7a71; }
+.hero-v2 .hero-stats dd, .hero-v2 .hero-note, .hero-v2 .hero-note li, .hero-v2 .hero-note span { color: #d3dded; }
+.hero-v2 .hero-stats dt { white-space: nowrap; font-size: clamp(1.7rem, 3vw, 2.6rem); }
+.eyebrow { font-size: .82rem; }
+.eq-viz span { font-size: .82rem; }
+.eq-estado { font-size: .8rem; }
+.vtag, .vcap .vtag { font-size: .78rem; }
