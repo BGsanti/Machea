@@ -732,6 +732,16 @@ function iniciarVideo() {
 iniciarPrecios();
 contarPrecios();
 iniciarVideo();
+
+/* ---- Barra de acción fija (solo móvil): aparece al salir del hero y se oculta al abrir el formulario o llegar al cierre ---- */
+(function iniciarBarra() {
+  const barra = $('#barraCta'), hero = $('#inicio'), cierre = $('.final');
+  if (!barra || !hero || !('IntersectionObserver' in window)) return;
+  let heroFuera = false, cierreDentro = false;
+  const pintar = () => { const ver = heroFuera && !cierreDentro; barra.classList.toggle('on', ver); barra.setAttribute('aria-hidden', ver ? 'false' : 'true'); };
+  new IntersectionObserver(([e]) => { heroFuera = !e.isIntersecting; pintar(); }).observe(hero);
+  if (cierre) new IntersectionObserver(([e]) => { cierreDentro = e.isIntersecting; pintar(); }).observe(cierre);
+})();
 iniciarCrm();
 iniciarDemoMarca();
 iniciarAgendar();
