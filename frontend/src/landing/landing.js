@@ -704,8 +704,32 @@ function iniciarTarjetaLead() {
 
 iniciarMenu();
 despertarBackend();
+/* ---- Video de la demostración: solo archivos propios (/video/*.mp4|webm). Sin archivo, queda el espacio con «Próximamente». ---- */
+function iniciarVideo() {
+  const marco = $('#videoMarco');
+  if (!marco) return;
+  const src = marco.dataset.videoSrc || '';
+  if (!/^\/video\/[\w.-]+\.(mp4|webm)$/.test(src)) return;
+  const boton = $('.vplay', marco);
+  marco.classList.add('tiene-video');
+  boton.disabled = false;
+  boton.setAttribute('aria-label', 'Reproducir el video de la demostración');
+  const etiqueta = $('.vtag', marco);
+  if (etiqueta) etiqueta.remove();
+  boton.addEventListener('click', () => {
+    const v = document.createElement('video');
+    v.controls = true; v.autoplay = true; v.playsInline = true; v.preload = 'auto';
+    v.poster = marco.dataset.poster || '';
+    v.src = src;
+    v.setAttribute('aria-label', 'Demostración de Machea');
+    marco.replaceChildren(v);
+    v.play().catch(() => {});
+  });
+}
+
 iniciarPrecios();
 contarPrecios();
+iniciarVideo();
 iniciarCrm();
 iniciarDemoMarca();
 iniciarAgendar();
