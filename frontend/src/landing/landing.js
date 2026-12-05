@@ -77,6 +77,8 @@ function iniciarPrecios() {
   const garantia = d.guarantee && vigente(d.guarantee) ? d.guarantee : null;
   const bloquePiloto = $('#piloto'), bloqueGarantia = $('#garantia');
   if (bloquePiloto) bloquePiloto.hidden = !piloto;
+  const anun = $('.anun');
+  if (anun) anun.hidden = !piloto;
   if (bloqueGarantia) bloqueGarantia.hidden = !garantia;
   const qaGarantia = $('#qaGarantia');
   if (qaGarantia) qaGarantia.hidden = !garantia;
