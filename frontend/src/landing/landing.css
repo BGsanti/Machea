@@ -3946,3 +3946,40 @@ dialog.ag::backdrop {
 .anun .ico { display: inline-block; vertical-align: -2px; margin-left: 6px; }
 .anun-dot { display: inline-block; vertical-align: 1px; margin-right: 8px; }
 @media (max-width: 640px) { .anun a { padding: 8px 12px; font-size: .76rem; } .anun .ico { display: none; } }
+
+/* ================= Estilo plano y corporativo (menos «generado por IA»): sin brillos, vidrio ni degradados decorativos ================= */
+:root { --r-lg: 14px; }
+.btn { border-radius: 12px; box-shadow: none !important; }
+.btn-arrow .ico, .btn .ico { border-radius: 6px; }
+.eyebrow { background: none !important; border: 0 !important; padding: 0 !important; color: var(--coral) !important; font-weight: 800; font-size: .78rem; letter-spacing: .16em; text-transform: uppercase; display: inline-flex; align-items: center; gap: 10px; }
+.eyebrow:before { content: "" !important; display: inline-block !important; width: 22px; height: 3px; border-radius: 0; background: currentColor; box-shadow: none !important; animation: none !important; }
+.hero-v2 .eyebrow { color: #ffd36e !important; text-shadow: none; }
+.h-sec, .vband h2, .sec-head h2, .final h2 { text-transform: uppercase; font-size: clamp(1.7rem, 3.7vw, 3rem); line-height: 1.04; letter-spacing: -0.01em; }
+.h-sec .acc, .vband h2 .acc, .final h2 .acc { color: var(--coral); }
+.hero-v2 .hero-bg:after, .hero-v2:before { display: none !important; }
+.hero-v2 .h-hero, .hero-v2 .h-hero .hl, .hero-v2 .eyebrow { text-shadow: none !important; }
+.hero-v2 .hero-stats dt { text-shadow: none !important; }
+.hero-v2 .hero-stats div:nth-child(2) dt { color: #fff; }
+.hero-v2 .hero-stats { border-top: 2px solid #ffffff33; }
+.hero-v2 .hero-stats dt { font-size: clamp(1.9rem, 3.6vw, 3rem); }
+.hero-v2 .hero-note li { font-weight: 600; }
+.hero-v2 .lead-card { border-radius: 14px; box-shadow: 0 24px 60px -24px #000c; border: 0; }
+/* tarjetas y objetos: planos, con borde fino y esquinas contenidas */
+.eq-card { border: 1.5px solid #cfd7e3; border-radius: 14px; box-shadow: none; padding: 24px; }
+.eq-card:hover { transform: none; box-shadow: none; border-color: var(--navy); }
+.eq-card.pronto { background: #f4f6fa; border-style: solid; border-color: #dfe5ee; }
+.eq-ico { border-radius: 10px; background: var(--coral); box-shadow: none; width: 44px; height: 44px; }
+.eq-card.pronto .eq-ico { background: var(--navy); box-shadow: none; }
+.eq-viz span { border-radius: 8px; background: #fff; border: 1.5px solid #cfd7e3; }
+.eq-viz.bars i { background: var(--coral); border-radius: 3px 3px 0 0; }
+.eq-viz.bars i:last-child { background: var(--navy); }
+.eq-viz.wave i { border-radius: 2px; }
+.ad-col { border-radius: 14px; }
+.ad-i { border-radius: 8px; }
+.cta-strip { border-radius: 14px; }
+.anun-dot { animation: none; box-shadow: none; }
+.nav { box-shadow: 0 1px 0 var(--hair); }
+.nav-act .btn-coral { box-shadow: none; }
+.vband .video-frame, .video-frame { border-radius: 14px; box-shadow: 0 24px 60px -28px #000a; }
+.vplay { box-shadow: none; }
+.vband { background: linear-gradient(180deg, #1b2636f2, #1b2636f7), url(/ciudad/ventanas-1600.webp) center / cover; }
