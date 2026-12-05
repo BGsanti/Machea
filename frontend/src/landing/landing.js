@@ -61,9 +61,9 @@ function despertarBackend() {
 
 /* ---- Precios: los tres planes (diseño del artefacto de la landing rediseñada) ---- */
 // La fuente única es el bloque JSON #machea-pricing de index.html. Solo se publica lo
-// "vigente" (nada de permanencia, cancelación, garantías ni descuentos). El plan marcado
-// "recommended" lleva el borde destacado, sin texto "Recomendado", igual que el artefacto.
-// El piloto sigue en el JSON, pero la sección muestra solo los tres planes.
+// "vigente". El plan marcado "recommended" lleva el borde destacado, sin texto "Recomendado".
+// El piloto de lanzamiento (implementación gratis) y la garantía de 30 días salen del mismo JSON:
+// poniendo su "status" en otra cosa que "vigente", el bloque se oculta sin tocar el HTML.
 function iniciarPrecios() {
   const nodo = $('#machea-pricing'), lista = $('#planes');
   if (!nodo || !lista) return;
@@ -73,6 +73,14 @@ function iniciarPrecios() {
   const pesos = (n) => '$' + nf.format(Math.round(n));
   const vigente = (p) => !p.status || p.status === 'vigente';
   const planes = (d.plans || []).filter(vigente);
+  const piloto = d.pilot && vigente(d.pilot) ? d.pilot : null;
+  const garantia = d.guarantee && vigente(d.guarantee) ? d.guarantee : null;
+  const bloquePiloto = $('#piloto'), bloqueGarantia = $('#garantia');
+  if (bloquePiloto) bloquePiloto.hidden = !piloto;
+  if (bloqueGarantia) bloqueGarantia.hidden = !garantia;
+  const qaGarantia = $('#qaGarantia');
+  if (qaGarantia) qaGarantia.hidden = !garantia;
+  if (garantia) $$('[data-g]').forEach((el) => { const v = garantia[el.dataset.g]; if (v !== undefined) el.textContent = String(v); });
   const maxLeads = Math.max(1, ...planes.map((p) => p.leads));
   const incluido = (d.included || []).map((t) => `<li>${ico('i-check')}<span>${esc(t)}</span></li>`).join('');
   // Pago en línea con Bold: cada plan tiene su link con el mismo monto de la tarjeta. Solo se aceptan
@@ -97,16 +105,17 @@ function iniciarPrecios() {
         </li>`).join('');
 
   const montaje = planes.find((p) => p.setup_fee);
+  if (montaje) $$('[data-ahorro]').forEach((el) => { el.textContent = pesos(montaje.setup_fee); });
   const r = d.rules || {};
   const minuscula = (t) => t.charAt(0).toLowerCase() + t.slice(1);
   const urlMontaje = linkBold(pago.setup_pay_url);
   const notas = [
-    montaje ? `Montaje inicial único de ${pesos(montaje.setup_fee)} por cliente nuevo: carga de tus proyectos, formulario y configuración de los agentes.` : null,
+    montaje ? `Montaje inicial único de ${pesos(montaje.setup_fee)} por cliente nuevo: carga de tus proyectos, formulario y configuración de los agentes.${piloto ? ' Gratis en el piloto de lanzamiento.' : ''}` : null,
     'Un lead es un interesado que completa el formulario con un teléfono válido.',
     r.iva_note,
     r.credit_disclaimer, r.call_hours ? `Horario de llamadas: ${minuscula(r.call_hours)}` : null,
   ].filter(Boolean).map((t) => `<li>${esc(t)}</li>`);
-  if (montaje && urlMontaje) notas[0] = notas[0].replace('</li>', ` <a href="${esc(urlMontaje)}" target="_blank" rel="noopener">Pagar el montaje en línea</a></li>`);
+  if (montaje && urlMontaje && !piloto) notas[0] = notas[0].replace('</li>', ` <a href="${esc(urlMontaje)}" target="_blank" rel="noopener">Pagar el montaje en línea</a></li>`);
   $('#preciosNotas').innerHTML = notas.join('');
 }
 
@@ -697,8 +706,32 @@ function iniciarTarjetaLead() {
 
 iniciarMenu();
 despertarBackend();
+/* ---- Video de la demostración: solo archivos propios (/video/*.mp4|webm). Sin archivo, queda el espacio con «Próximamente». ---- */
+function iniciarVideo() {
+  const marco = $('#videoMarco');
+  if (!marco) return;
+  const src = marco.dataset.videoSrc || '';
+  if (!/^\/video\/[\w.-]+\.(mp4|webm)$/.test(src)) return;
+  const boton = $('.vplay', marco);
+  marco.classList.add('tiene-video');
+  boton.disabled = false;
+  boton.setAttribute('aria-label', 'Reproducir el video de la demostración');
+  const etiqueta = $('.vtag', marco);
+  if (etiqueta) etiqueta.remove();
+  boton.addEventListener('click', () => {
+    const v = document.createElement('video');
+    v.controls = true; v.autoplay = true; v.playsInline = true; v.preload = 'auto';
+    v.poster = marco.dataset.poster || '';
+    v.src = src;
+    v.setAttribute('aria-label', 'Demostración de Machea');
+    marco.replaceChildren(v);
+    v.play().catch(() => {});
+  });
+}
+
 iniciarPrecios();
 contarPrecios();
+iniciarVideo();
 iniciarCrm();
 iniciarDemoMarca();
 iniciarAgendar();

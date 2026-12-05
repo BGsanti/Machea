@@ -46,8 +46,7 @@
 </script>
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <link rel="preload" href="/fonts/jakarta-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" as="image" href="/ciudad/portada-1600.webp" imagesrcset="/ciudad/portada-800.webp 800w, /ciudad/portada-1600.webp 1600w" imagesizes="100vw" media="(min-width: 700px)" fetchpriority="high">
-<link rel="preload" as="image" href="/ciudad/portada-m-720.webp" media="(max-width: 699px)" fetchpriority="high">
+<link rel="preload" as="image" href="/ciudad/casitas.svg" type="image/svg+xml" fetchpriority="high">
 <link rel="stylesheet" href="/src/landing/landing.css">
 </head>
 <body>
@@ -107,12 +106,9 @@
 <main id="contenido">
 
 <!-- ================= HERO ================= -->
-<section class="hero" id="inicio" aria-labelledby="h-hero">
+<section class="hero hero-v2" id="inicio" aria-labelledby="h-hero">
   <div class="hero-bg" aria-hidden="true">
-    <picture>
-      <source media="(max-width: 699px)" srcset="/ciudad/portada-m-720.webp">
-      <img src="/ciudad/portada-1600.webp" srcset="/ciudad/portada-800.webp 800w, /ciudad/portada-1600.webp 1600w" sizes="100vw" alt="" width="1600" height="900" fetchpriority="high" decoding="async">
-    </picture>
+    <img class="casitas" src="/ciudad/casitas.svg" alt="" width="1600" height="400" fetchpriority="high" decoding="async">
   </div>
   <div class="wrap hero-grid">
     <div class="hero-copy">
@@ -125,8 +121,12 @@
       </div>
       <ul class="hero-note" aria-label="Lo esencial">
         <li><span><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg>Pruébalo y recibe la llamada de la IA</span></li>
-        <li><span><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg>Sin cambiar tu sitio web ni tu CRM</span></li>
       </ul>
+      <dl class="hero-stats" aria-label="La oferta en cifras">
+        <div><dt>&lt; 30 s</dt><dd>hasta el primer contacto con tu lead</dd></div>
+        <div><dt>Ley 2300</dt><dd>llamadas en horario y con aviso de IA</dd></div>
+        <div><dt>$0</dt><dd>de implementación en el piloto</dd></div>
+      </dl>
     </div>
 
     <div class="lead-wrap">
@@ -152,6 +152,32 @@
 </section>
 <div class="ticker" aria-hidden="true"><div class="ticker-run"><span>Captura desde tu pauta</span><i></i><span>Perfilamiento automático</span><i></i><span>Llamada de IA en segundos</span><i></i><span>Capacidad de pago validada</span><i></i><span>Proyectos compatibles</span><i></i><span>Ficha lista para tu asesor</span><i></i><span>Captura desde tu pauta</span><i></i><span>Perfilamiento automático</span><i></i><span>Llamada de IA en segundos</span><i></i><span>Capacidad de pago validada</span><i></i><span>Proyectos compatibles</span><i></i><span>Ficha lista para tu asesor</span><i></i></div></div>
 
+
+<!-- ================= VIDEO: espacio para la demostración ================= -->
+<!-- Para activarlo: poner el archivo en frontend/public/video/machea-demo.mp4 y escribir data-video-src="/video/machea-demo.mp4". -->
+<section class="vband" id="video" aria-labelledby="h-video">
+  <div class="wrap vband-grid">
+    <div class="vband-copy">
+      <p class="eyebrow">Míralo en acción</p>
+      <h2 id="h-video">Del formulario a la cita, en 60 segundos.</h2>
+      <p>Mira cómo una agente de voz con IA llama a un lead recién llegado, lo perfila y le deja la ficha lista a tu asesor.</p>
+      <ul class="vband-list">
+        <li>Un lead llena el formulario de tu proyecto.</li>
+        <li>La agente lo llama y lo perfila en segundos.</li>
+        <li>Tu asesor recibe la ficha y la cita queda en el panel.</li>
+      </ul>
+      <div class="ctas">
+        <a class="btn btn-coral btn-lg btn-arrow" href="/experiencia/index.html?marca=machea">Probar Machea</a>
+        <a class="btn btn-ghost-w btn-lg" href="#agendar" data-agendar>Agendar demo</a>
+      </div>
+    </div>
+    <figure class="video-frame" id="videoMarco" data-video-src="" data-poster="/media/fachada-800.webp">
+      <img class="vposter" src="/media/fachada-800.webp" alt="" width="800" height="450" loading="lazy" decoding="async">
+      <button class="vplay" type="button" disabled aria-label="Video de la demostración, próximamente"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l13-7.5z" fill="currentColor"/></svg></button>
+      <figcaption class="vcap"><span>Demostración de Machea · 60 s</span><span class="vtag">Próximamente</span></figcaption>
+    </figure>
+  </div>
+</section>
 
 <!-- ================= PRUEBA INTERACTIVA (inmediatamente después del hero) ================= -->
 <section class="sec tint" id="probar" aria-labelledby="h-probar">
@@ -239,6 +265,58 @@
         <p>Tu asesor recibe la ficha completa en el CRM y le devuelve la llamada al lead: perfil, proyectos compatibles y resumen de la llamada.</p>
       </li>
     </ol>
+  </div>
+</section>
+
+<!-- ================= ANTES Y DESPUÉS ================= -->
+<section class="sec" id="antes" aria-labelledby="h-antes">
+  <div class="wrap">
+    <div class="sec-head center">
+      <p class="eyebrow">Lo que nos cuentan en la primera llamada</p>
+      <h2 class="h-sec" id="h-antes">Antes y después de Machea.</h2>
+    </div>
+    <div class="ad">
+      <div class="ad-col ad-antes">
+        <h3>Antes</h3>
+        <ul>
+          <li>Pagas pauta y el lead escribe, pero nadie lo llama a tiempo.</li>
+          <li>El lead deja sus datos de noche y le contestan dos días después.</li>
+          <li>Tu asesor llama a ciegas: no sabe qué busca ni cuánto puede pagar.</li>
+          <li>No sabes cuánto tarda tu equipo en contactar a un lead.</li>
+          <li>Los leads viven en Excel, en WhatsApp personales y en correos.</li>
+        </ul>
+      </div>
+      <div class="ad-col ad-despues">
+        <h3>Con Machea</h3>
+        <ul>
+          <li>Una agente de voz con IA llama a cada lead en segundos.</li>
+          <li>Si llega fuera del horario legal de llamadas, se contacta apenas abre el siguiente horario permitido. No se pierde.</li>
+          <li>Tu asesor recibe la ficha: perfil, cuota estimada y resumen de la llamada.</li>
+          <li>Un panel muestra cuántos leads se contactaron en menos de 5 minutos y cuántas citas hay.</li>
+          <li>Un CRM simple, con Leads, Citas y Formularios, para todo el equipo.</li>
+        </ul>
+      </div>
+    </div>
+    <p class="ad-foot"><b>No hacemos tu pauta.</b> Hacemos que cada lead de tu pauta se atienda en segundos.</p>
+  </div>
+</section>
+
+<!-- ================= QUÉ INCLUYE ================= -->
+<section class="sec" id="incluye" aria-labelledby="h-incluye">
+  <div class="wrap">
+    <div class="sec-head center">
+      <p class="eyebrow">Qué incluye</p>
+      <h2 class="h-sec" id="h-incluye">Lo que Machea hace por tu equipo comercial.</h2>
+      <p class="lead">Lo que ya funciona hoy, y lo que viene.</p>
+    </div>
+    <ul class="eq">
+      <li class="eq-card"><span class="eq-n">01</span><h3>Llama y perfila en segundos</h3><p>Una agente de voz con IA llama a cada lead apenas llega, valida su interés y su capacidad de pago.</p><span class="eq-estado hoy">Hoy</span></li>
+      <li class="eq-card"><span class="eq-n">02</span><h3>Agenda y entrega la ficha</h3><p>Propone la cita con tu asesor y le deja la ficha lista: perfil, cuota estimada y resumen de la llamada.</p><span class="eq-estado hoy">Hoy</span></li>
+      <li class="eq-card"><span class="eq-n">03</span><h3>Mide a tu equipo</h3><p>Un panel con leads contactados a tiempo, tiempo de respuesta y citas, y de dónde llega cada lead.</p><span class="eq-estado hoy">Hoy</span></li>
+      <li class="eq-card"><span class="eq-n">04</span><h3>Cumple la Ley 2300</h3><p>Llama solo en horario permitido, se presenta como asistente virtual, avisa que la llamada puede grabarse y respeta a quien pide no ser contactado.</p><span class="eq-estado hoy">Hoy</span></li>
+      <li class="eq-card pronto"><span class="eq-n">05</span><h3>Seguimiento por WhatsApp</h3><p>Confirma la cita y recuerda la visita por WhatsApp hasta el día de la cita.</p><span class="eq-estado pronto">Próximamente</span></li>
+      <li class="eq-card pronto"><span class="eq-n">06</span><h3>Reactiva tus leads olvidados</h3><p>Vuelve a llamar a la base dormida de tu pauta anterior y te deja solo a quienes siguen interesados.</p><span class="eq-estado pronto">Próximamente</span></li>
+    </ul>
   </div>
 </section>
 
@@ -361,23 +439,50 @@
       <h2 class="h-sec" id="h-precios">Un plan para cada volumen de leads.</h2>
       <p class="lead">Todos los planes incluyen lo mismo; cambia la cantidad de leads al mes. Precios en pesos colombianos, con IVA incluido.</p>
     </div>
+    <div class="piloto" id="piloto">
+      <div class="piloto-head">
+        <span class="tag tag-ok"><i class="live-dot" aria-hidden="true"></i>Piloto de lanzamiento</span>
+        <h3>Implementamos gratis. Tú pagas solo la mensualidad.</h3>
+        <p>Nosotros cargamos tus proyectos, armamos tu formulario y configuramos los agentes. Te ahorras el montaje de <b data-ahorro>$490.000</b> y pagas mes a mes el plan que elijas.</p>
+      </div>
+      <ol class="piloto-pasos" aria-label="Cómo arrancamos">
+        <li><b>Día 0</b><span>Subes tus proyectos (Excel o CSV) y tu marca. Conectamos tu formulario.</span></li>
+        <li><b>Semana 1</b><span>Probamos las llamadas con tu catálogo y ajustamos lo que haga falta.</span></li>
+        <li><b>Día 14</b><span>Tu equipo opera desde Machea y tú mides los resultados en el panel.</span></li>
+      </ol>
+    </div>
     <ul class="plans" id="planes"></ul>
     <ul class="plan-notes" id="preciosNotas"></ul>
+    <div class="garantia" id="garantia" aria-labelledby="h-garantia">
+      <div class="g-badge" aria-hidden="true"><b data-g="days">30</b><span>días</span></div>
+      <div class="g-body">
+        <h3 id="h-garantia">Garantía de <span data-g="days">30</span> días.</h3>
+        <p class="g-lead">Si en tus primeros <span data-g="days">30</span> días Machea no contacta a por lo menos el <b><span data-g="min_contact_pct">90</span> %</b> de tus leads en menos de <b><span data-g="max_minutes">5</span> minutos</b>, no pagas esa mensualidad.</p>
+        <ul class="g-list">
+          <li>Lo medimos en tu panel, a la vista de tu gerente: «Contactados a tiempo» y «Tiempo de respuesta».</li>
+          <li>Cuenta cada lead con teléfono válido que llega dentro del horario de contacto.</li>
+          <li>«Contactado» significa que Machea hace el primer intento de llamada o mensaje. No depende de que el lead conteste.</li>
+          <li>Sin permanencia durante el piloto: pagas mes a mes y cancelas cuando quieras.</li>
+        </ul>
+        <p class="g-fine">Garantizamos lo que Machea controla, la velocidad del primer contacto. No garantizamos ventas ni visitas: dependen de tu proyecto, tus precios y tu equipo. Condiciones completas en el contrato.</p>
+      </div>
+    </div>
   </div>
   <script type="application/json" id="machea-pricing">
 {
-  "updated": "2026-11-10",
+  "updated": "2026-12-04",
   "currency": "COP",
   "iva_pct": 19,
   "prices_include_iva": true,
   "billing": {"method": "pago en línea (tarjeta o PSE)", "frequency": "mensual", "status": "vigente"},
   "payment": {"provider": "Bold", "cta": "Pagar", "setup_pay_url": "https://checkout.bold.co/payment/LNK_KK7UHQSJTK"},
   "plans": [
-    {"id": "arranque", "name": "Arranque", "price": 690000, "period": "mes", "leads": 150, "extra_lead_price": 3800, "setup_fee": 490000, "recommended": false, "cta": "Agendar una demo", "pay_url": "https://checkout.bold.co/payment/LNK_0OI113XITE", "status": "vigente"},
-    {"id": "crecimiento", "name": "Crecimiento", "price": 1490000, "period": "mes", "leads": 400, "extra_lead_price": 3500, "setup_fee": 490000, "recommended": true, "recommended_status": "por decidir", "cta": "Agendar una demo", "pay_url": "https://checkout.bold.co/payment/LNK_GTI3WRIRT5", "status": "vigente"},
-    {"id": "escala", "name": "Escala", "price": 3490000, "period": "mes", "leads": 1000, "extra_lead_price": 3300, "setup_fee": 490000, "recommended": false, "cta": "Agendar una demo", "pay_url": "https://checkout.bold.co/payment/LNK_HP0KFKPD1J", "status": "vigente"}
+    {"id": "arranque", "name": "Arranque", "price": 690000, "period": "mes", "leads": 150, "extra_lead_price": 3800, "setup_fee": 490000, "recommended": false, "cta": "Empezar el piloto", "pay_url": "https://checkout.bold.co/payment/LNK_0OI113XITE", "status": "vigente"},
+    {"id": "crecimiento", "name": "Crecimiento", "price": 1490000, "period": "mes", "leads": 400, "extra_lead_price": 3500, "setup_fee": 490000, "recommended": true, "recommended_status": "por decidir", "cta": "Empezar el piloto", "pay_url": "https://checkout.bold.co/payment/LNK_GTI3WRIRT5", "status": "vigente"},
+    {"id": "escala", "name": "Escala", "price": 3490000, "period": "mes", "leads": 1000, "extra_lead_price": 3300, "setup_fee": 490000, "recommended": false, "cta": "Empezar el piloto", "pay_url": "https://checkout.bold.co/payment/LNK_HP0KFKPD1J", "status": "vigente"}
   ],
-  "pilot": {"id": "piloto", "name": "Piloto", "price": 590000, "period": "pago único", "leads": 150, "duration_text": "hasta 60 días o 150 leads, lo que ocurra primero", "duration_status": "por decidir", "setup_fee": 0, "setup_note": "montaje incluido", "guarantee": null, "guarantee_status": "por decidir", "cta": "Empezar piloto"},
+  "pilot": {"id": "piloto", "name": "Piloto de lanzamiento", "status": "vigente", "setup_fee": 0, "setup_note": "implementación gratis; se paga la mensualidad del plan elegido"},
+  "guarantee": {"status": "borrador", "days": 30, "min_contact_pct": 90, "max_minutes": 5, "remedy": "no se paga esa mensualidad", "needs_legal_review": true},
   "included": [
     "Formulario interactivo con tus proyectos",
     "Recomendador de proyectos con cuota estimada",
@@ -390,21 +495,29 @@
     "credit_disclaimer": "La cuota es una estimación, no una aprobación de crédito.",
     "iva_note": "Precios con IVA incluido."
   },
-  "pending_do_not_publish": ["renovación automática", "aviso de cancelación de 30 días", "permanencia mínima", "garantía o devolución del piloto", "descuentos por pago anticipado", "leads no acumulables", "cobro de leads adicionales a mes vencido"]
+  "pending_do_not_publish": ["renovación automática", "aviso de cancelación de 30 días", "permanencia mínima", "descuentos por pago anticipado", "leads no acumulables", "cobro de leads adicionales a mes vencido"]
 }
   </script>
 </section>
 
-<!-- ================= PREGUNTAS (cuatro) ================= -->
+<!-- ================= PREGUNTAS ================= -->
 <section class="sec tint" id="faq" aria-labelledby="h-faq">
   <div class="wrap">
     <div class="sec-head center"><h2 class="h-sec" id="h-faq">Preguntas frecuentes</h2></div>
     <div class="faq">
       <details class="qa"><summary>¿Qué necesito para probar Machea?<i aria-hidden="true"></i></summary><p>Lo mismo que un lead real: tu nombre, tu correo y tu celular, con tu autorización. No hace falta crear una cuenta. Así Manuela te puede llamar y puedes seguir por WhatsApp.</p></details>
-      <details class="qa"><summary>¿Cuánto cuesta Machea?<i aria-hidden="true"></i></summary><p>Hay tres planes mensuales según los leads que recibes. Todos incluyen lo mismo: formulario, recomendador, agentes de IA, cita agendada y panel. Los precios están en la <a href="#precios">sección de precios</a>, con IVA incluido.</p></details>
+      <details class="qa"><summary>¿Cuánto cuesta Machea?<i aria-hidden="true"></i></summary><p>Hay tres planes mensuales según los leads que recibes. Todos incluyen lo mismo: formulario, recomendador, agentes de IA, cita agendada y panel. En el piloto de lanzamiento la implementación es gratis y pagas solo la mensualidad. Los precios están en la <a href="#precios">sección de precios</a>, con IVA incluido.</p></details>
       <details class="qa"><summary>¿Tengo que cambiar mi sitio web o mi CRM?<i aria-hidden="true"></i></summary><p>No. Machea recibe a tus leads desde tu pauta o tu sitio y le entrega la ficha a tu asesor en tu CRM.</p></details>
       <details class="qa"><summary>¿Quién llama a mis leads?<i aria-hidden="true"></i></summary><p>Manuela, una agente de voz con IA. Los contacta en menos de 30 segundos, valida su interés y su capacidad de pago, y pasa al asesor solo a los que están listos.</p></details>
       <details class="qa"><summary>¿Qué pasa con los datos de la prueba?<i aria-hidden="true"></i></summary><p>Se tratan como los de un lead real: se guardan con tu autorización y Manuela te llama al número que dejaste. Con tu empresa, el tratamiento de datos se acuerda por contrato y Machea actúa como encargado.</p></details>
+      <details class="qa" id="qaGarantia"><summary>¿Cómo funciona la garantía de 30 días?<i aria-hidden="true"></i></summary><p>Si en tus primeros 30 días Machea no contacta a por lo menos el 90 % de tus leads en menos de 5 minutos, no pagas esa mensualidad. Lo ves en tu panel. Cuenta cada lead con teléfono válido que llega en horario de contacto, y «contactado» es que hacemos el primer intento de llamada o mensaje. No garantizamos ventas ni visitas: dependen de tu proyecto y tu equipo.</p></details>
+      <details class="qa"><summary>¿De verdad la implementación es gratis?<i aria-hidden="true"></i></summary><p>Sí, en el piloto de lanzamiento. Cargamos tus proyectos, armamos tu formulario y configuramos los agentes sin cobrarte el montaje. Pagas la mensualidad del plan que elijas.</p></details>
+      <details class="qa"><summary>¿Hay permanencia?<i aria-hidden="true"></i></summary><p>No durante el piloto. Pagas mes a mes y puedes cancelar cuando quieras.</p></details>
+      <details class="qa"><summary>¿La IA reemplaza a mis asesores?<i aria-hidden="true"></i></summary><p>No. La agente hace el primer contacto y el filtro, y tu asesor recibe la ficha. La visita, la negociación y el cierre siguen siendo de tu equipo.</p></details>
+      <details class="qa"><summary>¿Quién hace la implementación y cuánto tarda?<i aria-hidden="true"></i></summary><p>La hacemos nosotros. Tú subes tus proyectos desde Excel o CSV y pones tu marca; Machea arma tu catálogo y tu formulario, y probamos las llamadas contigo. Nuestra meta es que tu equipo opere en menos de 14 días.</p></details>
+      <details class="qa"><summary>Ya uso Excel u otro CRM. ¿Cómo me paso?<i aria-hidden="true"></i></summary><p>Subes tus proyectos desde Excel o CSV e importas tus leads desde un CSV. Tu equipo sigue vendiendo mientras tanto.</p></details>
+      <details class="qa"><summary>¿La voz suena natural? ¿El lead sabe que es una IA?<i aria-hidden="true"></i></summary><p>La agente habla en español colombiano y se presenta como asistente virtual desde el primer saludo; además avisa que la llamada puede grabarse. Compruébalo tú mismo: <a href="#probar">pruébala con tu propio número</a>.</p></details>
+      <details class="qa"><summary>¿Funciona con mi pauta y mi sitio web?<i aria-hidden="true"></i></summary><p>Sí. El formulario de Machea se enlaza o se incrusta en tus anuncios y en tu sitio; cada lead que llega recibe la llamada y entra al panel con su origen.</p></details>
     </div>
   </div>
 </section>
