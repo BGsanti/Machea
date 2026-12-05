@@ -3837,3 +3837,20 @@ dialog.ag::backdrop {
 .hero-v2 .hero-grid { gap: clamp(22px, 3vw, 36px); }
 .hero-v2 .hero-stats { margin-top: 30px; padding-top: 20px; }
 .hero-v2 .lc-who { margin: 6px 0; }
+
+/* ---- Conversión: secciones más compactas, franjas de acción y barra fija en móvil ---- */
+.sec { padding-block: clamp(52px, 7vw, 100px); }
+.cta-strip { display: flex; align-items: center; justify-content: space-between; gap: 20px 32px; flex-wrap: wrap; padding: 22px clamp(18px, 3vw, 32px); margin-block: 0 clamp(28px, 4vw, 56px); border-radius: 18px; background: var(--navy); color: #fff; }
+.cta-strip p { margin: 0; font-weight: 700; font-size: clamp(1rem, 1.6vw, 1.25rem); max-width: 34em; }
+.cta-strip .ctas { margin: 0; }
+.cta-strip .btn-line { color: #fff; border-color: #ffffff66; }
+.cta-strip .btn-line:hover { background: #ffffff1a; border-color: #fff; }
+.barra-cta { display: none; }
+@media (max-width: 760px) {
+  .barra-cta { display: flex; gap: 10px; position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; padding: 10px 14px calc(10px + env(safe-area-inset-bottom)); background: #1f2c3df2; -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); transform: translateY(110%); transition: transform .25s ease; }
+  .barra-cta.on { transform: none; }
+  .barra-cta .btn { flex: 1; justify-content: center; }
+  .barra-cta .btn-line { color: #fff; border-color: #ffffff66; flex: 0 0 auto; }
+  body { padding-bottom: 0; }
+}
+@media (max-width: 760px) { .barra-cta .btn { padding: 12px 14px; font-size: .95rem; min-width: 0; white-space: nowrap; } .barra-cta .btn-line { background: transparent; color: #fff; border: 1.5px solid #ffffff80; } }
