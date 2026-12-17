@@ -86,6 +86,18 @@ class AlmacenMemoria:
         self.sesiones: Dict[str, Dict[str, Any]] = {}
         self.intentos: List[Dict[str, Any]] = []
         self.invitaciones: Dict[str, Dict[str, Any]] = {}     # hash -> invitación (la crea el CRM; aquí, las pruebas)
+        self.agentes: Dict[tuple, Dict[str, Any]] = {}        # (cuenta, canal) -> agente de Dapta (api/agentes.py)
+
+    # --- agentes de Dapta por empresa (api/agentes.py)
+    def guardar_agente(self, cuenta_id: str, canal: str, estado: str, agente_id: Optional[str], plantilla: Optional[str],
+                       detalle: Optional[str]) -> None:
+        with self._lock:
+            self.agentes[(cuenta_id, canal)] = {"cuenta_id": cuenta_id, "canal": canal, "estado": estado,
+                                                "agente_id": agente_id, "plantilla": plantilla, "detalle": detalle}
+
+    def agente_de(self, cuenta_id: str, canal: str) -> Optional[Dict[str, Any]]:
+        with self._lock:
+            return self.agentes.get((cuenta_id, canal))
 
     # --- equipo: personas invitadas por una empresa (las invitaciones las crea el CRM en crm.invitaciones)
     def invitacion(self, hash_: str) -> Optional[Dict[str, Any]]:
@@ -322,6 +334,20 @@ class AlmacenPostgres:
     def _ejecutar(self, sql: str, params: tuple = ()) -> int:
         with self.pool.connection() as con:
             return con.execute(sql, params).rowcount
+
+    # --- agentes de Dapta por empresa (api/agentes.py; migración 20261217120000_agentes_cliente.sql)
+    def guardar_agente(self, cuenta_id: str, canal: str, estado: str, agente_id: Optional[str], plantilla: Optional[str],
+                       detalle: Optional[str]) -> None:
+        self._ejecutar(
+            "insert into acceso.agentes_cliente (cuenta_id, canal, estado, agente_id, plantilla, detalle) "
+            "values (%s, %s, %s, %s, %s, %s) "
+            "on conflict (cuenta_id, canal) do update set estado = excluded.estado, agente_id = coalesce(excluded.agente_id, "
+            "acceso.agentes_cliente.agente_id), plantilla = excluded.plantilla, detalle = excluded.detalle, actualizado = now()",
+            (cuenta_id, canal, estado, agente_id, plantilla, (detalle or "")[:300] or None))
+
+    def agente_de(self, cuenta_id: str, canal: str) -> Optional[Dict[str, Any]]:
+        return self._uno("select cuenta_id::text as cuenta_id, canal, estado, agente_id, plantilla, detalle "
+                         "from acceso.agentes_cliente where cuenta_id = %s and canal = %s", (cuenta_id, canal))
 
     # --- equipo
     def invitacion(self, hash_: str) -> Optional[Dict[str, Any]]:

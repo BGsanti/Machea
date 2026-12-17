@@ -14,7 +14,7 @@ import httpx  # noqa: E402
 from api import agentes  # noqa: E402
 from api.metricas import metricas  # noqa: E402
 
-ENV = ["AGENTES_AUTO", "AGENTES_WEBHOOK_URL", "MANUELA_WEBHOOK_SECRET", "DAPTA_API_KEY"]
+ENV = ["AGENTES_AUTO", "AGENTES_WEBHOOK_URL", "AGENTES_WEBHOOK_TEXTO_URL", "TEXTO_WEBHOOK_SECRET", "MANUELA_WEBHOOK_SECRET", "DAPTA_API_KEY"]
 
 
 class Falso:
@@ -32,6 +32,20 @@ class Falso:
         self.creados.append(datos)
         return self.respuesta
 
+    def buscar_agente_texto(self, nombre):
+        self.nombre_texto = nombre
+        return self.existente_texto
+
+    existente_texto = None
+
+    def crear_agente_texto(self, datos):
+        if self.falla_texto:
+            raise self.falla_texto
+        self.creados_texto = getattr(self, "creados_texto", []) + [datos]
+        return {"success": True, "persisted": True, "agent_id": "tx-456"}
+
+    falla_texto = None
+
 
 def perfil(**kw):
     base = dict(cuenta_id="a1b2c3d4-0000", nombre="Constructora Casa Linda", tipo="constructora", ciudad="Medellín")
@@ -43,8 +57,10 @@ class Base(unittest.TestCase):
     def setUp(self):
         self.guardado = {k: os.environ.pop(k, None) for k in ENV}
         metricas.reiniciar()
+        agentes.configurar_registro(None)
 
     def tearDown(self):
+        agentes.configurar_registro(None)
         for k, v in self.guardado.items():
             os.environ.pop(k, None)
             if v is not None:
@@ -54,6 +70,8 @@ class Base(unittest.TestCase):
         os.environ["AGENTES_AUTO"] = "true"
         os.environ["AGENTES_WEBHOOK_URL"] = "https://machea-api.onrender.com/webhooks/dapta/resultado"
         os.environ["MANUELA_WEBHOOK_SECRET"] = "s" * 30
+        os.environ["AGENTES_WEBHOOK_TEXTO_URL"] = "https://machea-api.onrender.com/webhooks/dapta/texto"
+        os.environ["TEXTO_WEBHOOK_SECRET"] = "t" * 30
 
 
 class Plantilla(Base):
@@ -144,6 +162,92 @@ class Aprovisionar(Base):
         self.assertIsNone(agentes.al_aprobar({"id": "x", "estado": "pendiente", "usuario": "u"}))
 
 
+class Texto(Base):
+    def test_plantilla_de_texto_se_llena_y_no_deja_a_machea_hablando_por_la_empresa(self):
+        txt = agentes.renderizar(agentes.RUTA_PLANTILLA_TEXTO.read_text(encoding="utf-8"), perfil())
+        self.assertIn("asistente virtual de Constructora Casa Linda", txt)
+        self.assertNotIn("[[", txt)
+        self.assertNotIn("Machea", txt)
+
+    def test_crea_el_agente_de_texto_con_variables_y_webhook(self):
+        self.encender()
+        f = Falso()
+        r = agentes.aprovisionar_texto(perfil(), f)
+        self.assertEqual((r["estado"], r["agente_id"]), ("creado", "tx-456"))
+        d = f.creados_texto[0]
+        self.assertIn("agente=manuela", d["post_conversation_webhook"])
+        self.assertIn("cuenta=a1b2c3d4-0000", d["post_conversation_webhook"])
+        self.assertEqual(d["language"], "es")
+        self.assertTrue(any(v["name"] == "cita_agendada" for v in d["variables"]))
+
+    def test_sin_secreto_de_texto_no_crea(self):
+        self.encender()
+        os.environ.pop("TEXTO_WEBHOOK_SECRET")
+        f = Falso()
+        self.assertEqual(agentes.aprovisionar_texto(perfil(), f)["estado"], "incompleto")
+        self.assertFalse(getattr(f, "creados_texto", []))
+
+    def test_texto_ya_existente_no_se_duplica(self):
+        self.encender()
+        f = Falso()
+        f.existente_texto = "tx-previo"
+        r = agentes.aprovisionar_texto(perfil(), f)
+        self.assertEqual((r["estado"], r["agente_id"]), ("ya_existia", "tx-previo"))
+        self.assertFalse(getattr(f, "creados_texto", []))
+
+    def test_si_falla_el_texto_el_de_voz_queda_creado(self):
+        self.encender()
+        f = Falso()
+        f.falla_texto = agentes.ErrorDapta("Dapta caído")
+        r = agentes.aprovisionar_todo(perfil(), f)
+        self.assertEqual((r["voz"]["estado"], r["texto"]["estado"]), ("creado", "error"))
+
+    def test_gancho_crea_los_dos_al_aprobar(self):
+        self.encender()
+        f = Falso()
+        r = agentes.aprovisionar_todo(agentes.perfil_desde_cuenta({"id": "z9", "usuario": "casalinda", "tipo": "constructora"}), f)
+        self.assertEqual((r["voz"]["estado"], r["texto"]["estado"]), ("creado", "creado"))
+
+
+class Registro(Base):
+    def test_se_anota_en_el_registro_y_no_se_vuelve_a_crear(self):
+        from api.almacen_acceso import AlmacenMemoria
+        self.encender()
+        alm = AlmacenMemoria()
+        agentes.configurar_registro(alm)
+        f = Falso()
+        agentes.aprovisionar_todo(perfil(), f)
+        self.assertEqual(alm.agente_de("a1b2c3d4-0000", "voz")["agente_id"], "ag-123")
+        self.assertEqual(alm.agente_de("a1b2c3d4-0000", "texto")["agente_id"], "tx-456")
+        f2 = Falso()                                    # aprobar otra vez: ni siquiera pregunta a Dapta
+        r = agentes.aprovisionar_todo(perfil(), f2)
+        self.assertEqual((r["voz"]["estado"], r["texto"]["estado"]), ("ya_existia", "ya_existia"))
+        self.assertEqual(f2.creados, [])
+
+    def test_un_error_queda_registrado_para_reintentar(self):
+        from api.almacen_acceso import AlmacenMemoria
+        self.encender()
+        alm = AlmacenMemoria()
+        agentes.configurar_registro(alm)
+        agentes.aprovisionar(perfil(), Falso(falla=agentes.ErrorDapta("caído")))
+        fila = alm.agente_de("a1b2c3d4-0000", "voz")
+        self.assertEqual(fila["estado"], "error")
+        f = Falso()                                     # el reintento sí crea
+        self.assertEqual(agentes.aprovisionar(perfil(), f)["estado"], "creado")
+
+    def test_un_registro_roto_no_tumba_la_aprobacion(self):
+        class Roto:
+            def guardar_agente(self, *a, **k):
+                raise RuntimeError("base caída")
+
+            def agente_de(self, *a, **k):
+                raise RuntimeError("base caída")
+
+        self.encender()
+        agentes.configurar_registro(Roto())
+        self.assertEqual(agentes.aprovisionar(perfil(), Falso())["estado"], "creado")
+
+
 class ClienteMCP(Base):
     def _cliente(self, manejador):
         return agentes.ClienteDaptaMCP("clave", transporte=httpx.MockTransport(manejador))
@@ -185,6 +289,26 @@ class ClienteMCP(Base):
 
         with self.assertRaises(agentes.ErrorDapta):
             self._cliente(manejador).crear_agente_voz({})
+
+    def test_texto_en_dos_pasos_vista_previa_y_commit(self):
+        llamadas = []
+
+        def manejador(req):
+            c = json.loads(req.content or b"{}")
+            m = c.get("method")
+            if m == "initialize":
+                return httpx.Response(200, json={"result": {}})
+            if m == "tools/call":
+                nombre = c["params"]["name"]
+                llamadas.append((nombre, c["params"]["arguments"]))
+                sal = {"preview_token": "tok"} if nombre == "preview_create_text_agent" else {"success": True, "agent_id": "tx-1"}
+                return httpx.Response(200, json={"result": {"structuredContent": sal}})
+            return httpx.Response(202)
+
+        r = self._cliente(manejador).crear_agente_texto({"agent_name": "x"})
+        self.assertEqual(r["agent_id"], "tx-1")
+        self.assertEqual([n for n, _ in llamadas], ["preview_create_text_agent", "commit_create_text_agent"])
+        self.assertEqual(llamadas[1][1], {"preview_token": "tok"})
 
     def test_sin_clave_no_se_construye(self):
         with self.assertRaises(agentes.ErrorDapta):

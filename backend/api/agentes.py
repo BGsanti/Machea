@@ -18,8 +18,10 @@ crea otro. Aprobar dos veces la misma cuenta, o reiniciar Render, no duplica age
 
 NUNCA TUMBA LA APROBACIÓN: cualquier fallo se anota en la actividad del panel y se devuelve en el resultado.
 
-Fase 1 (esto): agente de VOZ. Fase 2: agente de texto/WhatsApp (dos pasos preview→commit, y la línea de WhatsApp y las
-plantillas de Meta siguen siendo manuales), tabla `agentes_cliente` en Supabase y reintentos desde /admin.
+Crea dos agentes por empresa: VOZ (Manuela, plantilla-manuela-empresa.md) y TEXTO para chat y WhatsApp
+(plantilla-manuela-texto-empresa.md, dos pasos preview→commit). Cada resultado se guarda en `acceso.agentes_cliente`
+(supabase/migrations/20261217120000_agentes_cliente.sql). La línea de WhatsApp, las plantillas de Meta y el número de
+teléfono se siguen conectando a mano en Dapta. Pendiente: reintentos desde /admin.
 
 El cliente de Dapta habla con su servidor MCP (https://mcp.dapta.ai/mcp, cabecera x-api-key), que es la forma documentada
 de usar la API desde un script. NO se ha probado contra el Dapta real: las pruebas usan un cliente falso y un transporte
@@ -43,7 +45,9 @@ from api.metricas import metricas
 logger = logging.getLogger("uvicorn.error")
 
 RUTA_PLANTILLA = Path(__file__).resolve().parent.parent / "dapta" / "plantilla-manuela-empresa.md"
+RUTA_PLANTILLA_TEXTO = Path(__file__).resolve().parent.parent / "dapta" / "plantilla-manuela-texto-empresa.md"
 VERSION_PLANTILLA = "manuela-empresa-1"
+VERSION_PLANTILLA_TEXTO = "manuela-texto-empresa-1"
 URL_MCP = "https://mcp.dapta.ai/mcp"
 VOZ_MANUELA = "custom_voice_0586aed08dfec4bef4c9f8b25d"        # «Andrea vendedora paisa», la voz de Manuela hoy
 HORARIO_ASESORES = "de lunes a viernes de 8:00 a. m. a 6:00 p. m. y los sábados de 9:00 a. m. a 1:00 p. m."
@@ -175,6 +179,10 @@ class ClienteDapta(Protocol):
 
     def crear_agente_voz(self, datos: Dict[str, Any]) -> Dict[str, Any]: ...
 
+    def buscar_agente_texto(self, nombre: str) -> Optional[str]: ...
+
+    def crear_agente_texto(self, datos: Dict[str, Any]) -> Dict[str, Any]: ...
+
 
 class ClienteDaptaMCP:
     """Habla con el servidor MCP de Dapta por HTTP (JSON-RPC). Sesión corta por llamada: initialize → tools/call."""
@@ -248,6 +256,110 @@ class ClienteDaptaMCP:
     def crear_agente_voz(self, datos: Dict[str, Any]) -> Dict[str, Any]:
         return self.llamar("create_voice_agent", datos)
 
+    def buscar_agente_texto(self, nombre: str) -> Optional[str]:
+        for a in self.llamar("list_all_text_agents", {}).get("rows") or []:
+            if a.get("name") == nombre:
+                return str(a.get("id"))
+        return None
+
+    def crear_agente_texto(self, datos: Dict[str, Any]) -> Dict[str, Any]:
+        """Dos pasos de Dapta: la vista previa devuelve un permiso de un solo uso y el commit crea el agente."""
+        previa = self.llamar("preview_create_text_agent", datos)
+        token = previa.get("preview_token")
+        if not token:
+            raise ErrorDapta(f"Dapta no aceptó la vista previa del agente de texto: {str(previa)[:200]}")
+        return self.llamar("commit_create_text_agent", {"preview_token": token})
+
+
+VARIABLES_TEXTO: List[Dict[str, Any]] = [
+    {"name": n, "type": "string", "scope": "persistent", "required": False, "instruction": i} for n, i in [
+        ("telefono", "Número de celular de la persona, con indicativo de país si aparece (por ejemplo +573001112233). Vacío si no aparece."),
+        ("nombre", "Nombre de pila de la persona, tal como lo dijo o aparece en la conversación."),
+        ("tipo_operacion", "compra o arriendo, según lo que busca la persona. Vacío si no quedó claro."),
+        ("inmueble_o_proyecto", "Inmueble, proyecto o zona por el que preguntó la persona."),
+        ("interes", "alto, medio o bajo, según qué tan interesada quedó la persona al final."),
+        ("presupuesto_o_ingresos", "Presupuesto mensual (arriendo) o rango de ingresos del hogar (compra) que dijo la persona."),
+        ("urgencia", "Para cuándo piensa decidir o mudarse, con sus propias palabras."),
+        ("cita_agendada", "true si quedó confirmada una cita con día y hora exactos; false en cualquier otro caso."),
+        ("fecha_hora_cita", "Día, fecha y hora de la cita tal como se confirmaron. Vacío si no hubo cita."),
+        ("motivo_no_agenda", "Si no hubo cita: no_interesado, ya_compro, sin_tiempo, pidio_info, pidio_no_ser_contactado, numero_equivocado, dejo_de_responder u otro."),
+        ("no_contactar", "true si la persona pidió que no la contacten más; false en cualquier otro caso."),
+        ("resumen", "Resumen de la conversación en una a tres frases en español, sin datos que la persona no dijo."),
+    ]
+]
+
+
+def nombre_agente_texto(perfil: PerfilEmpresa) -> str:
+    return f"Manuela Texto — {limpiar(perfil.nombre, 50)} ({limpiar(perfil.cuenta_id, 8)})"
+
+
+def url_webhook_texto(cuenta_id: str) -> Optional[str]:
+    """Donde Dapta entrega cada conversación de texto al terminar: /webhooks/dapta/texto (api/texto.py)."""
+    base = (os.environ.get("AGENTES_WEBHOOK_TEXTO_URL") or "").strip()
+    secreto = os.environ.get("TEXTO_WEBHOOK_SECRET", "")
+    if not base.startswith("https://") or len(secreto) < 24:
+        return None
+    union = "&" if "?" in base else "?"
+    return f"{base}{union}k={secreto}&agente=manuela&cuenta={limpiar(cuenta_id, 64)}"
+
+
+def datos_agente_texto(perfil: PerfilEmpresa, plantilla: str, webhook: str) -> Dict[str, Any]:
+    """Los argumentos de preview_create_text_agent de Dapta."""
+    tipo = perfil.tipo if perfil.tipo in TIPOS else "inmobiliaria"
+    return {
+        "agent_name": nombre_agente_texto(perfil),
+        "purpose": "266",                              # agente a la medida (Dapti)
+        "company_name": limpiar(perfil.nombre, 80),
+        "company_description": limpiar(perfil.descripcion, 300)
+        or f"{limpiar(perfil.nombre, 80)} es una {tipo} de {limpiar(perfil.ciudad, 40) or 'Bogotá'} que vende y arrienda inmuebles.",
+        "language": "es",
+        "important_instructions": "Asistente comercial por chat y WhatsApp, cálida y directa, trato de tú. Su único objetivo es dejar "
+                                  "una llamada con un asesor con día y hora exactos. No inventa precios ni promete crédito o subsidio.",
+        "instructions": renderizar(plantilla, perfil),
+        "variables": VARIABLES_TEXTO,
+        "post_conversation_webhook": webhook,
+        "publish": True,
+    }
+
+
+# ------------------------------------------------------------------------------------------------- registro
+
+
+class RegistroAgentes(Protocol):
+    def guardar_agente(self, cuenta_id: str, canal: str, estado: str, agente_id: Optional[str], plantilla: Optional[str],
+                       detalle: Optional[str]) -> None: ...
+
+    def agente_de(self, cuenta_id: str, canal: str) -> Optional[Dict[str, Any]]: ...
+
+
+_registro: Optional[RegistroAgentes] = None
+
+
+def configurar_registro(registro: Optional[RegistroAgentes]) -> None:
+    """Dónde se anota qué agente es de qué cuenta (acceso.agentes_cliente). Sin registro, solo se evita duplicar por nombre."""
+    global _registro
+    _registro = registro
+
+
+def _anotar_registro(perfil: PerfilEmpresa, canal: str, res: Dict[str, Any], plantilla: str) -> None:
+    if _registro is None:
+        return
+    estado = {"creado": "creado", "ya_existia": "creado"}.get(res["estado"], "incompleto" if res["estado"] == "incompleto" else "error")
+    try:
+        _registro.guardar_agente(perfil.cuenta_id, canal, estado, res.get("agente_id"), plantilla, res.get("detalle"))
+    except Exception as exc:                                    # el registro nunca debe romper la aprobación
+        logger.error("agentes: no se pudo anotar el registro: %s", type(exc).__name__)
+
+
+def _ya_registrado(perfil: PerfilEmpresa, canal: str) -> Optional[str]:
+    if _registro is None:
+        return None
+    try:
+        fila = _registro.agente_de(perfil.cuenta_id, canal)
+    except Exception:
+        return None
+    return str(fila["agente_id"]) if fila and fila.get("estado") == "creado" and fila.get("agente_id") else None
+
 
 # ------------------------------------------------------------------------------------------------- aprovisionar
 
@@ -256,57 +368,83 @@ def activo() -> bool:
     return (os.environ.get("AGENTES_AUTO") or "").strip().lower() == "true"
 
 
-def aprovisionar(perfil: PerfilEmpresa, cliente: Optional[ClienteDapta] = None,
-                 plantilla: Optional[str] = None) -> Dict[str, Any]:
-    """Crea (una vez) el agente de voz de la empresa. Devuelve {estado, agente_id?, detalle?}; nunca lanza.
+def _crear(perfil: PerfilEmpresa, canal: str, cliente: Optional[ClienteDapta], plantilla: Optional[str]) -> Dict[str, Any]:
+    """Crea (una vez) el agente de un canal. Devuelve {estado, agente_id?, detalle?}; nunca lanza.
 
-    Estados: `apagado`, `incompleto` (faltan clave o webhook, o el perfil), `ya_existia`, `creado`, `error`.
+    Estados: `apagado`, `incompleto` (faltan clave o webhook), `ya_existia`, `creado`, `error`.
     """
+    voz = canal == "voz"
+    version = VERSION_PLANTILLA if voz else VERSION_PLANTILLA_TEXTO
     if not activo():
         return {"estado": "apagado", "detalle": "AGENTES_AUTO no está en true."}
     try:
-        webhook = url_webhook(perfil.cuenta_id)
+        previo = _ya_registrado(perfil, canal)
+        if previo:
+            return {"estado": "ya_existia", "agente_id": previo}
+        webhook = url_webhook(perfil.cuenta_id) if voz else url_webhook_texto(perfil.cuenta_id)
         if not webhook:
-            return _anotar(perfil, {"estado": "incompleto", "detalle": "Falta AGENTES_WEBHOOK_URL (https): sin el webhook "
-                                                                       "el análisis de las llamadas no llegaría a ningún lado."})
+            falta = ("AGENTES_WEBHOOK_URL (https)" if voz else "AGENTES_WEBHOOK_TEXTO_URL (https) y TEXTO_WEBHOOK_SECRET (24+ caracteres)")
+            return _anotar(perfil, canal, {"estado": "incompleto", "detalle": f"Falta {falta}: sin el webhook el análisis "
+                                                                              "de lo que se hable no llegaría a ningún lado."}, version)
         if cliente is None:
             cliente = ClienteDaptaMCP(os.environ.get("DAPTA_API_KEY", ""))
-        existente = cliente.buscar_agente(nombre_agente(perfil))
+        nombre = nombre_agente(perfil) if voz else nombre_agente_texto(perfil)
+        existente = cliente.buscar_agente(nombre) if voz else cliente.buscar_agente_texto(nombre)
         if existente:
-            return _anotar(perfil, {"estado": "ya_existia", "agente_id": existente})
-        datos = datos_agente_voz(perfil, plantilla if plantilla is not None else cargar_plantilla(), webhook)
-        res = cliente.crear_agente_voz(datos)
+            return _anotar(perfil, canal, {"estado": "ya_existia", "agente_id": existente}, version)
+        if voz:
+            datos = datos_agente_voz(perfil, plantilla if plantilla is not None else cargar_plantilla(), webhook)
+            res = cliente.crear_agente_voz(datos)
+        else:
+            texto = plantilla if plantilla is not None else RUTA_PLANTILLA_TEXTO.read_text(encoding="utf-8")
+            res = cliente.crear_agente_texto(datos_agente_texto(perfil, texto, webhook))
     except (ValueError, ErrorDapta) as exc:
-        return _anotar(perfil, {"estado": "error", "detalle": str(exc)[:300]})
+        return _anotar(perfil, canal, {"estado": "error", "detalle": str(exc)[:300]}, version)
     except Exception as exc:                                    # nunca tumbar la aprobación
         logger.error("agentes: fallo inesperado: %s", type(exc).__name__)
-        return _anotar(perfil, {"estado": "error", "detalle": f"Fallo inesperado ({type(exc).__name__})."})
-    agente_id = res.get("agent_id")
+        return _anotar(perfil, canal, {"estado": "error", "detalle": f"Fallo inesperado ({type(exc).__name__})."}, version)
+    agente_id = res.get("agent_id") or res.get("id")
     if not res.get("success") or not agente_id:
-        return _anotar(perfil, {"estado": "error", "detalle": f"Dapta no confirmó el agente: {str(res)[:200]}"})
-    salida: Dict[str, Any] = {"estado": "creado", "agente_id": str(agente_id), "plantilla": VERSION_PLANTILLA}
-    if res.get("verified") is not True:
+        return _anotar(perfil, canal, {"estado": "error", "detalle": f"Dapta no confirmó el agente: {str(res)[:200]}"}, version)
+    salida: Dict[str, Any] = {"estado": "creado", "agente_id": str(agente_id), "plantilla": version}
+    if res.get("verified") is False or res.get("persisted") is False:
         salida["detalle"] = "Creado, pero Dapta no pudo verificar que coincida con lo pedido: revisarlo en el panel."
-    return _anotar(perfil, salida)
+    return _anotar(perfil, canal, salida, version)
 
 
-def _anotar(perfil: PerfilEmpresa, res: Dict[str, Any]) -> Dict[str, Any]:
+def aprovisionar(perfil: PerfilEmpresa, cliente: Optional[ClienteDapta] = None, plantilla: Optional[str] = None) -> Dict[str, Any]:
+    """El agente de VOZ de la empresa."""
+    return _crear(perfil, "voz", cliente, plantilla)
+
+
+def aprovisionar_texto(perfil: PerfilEmpresa, cliente: Optional[ClienteDapta] = None, plantilla: Optional[str] = None) -> Dict[str, Any]:
+    """El agente de TEXTO (chat y WhatsApp) de la empresa."""
+    return _crear(perfil, "texto", cliente, plantilla)
+
+
+def aprovisionar_todo(perfil: PerfilEmpresa, cliente: Optional[ClienteDapta] = None) -> Dict[str, Dict[str, Any]]:
+    """Voz y texto. Cada uno falla por separado: que no se cree el de texto no deshace el de voz."""
+    return {"voz": aprovisionar(perfil, cliente), "texto": aprovisionar_texto(perfil, cliente)}
+
+
+def _anotar(perfil: PerfilEmpresa, canal: str, res: Dict[str, Any], version: str) -> Dict[str, Any]:
     nivel = {"creado": "ok", "ya_existia": "ok"}.get(res["estado"], "error")
-    metricas.registrar("agente_empresa", f"Agente de {limpiar(perfil.nombre, 40)}: {res['estado']}"
+    metricas.registrar("agente_empresa", f"Agente de {canal} de {limpiar(perfil.nombre, 40)}: {res['estado']}"
                        + (f" · {res['detalle']}" if res.get("detalle") else ""), nivel)
+    _anotar_registro(perfil, canal, res, version)
     return res
 
 
 def perfil_desde_cuenta(cuenta: Dict[str, Any]) -> PerfilEmpresa:
-    """Con lo que hoy trae la cuenta del login. OJO: el registro no pide el nombre de la empresa ni sus proyectos, así
-    que el nombre es el usuario hasta que el alta (fase 2) los pida. Ver docs/agentizacion-automatica.md."""
+    """Con lo que hoy trae la cuenta del login. OJO: el registro no pide el nombre de la empresa ni la ciudad, así
+    que el nombre es el usuario hasta que el alta los pida. Ver docs/agentizacion-automatica.md."""
     return PerfilEmpresa(cuenta_id=str(cuenta.get("id", "")),
                          nombre=str(cuenta.get("empresa") or cuenta.get("usuario") or ""),
                          tipo=str(cuenta.get("tipo") or "inmobiliaria"))
 
 
-def al_aprobar(cuenta: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+def al_aprobar(cuenta: Dict[str, Any]) -> Optional[Dict[str, Dict[str, Any]]]:
     """Gancho de api/cuentas.py (`al_decidir`): solo actúa si la cuenta quedó aprobada."""
     if cuenta.get("estado") != "aprobada":
         return None
-    return aprovisionar(perfil_desde_cuenta(cuenta))
+    return aprovisionar_todo(perfil_desde_cuenta(cuenta))

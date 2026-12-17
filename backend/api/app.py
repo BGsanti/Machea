@@ -126,6 +126,7 @@ def _conectar_cuentas() -> None:
     acceso_mod.configurar_almacen(almacen)
     cuentas_mod.configurar_almacen(almacen)
     fuentes_mod.configurar_almacen(almacen)
+    agentes_mod.configurar_registro(almacen)
 
 
 def _avisar_decision(cuenta) -> None:
