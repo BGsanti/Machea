@@ -20,6 +20,7 @@ import { GraficoLista } from "./grafico-lista";
 import { ImportarCsv } from "./importar-csv";
 import { Kanban } from "./kanban";
 import { PanelFiltros } from "./panel-filtros";
+import { PanelLead } from "./panel-lead";
 
 type Modal = "nuevo" | "importar" | "propietario" | "campana" | "correo" | { editar: FilaConNombres } | null;
 
@@ -65,6 +66,7 @@ export function ListaInteractiva({
   const [modal, setModal] = useState<Modal>(abrirNuevo ? "nuevo" : abrirImportar ? "importar" : null);
   const [menuVista, setMenuVista] = useState(false);
   const [menuFila, setMenuFila] = useState<string | null>(null);
+  const [rapido, setRapido] = useState<FilaConNombres | null>(null);   // vista rápida del lead (solo en la lista de leads)
   const [pendiente, iniciar] = useTransition();
 
   const vista = def.vistas.find((v) => v.id === estado.vista);
@@ -359,7 +361,16 @@ export function ListaInteractiva({
                       {columnas.map((c, j) => (
                         <td key={c.nombre} className="max-w-xs truncate px-3 py-2 text-slate-700">
                           {j === 0 ? (
-                            <Link href={`${base}/${fila.id}`} className="font-medium text-marca-700 hover:underline">
+                            <Link
+                              href={`${base}/${fila.id}`}
+                              onClick={(e) => {
+                                // Un clic normal abre la vista rápida; con Ctrl, ⌘ o clic central se abre la ficha como siempre.
+                                if (objeto !== "candidatos" || e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+                                e.preventDefault();
+                                setRapido(fila);
+                              }}
+                              className="font-medium text-marca-700 hover:underline"
+                            >
                               {nombreVisible(def, fila)}
                             </Link>
                           ) : (
@@ -442,6 +453,7 @@ export function ListaInteractiva({
         {estado.filtrosAbiertos ? <PanelFiltros objeto={objeto} filtros={estado.filtros} alAplicar={(f) => router.push(url({ f: f.length ? JSON.stringify(f) : null, pagina: null }))} /> : null}
       </div>
 
+      {rapido ? <PanelLead fila={rapido} def={def} app={app} moneda={moneda} columnas={columnas} alCerrar={() => setRapido(null)} /> : null}
       {modal === "nuevo" ? <FormularioRegistro objeto={objeto} app={app} abierto alCerrar={() => setModal(null)} /> : null}
       {modal && typeof modal === "object" ? (
         <FormularioRegistro objeto={objeto} app={app} abierto registro={modal.editar} alCerrar={() => setModal(null)} />
