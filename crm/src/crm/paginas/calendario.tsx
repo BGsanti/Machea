@@ -4,7 +4,7 @@ import { citaOculta, leadsDeCitas } from "../servidor/citas-de-leads";
 import { eventosEntre } from "../servidor/consultas";
 import { CalendarioCliente, type EventoCalendario } from "./calendario-cliente";
 
-type Vista = "dia" | "semana" | "mes";
+type Vista = "agenda" | "dia" | "semana" | "mes";
 
 export async function PaginaCalendario({
   usuario,
@@ -15,7 +15,7 @@ export async function PaginaCalendario({
   app: string;
   parametros: Record<string, string | string[] | undefined>;
 }) {
-  const vista: Vista = parametros.vista === "dia" || parametros.vista === "mes" ? parametros.vista : "semana";
+  const vista: Vista = parametros.vista === "dia" || parametros.vista === "mes" || parametros.vista === "agenda" ? parametros.vista : "semana";
   const hoy = fechaLocal();
   const fecha = typeof parametros.fecha === "string" && esFechaValida(parametros.fecha) ? parametros.fecha : hoy;
   const todos = parametros.todos === "1";
@@ -25,7 +25,13 @@ export async function PaginaCalendario({
   let dias: number;
   let anterior: string;
   let siguiente: string;
-  if (vista === "dia") {
+  if (vista === "agenda") {
+    // Lista de las próximas dos semanas desde la fecha elegida.
+    desde = fecha;
+    dias = 14;
+    anterior = sumarDias(fecha, -14);
+    siguiente = sumarDias(fecha, 14);
+  } else if (vista === "dia") {
     desde = fecha;
     dias = 1;
     anterior = sumarDias(fecha, -1);

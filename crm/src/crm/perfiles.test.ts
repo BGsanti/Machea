@@ -52,11 +52,11 @@ test("el botón de configuración lleva a /configuracion", () => {
   }
 });
 
-test("las citas siguen llamándose según el tipo de empresa", () => {
+test("la agenda se llama igual para todo tipo de empresa", () => {
   const etiqueta = (id: PerfilId) => PERFILES[id].nav.find((n) => n.id === "citas")?.etiqueta;
-  assert.equal(etiqueta("inmobiliaria"), "Citas");
-  assert.equal(etiqueta("constructora"), "Visitas");
-  assert.equal(etiqueta("machea"), "Demos");
+  assert.equal(etiqueta("inmobiliaria"), "Agenda");
+  assert.equal(etiqueta("constructora"), "Agenda");
+  assert.equal(etiqueta("machea"), "Agenda");
 });
 
 test("no queda el bloque «Más herramientas»: por ahí se volvía a Análisis, Negocios y Proyectos", () => {

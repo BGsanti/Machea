@@ -3,7 +3,7 @@
 import clsx from "clsx";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Boton, clasesBoton } from "@/ui/boton";
 import { Icono, IconoObjeto } from "@/ui/icono";
 import { aHoraLocal, desdeHoraLocal, diaSemana, sumarDias, ZONA_HORARIA } from "../fechas";
@@ -48,7 +48,7 @@ export function CalendarioCliente({
   eventos,
 }: {
   app: string;
-  vista: "dia" | "semana" | "mes";
+  vista: "agenda" | "dia" | "semana" | "mes";
   fecha: string;
   desde: string;
   dias: number;
@@ -60,6 +60,8 @@ export function CalendarioCliente({
 }) {
   const router = useRouter();
   const [nuevo, setNuevo] = useState<Date | null>(null);
+  const [ahoraLocal, setAhoraLocal] = useState<string | null>(null);   // se fija al montar para no desajustar la hidratación
+  const cuadricula = useRef<HTMLDivElement>(null);
   const base = `/${app}/p/calendario`;
   const url = (cambios: Record<string, string | null>) => {
     const p = new URLSearchParams({ vista, fecha, ...(todos ? { todos: "1" } : {}) });
@@ -69,6 +71,45 @@ export function CalendarioCliente({
     }
     return `${base}?${p.toString()}`;
   };
+  // La línea de «ahora» se mueve cada minuto; al abrir, la cuadrícula baja a la hora actual (como el Planner de ClickUp).
+  useEffect(() => {
+    const poner = () => setAhoraLocal(aHoraLocal(new Date()));
+    poner();
+    const t = setInterval(poner, 60_000);
+    return () => clearInterval(t);
+  }, []);
+  useEffect(() => {
+    if (vista === "semana" || vista === "dia") {
+      const h = Number(aHoraLocal(new Date()).slice(11, 13));
+      cuadricula.current?.scrollTo({ top: Math.max(0, (h - 2 - HORA_INICIO) * ALTO_HORA) });
+    }
+  }, [vista, fecha]);
+  // Atajos: A agenda, D día, S semana, M mes, T hoy, N nuevo, ← → anterior y siguiente. No actúan al escribir en un campo.
+  useEffect(() => {
+    const alTeclear = (ev: KeyboardEvent) => {
+      const el = ev.target as HTMLElement | null;
+      if (ev.metaKey || ev.ctrlKey || ev.altKey || nuevo || (el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)))) return;
+      const tecla = ev.key.toLowerCase();
+      const destino: Record<string, string> = {
+        a: url({ vista: "agenda" }),
+        d: url({ vista: "dia" }),
+        s: url({ vista: "semana" }),
+        m: url({ vista: "mes" }),
+        t: url({ fecha: hoy }),
+        arrowleft: url({ fecha: anterior }),
+        arrowright: url({ fecha: siguiente }),
+      };
+      if (tecla === "n") {
+        ev.preventDefault();
+        setNuevo(desdeHoraLocal(`${fecha}T${String(Math.min(Math.max(Number(aHoraLocal(new Date()).slice(11, 13)) + 1, HORA_INICIO), HORA_FIN - 1)).padStart(2, "0")}:00`));
+      } else if (destino[tecla]) {
+        ev.preventDefault();
+        router.push(destino[tecla]!);
+      }
+    };
+    window.addEventListener("keydown", alTeclear);
+    return () => window.removeEventListener("keydown", alTeclear);
+  });
   const listaDias = Array.from({ length: dias }, (_, i) => sumarDias(desde, i));
   const titulo =
     vista === "mes"
@@ -94,7 +135,7 @@ export function CalendarioCliente({
         <div className="flex items-center gap-3">
           <IconoObjeto icono="CalendarDays" color="bg-pink-500" tamano="lg" />
           <div>
-            <p className="text-xs text-slate-500">Calendario</p>
+            <p className="text-xs text-slate-500">Agenda · atajos: A D S M · T hoy · N nuevo</p>
             <h1 className="text-xl font-semibold text-slate-800 first-letter:uppercase">{titulo}</h1>
           </div>
         </div>
@@ -111,9 +152,14 @@ export function CalendarioCliente({
             Hoy
           </Link>
           <div className="flex overflow-hidden rounded-md border border-slate-300 text-xs" role="group" aria-label="Vista">
-            {(["dia", "semana", "mes"] as const).map((v) => (
-              <Link key={v} href={url({ vista: v })} className={clsx("px-3 py-1.5", vista === v ? "bg-marca-700 text-white" : "bg-white hover:bg-slate-50")}>
-                {v === "dia" ? "Día" : v === "semana" ? "Semana" : "Mes"}
+            {(["agenda", "dia", "semana", "mes"] as const).map((v) => (
+              <Link
+                key={v}
+                href={url({ vista: v })}
+                title={`Atajo: ${v === "agenda" ? "A" : v === "dia" ? "D" : v === "semana" ? "S" : "M"}`}
+                className={clsx("px-3 py-1.5", vista === v ? "bg-marca-700 text-white" : "bg-white hover:bg-slate-50")}
+              >
+                {v === "agenda" ? "Agenda" : v === "dia" ? "Día" : v === "semana" ? "Semana" : "Mes"}
               </Link>
             ))}
           </div>
@@ -129,7 +175,47 @@ export function CalendarioCliente({
         </div>
       </header>
 
-      {vista === "mes" ? (
+      {vista === "agenda" ? (
+        <div className="desplazable max-h-[calc(100vh-15rem)] divide-y divide-slate-100 overflow-auto">
+          {(() => {
+            const conEventos = listaDias.filter((d) => delDia(d).length > 0);
+            if (conEventos.length === 0) {
+              return (
+                <div className="px-5 py-16 text-center">
+                  <p className="text-sm font-medium text-slate-700">No hay citas en estos 14 días</p>
+                  <p className="mt-1 text-xs text-slate-500">Cuando un lead acepte una cita o la agregues, aparece aquí.</p>
+                  <div className="mt-4">
+                    <Boton variante="primario" tamano="sm" icono="Plus" onClick={() => crearEn(fecha, 9)}>
+                      Nueva cita
+                    </Boton>
+                  </div>
+                </div>
+              );
+            }
+            return conEventos.map((dia) => (
+              <section key={dia} className="flex gap-4 px-5 py-3">
+                <div className="w-16 shrink-0 text-center">
+                  <p className="text-[11px] text-slate-500 uppercase">{nombresDia[diaSemana(dia)]}</p>
+                  <p className={clsx("mx-auto inline-flex size-9 items-center justify-center rounded-full text-base font-semibold", dia === hoy ? "bg-marca-700 text-white" : "text-slate-800")}>
+                    {Number(dia.slice(8, 10))}
+                  </p>
+                </div>
+                <ul className="min-w-0 flex-1 space-y-1.5">
+                  {delDia(dia).map((e) => (
+                    <li key={e.id}>
+                      <Link href={`/${app}/o/eventos/${e.id}`} className="flex items-center gap-3 rounded-lg border-l-4 border-pink-500 bg-pink-50 px-3 py-2 text-sm text-pink-950 hover:bg-pink-100">
+                        <span className="w-24 shrink-0 text-xs font-medium tabular-nums">{e.todoElDia ? "Todo el día" : `${hora(e.ini)} – ${hora(e.fin)}`}</span>
+                        <span className="min-w-0 flex-1 truncate font-medium">{rotulo(e)}</span>
+                        {e.ubicacion && !e.privado ? <span className="hidden truncate text-xs text-pink-800 sm:inline">{e.ubicacion}</span> : null}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            ));
+          })()}
+        </div>
+      ) : vista === "mes" ? (
         <div className="grid grid-cols-7">
           {nombresDia.map((n) => (
             <div key={n} className="border-b border-slate-200 px-2 py-1.5 text-center text-xs font-medium text-slate-500 uppercase">
@@ -166,7 +252,7 @@ export function CalendarioCliente({
           })}
         </div>
       ) : (
-        <div className="desplazable max-h-[calc(100vh-15rem)] overflow-auto">
+        <div ref={cuadricula} className="desplazable max-h-[calc(100vh-15rem)] overflow-auto">
           <div className="sticky top-0 z-10 grid border-b border-slate-200 bg-white" style={{ gridTemplateColumns: `56px repeat(${dias}, minmax(0, 1fr))` }}>
             <div className="border-r border-slate-100 p-1 text-[10px] text-slate-400">{ahora}</div>
             {listaDias.map((dia) => (
@@ -209,6 +295,12 @@ export function CalendarioCliente({
                     aria-label={`Nuevo evento el ${dia} a las ${HORA_INICIO + i}:00`}
                   />
                 ))}
+                {ahoraLocal && ahoraLocal.slice(0, 10) === dia && minutos(ahoraLocal) >= HORA_INICIO * 60 && minutos(ahoraLocal) < HORA_FIN * 60 ? (
+                  <div aria-hidden className="pointer-events-none absolute inset-x-0 z-10" style={{ top: ((minutos(ahoraLocal) - HORA_INICIO * 60) / 60) * ALTO_HORA }}>
+                    <span className="absolute -top-[5px] -left-1 size-2.5 rounded-full bg-red-500" />
+                    <span className="block h-px bg-red-500" />
+                  </div>
+                ) : null}
                 {delDia(dia)
                   .filter((e) => !e.todoElDia)
                   .map((e) => {
