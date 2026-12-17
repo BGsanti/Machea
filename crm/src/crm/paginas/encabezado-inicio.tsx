@@ -27,7 +27,7 @@ export function EncabezadoInicio({ saludo, nombre, resumen, accesos }: { saludo:
             key={a.href + a.etiqueta}
             href={a.href}
             className={clsx(
-              "inline-flex h-10 items-center gap-2 rounded-full border px-4 text-sm font-medium transition-[color,background-color,border-color,transform] duration-150 active:translate-y-px",
+              "inline-flex h-10 items-center gap-2 rounded-[10px] border px-4 text-sm font-medium transition-[color,background-color,border-color,transform] duration-150 active:translate-y-px",
               a.primario
                 ? "border-marca-700 bg-marca-700 text-white hover:bg-marca-800"
                 : "border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50",

@@ -278,7 +278,7 @@ function Tile({ etiqueta, icono, href, indice, children }: { etiqueta: string; i
       className="animate-subir group rounded-xl border border-slate-200 bg-white p-4 shadow-sm transition-[border-color,box-shadow,transform] duration-150 hover:-translate-y-0.5 hover:border-marca-500 hover:shadow-md"
     >
       <div className="mb-2 flex items-center justify-between text-slate-500">
-        <span className="text-xs font-medium">{etiqueta}</span>
+        <span className="text-[11px] font-semibold tracking-wider uppercase">{etiqueta}</span>
         <span className="inline-flex size-7 items-center justify-center rounded-lg bg-slate-100 text-slate-600 transition-colors group-hover:bg-marca-50 group-hover:text-marca-700">
           <Icono nombre={icono} className="size-4" />
         </span>

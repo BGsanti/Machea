@@ -6,14 +6,18 @@ export type Tema = "claro" | "oscuro" | "sistema";
 export const CLAVE_TEMA = "machea-tema";
 export const EVENTO_TEMA = "machea:tema";
 
-export const SCRIPT_TEMA = `try{var t=localStorage.getItem("${CLAVE_TEMA}")||"claro";if(t==="sistema")t=matchMedia("(prefers-color-scheme: dark)").matches?"oscuro":"claro";document.documentElement.setAttribute("data-tema",t==="oscuro"?"oscuro":"claro")}catch(e){}`;
+export const SCRIPT_TEMA = `try{var t=localStorage.getItem("${CLAVE_TEMA}")||(/^\\/(crm\\/)?(f|c|p|login|unirse|sin-acceso)(\\/|$)/.test(location.pathname)?"claro":"oscuro");if(t==="sistema")t=matchMedia("(prefers-color-scheme: dark)").matches?"oscuro":"claro";document.documentElement.setAttribute("data-tema",t==="oscuro"?"oscuro":"claro")}catch(e){}`;
+
+/** Las páginas públicas (formulario, catálogo, login) arrancan en claro; el interior del CRM, en oscuro, hasta que la persona elija. */
+const PUBLICAS = /^\/(crm\/)?(f|c|p|login|unirse|sin-acceso)(\/|$)/;
+const porDefecto = (): Tema => (PUBLICAS.test(location.pathname) ? "claro" : "oscuro");
 
 export function temaGuardado(): Tema {
   try {
     const t = localStorage.getItem(CLAVE_TEMA);
-    return t === "oscuro" || t === "sistema" ? t : "claro";
+    return t === "claro" || t === "oscuro" || t === "sistema" ? t : porDefecto();
   } catch {
-    return "claro";
+    return porDefecto();
   }
 }
 

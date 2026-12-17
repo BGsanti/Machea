@@ -315,7 +315,7 @@ export function ListaInteractiva({
             <div className="desplazable overflow-x-auto">
               <table className="w-full min-w-[720px] border-collapse text-sm">
                 <thead>
-                  <tr className="border-b border-slate-200 bg-slate-50 text-left text-xs text-slate-600">
+                  <tr className="border-b border-slate-200 bg-slate-50 text-left text-[11px] font-semibold tracking-wider text-slate-500 uppercase">
                     <th className="w-10 px-3 py-2">
                       <input
                         type="checkbox"

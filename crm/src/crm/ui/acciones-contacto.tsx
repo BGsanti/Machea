@@ -9,7 +9,7 @@ export function AccionesContacto({ telefono, nombre, tamano = "sm" }: { telefono
   const whatsapp = enlaceWhatsApp(telefono, nombre ? `Hola ${nombre.split(" ")[0]}, te escribo de parte del equipo de ventas.` : undefined);
   if (!llamar || !whatsapp) return null;
   const caja = tamano === "md" ? "h-9 px-3 text-sm" : "h-8 px-2.5 text-xs";
-  const base = `inline-flex items-center gap-1.5 rounded-full border font-medium transition-[color,background-color,border-color,transform] duration-150 active:translate-y-px ${caja}`;
+  const base = `inline-flex items-center gap-1.5 rounded-[10px] border font-medium transition-[color,background-color,border-color,transform] duration-150 active:translate-y-px ${caja}`;
   return (
     <span className="inline-flex items-center gap-1.5">
       <a href={llamar} className={`${base} border-slate-200 bg-white text-slate-700 hover:border-marca-500 hover:text-marca-700`} title="Llamar">

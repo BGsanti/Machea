@@ -128,8 +128,8 @@ function Enlace({ enlace, activo }: { enlace: EnlaceNav; activo: boolean }) {
       aria-current={activo ? "page" : undefined}
       title={enlace.etiqueta}
       className={clsx(
-        "relative flex items-center justify-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition-[color,background-color,transform] duration-150 active:scale-[0.98] lg:justify-start group-data-[colapsada=true]/barra:justify-center",
-        activo ? "bg-white/12 text-white" : "text-riel-texto hover:bg-white/8 hover:text-white",
+        "relative flex items-center justify-center gap-3 rounded-[10px] px-3 py-2 text-sm font-medium transition-[color,background-color,transform] duration-150 active:scale-[0.98] lg:justify-start group-data-[colapsada=true]/barra:justify-center",
+        activo ? "bg-marca-500/15 text-white" : "text-riel-texto hover:bg-white/8 hover:text-white",
       )}
     >
       {activo ? <span aria-hidden className="animate-aparecer absolute top-2 bottom-2 left-0 w-[3px] rounded-r-full bg-marca-500" /> : null}
