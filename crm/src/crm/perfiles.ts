@@ -48,7 +48,7 @@ export interface Perfil {
 
 const inicio: EnlaceNav = { id: "inicio", etiqueta: "Inicio", icono: "House", href: "/inicio", prefijos: ["/inicio"] };
 const leads = (etiqueta = "Leads"): EnlaceNav => ({ id: "leads", etiqueta, icono: "UserPlus", href: "/ventas/o/candidatos", prefijos: ["/ventas/o/candidatos"] });
-const citas = (etiqueta = "Citas"): EnlaceNav => ({
+const citas = (etiqueta = "Agenda"): EnlaceNav => ({
   id: "citas",
   etiqueta,
   icono: "CalendarDays",
@@ -88,7 +88,7 @@ export const PERFILES: Record<PerfilId, Perfil> = {
     etiqueta: "Constructora",
     descripcion: "Vende las unidades de sus propios proyectos.",
     catalogo: { objeto: "proyectos", etiqueta: "Proyecto", etiquetaPlural: "Proyectos", icono: "HardHat" },
-    nav: barra("Visitas"),
+    nav: barra(),
     leads: { columnas: columnasCompradores, resaltados: resaltadosCompradores, singular: "Lead", plural: "Leads" },
     inicio: {
       resumen: "Los interesados por cada proyecto, las visitas a la sala de ventas y lo que hay que llamar hoy.",
@@ -105,7 +105,7 @@ export const PERFILES: Record<PerfilId, Perfil> = {
     etiqueta: "Machea (ventas B2B)",
     descripcion: "Machea vendiéndole a inmobiliarias y constructoras: sus leads son empresas.",
     catalogo: null,
-    nav: barra("Demos"),
+    nav: barra(),
     leads: {
       columnas: ["nombre", "compania", "cargo", "telefono", "valoracion", "estado", "origen", "creadoEn"],
       resaltados: ["compania", "cargo", "telefono", "email", "valoracion"],

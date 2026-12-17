@@ -171,7 +171,7 @@ export function BusquedaPolimorfica({
           setObjeto(e.target.value);
           setClave((k) => k + 1);
         }}
-        className={`${claseInput} w-40 shrink-0`}
+        className={`${claseInput} w-40! shrink-0`}
       >
         {objetos.map((o) => (
           <option key={o} value={o}>
@@ -179,7 +179,7 @@ export function BusquedaPolimorfica({
           </option>
         ))}
       </select>
-      <div className="flex-1">
+      <div className="min-w-0 flex-1">
         <BusquedaRegistro
           key={`${objeto}-${clave}`}
           nombre={`${nombre}Id`}

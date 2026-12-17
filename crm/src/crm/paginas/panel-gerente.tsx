@@ -117,6 +117,47 @@ export function PanelGerente({ r, dias }: { r: ResumenPanel; dias: Periodo }) {
         </Tile>
       </div>
 
+      <Tarjeta
+        titulo="Leads esperando respuesta"
+        icono={<Icono nombre="AlarmClock" className={clsx("size-4", r.totalAtrasados > 0 ? "text-rose-600" : "text-emerald-600")} />}
+        sinRelleno
+        acciones={r.totalAtrasados > 8 ? <span className="text-xs text-slate-500">Los 8 más viejos de {r.totalAtrasados}</span> : undefined}
+      >
+        {r.atrasados.length === 0 ? (
+          <div className="flex items-center gap-3 px-4 py-6">
+            <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-emerald-50 text-emerald-600">
+              <Icono nombre="CircleCheck" className="size-5" />
+            </span>
+            <p className="text-sm text-slate-600">
+              <strong className="text-slate-800">Nadie está esperando.</strong> Todos los leads nuevos se contactaron dentro de {r.slaMinutos} min.
+            </p>
+          </div>
+        ) : (
+          <ul className="divide-y divide-slate-100">
+            {r.atrasados.map((l) => (
+              <li key={l.id} className="animate-aparecer flex flex-wrap items-center gap-3 px-4 py-3">
+                <span className="animate-alerta inline-flex size-2.5 shrink-0 rounded-full bg-rose-600" aria-hidden />
+                <Link href={enlaceRegistro("candidatos", l.id)} className="min-w-0 flex-1 basis-48">
+                  <span className="block truncate text-sm font-medium text-slate-800 hover:text-marca-700">{l.nombre}</span>
+                  <span className="block truncate text-xs text-slate-500">{[l.interes, l.telefono].filter(Boolean).join(" · ") || "Sin datos de contacto"}</span>
+                </Link>
+                <span className="rounded bg-rose-100 px-2 py-0.5 text-xs font-semibold text-rose-700">Espera {duracionCorta(l.minutos)}</span>
+                {l.asesor ? <span className="text-xs text-slate-500">{l.asesor}</span> : <span className="rounded bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800">Sin asesor</span>}
+                <AccionesContacto telefono={l.telefono} nombre={l.nombre} />
+              </li>
+            ))}
+          </ul>
+        )}
+      </Tarjeta>
+      <details className="group/detalle rounded-xl border border-slate-200 bg-white shadow-sm open:pb-4">
+        <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-sm font-medium text-slate-700 hover:text-marca-700 [&::-webkit-details-marker]:hidden">
+          <span className="flex items-center gap-2">
+            <Icono nombre="Users" className="size-4 text-marca-700" />
+            Ver detalle del equipo, embudo y orígenes
+          </span>
+          <Icono nombre="ChevronDown" className="size-4 transition-transform group-open/detalle:rotate-180" />
+        </summary>
+        <div className="px-4">
       <div className="grid gap-4 xl:grid-cols-3">
         <Tarjeta titulo="Equipo" icono={<Icono nombre="Users" className="size-4 text-marca-700" />} className="xl:col-span-2" sinRelleno>
           {r.porAsesor.length === 0 ? (
@@ -223,38 +264,8 @@ export function PanelGerente({ r, dias }: { r: ResumenPanel; dias: Periodo }) {
         </div>
       </div>
 
-      <Tarjeta
-        titulo="Leads esperando respuesta"
-        icono={<Icono nombre="AlarmClock" className={clsx("size-4", r.totalAtrasados > 0 ? "text-rose-600" : "text-emerald-600")} />}
-        sinRelleno
-        acciones={r.totalAtrasados > 8 ? <span className="text-xs text-slate-500">Los 8 más viejos de {r.totalAtrasados}</span> : undefined}
-      >
-        {r.atrasados.length === 0 ? (
-          <div className="flex items-center gap-3 px-4 py-6">
-            <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-emerald-50 text-emerald-600">
-              <Icono nombre="CircleCheck" className="size-5" />
-            </span>
-            <p className="text-sm text-slate-600">
-              <strong className="text-slate-800">Nadie está esperando.</strong> Todos los leads nuevos se contactaron dentro de {r.slaMinutos} min.
-            </p>
-          </div>
-        ) : (
-          <ul className="divide-y divide-slate-100">
-            {r.atrasados.map((l) => (
-              <li key={l.id} className="animate-aparecer flex flex-wrap items-center gap-3 px-4 py-3">
-                <span className="animate-alerta inline-flex size-2.5 shrink-0 rounded-full bg-rose-600" aria-hidden />
-                <Link href={enlaceRegistro("candidatos", l.id)} className="min-w-0 flex-1 basis-48">
-                  <span className="block truncate text-sm font-medium text-slate-800 hover:text-marca-700">{l.nombre}</span>
-                  <span className="block truncate text-xs text-slate-500">{[l.interes, l.telefono].filter(Boolean).join(" · ") || "Sin datos de contacto"}</span>
-                </Link>
-                <span className="rounded bg-rose-100 px-2 py-0.5 text-xs font-semibold text-rose-700">Espera {duracionCorta(l.minutos)}</span>
-                {l.asesor ? <span className="text-xs text-slate-500">{l.asesor}</span> : <span className="rounded bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800">Sin asesor</span>}
-                <AccionesContacto telefono={l.telefono} nombre={l.nombre} />
-              </li>
-            ))}
-          </ul>
-        )}
-      </Tarjeta>
+        </div>
+      </details>
     </section>
   );
 }
@@ -267,7 +278,7 @@ function Tile({ etiqueta, icono, href, indice, children }: { etiqueta: string; i
       className="animate-subir group rounded-xl border border-slate-200 bg-white p-4 shadow-sm transition-[border-color,box-shadow,transform] duration-150 hover:-translate-y-0.5 hover:border-marca-500 hover:shadow-md"
     >
       <div className="mb-2 flex items-center justify-between text-slate-500">
-        <span className="text-xs font-medium">{etiqueta}</span>
+        <span className="text-[11px] font-semibold tracking-wider uppercase">{etiqueta}</span>
         <span className="inline-flex size-7 items-center justify-center rounded-lg bg-slate-100 text-slate-600 transition-colors group-hover:bg-marca-50 group-hover:text-marca-700">
           <Icono nombre={icono} className="size-4" />
         </span>

@@ -461,3 +461,24 @@ export async function registrarResultadoLlamada(objeto: string, id: string, resu
     return error(e);
   }
 }
+
+// ---------------------------------------------------------------------------
+// Vista rápida de un lead (panel lateral de la lista)
+// ---------------------------------------------------------------------------
+
+export interface ActividadDeLead {
+  ok: boolean;
+  pendientes: repo.Actividad[];
+  pasadas: repo.Actividad[];
+  /** La nota del lead: su campo «Descripción». */
+  notas: string;
+}
+
+/** La actividad y la nota de un lead, para el panel lateral. Solo si el usuario puede ver ese lead (`obtener` ya filtra por empresa y por rol). */
+export async function actividadDeLead(id: string): Promise<ActividadDeLead> {
+  await requerirUsuario();
+  const lead = await repo.obtener("candidatos", id);
+  if (!lead) return { ok: false, pendientes: [], pasadas: [], notas: "" };
+  const { pendientes, pasadas } = await repo.actividadesDe(id);
+  return { ok: true, pendientes, pasadas, notas: typeof lead.descripcion === "string" ? lead.descripcion : "" };
+}

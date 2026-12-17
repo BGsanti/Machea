@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { urlMachea } from "@/auth/machea";
 import { soloVeLoSuyo } from "@/auth/permisos";
 import { modoAuth } from "@/auth/servidor";
@@ -8,6 +9,7 @@ import { notificacionesDe, obtenerConfiguracion, tareasAbiertas } from "@/crm/se
 import { procesarBandeja } from "@/crm/servidor/ingesta";
 import { medidorRespuesta } from "@/crm/servidor/panel";
 import { BarraApps } from "@/crm/ui/shell/barra-apps";
+import { BarraProgreso } from "@/crm/ui/shell/barra-progreso";
 import { AvisosEnVivo } from "@/crm/ui/shell/avisos-en-vivo";
 import { BarraUtilidades } from "@/crm/ui/shell/barra-utilidades";
 import { CuentaMenu } from "@/crm/ui/shell/cuenta-menu";
@@ -45,6 +47,9 @@ export default async function LayoutCrm({ children }: { children: React.ReactNod
         pie={medidor ? <TarjetaMedidor m={medidor} /> : null}
         cuenta={<CuentaMenu usuario={{ nombre: usuario.nombre, email: usuario.email, rol: usuario.rol }} urlMachea={enMachea ? urlMachea() : undefined} />}
       />
+      <Suspense fallback={null}>
+        <BarraProgreso />
+      </Suspense>
       <AvisosEnVivo />
       <PaletaComandos rol={usuario.rol} />
       <div className="flex min-w-0 flex-1 flex-col">

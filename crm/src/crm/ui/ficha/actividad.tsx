@@ -23,11 +23,14 @@ export function PanelActividad({
   prefijo,
   pendientes,
   pasadas,
+  alCambiar,
 }: {
   app: string;
   prefijo: Partial<FilaConNombres>;
   pendientes: Actividad[];
   pasadas: Actividad[];
+  /** Se llama al cerrar un formulario o marcar una tarea; quien muestra la actividad desde fuera de la ficha la vuelve a pedir. */
+  alCambiar?: () => void;
 }) {
   const [nuevo, setNuevo] = useState<"tarea" | "evento" | "llamada" | null>(null);
   const [, iniciar] = useTransition();
@@ -55,6 +58,7 @@ export function PanelActividad({
                   iniciar(async () => {
                     await completarTarea(a.id, marcado);
                     avisar(marcado ? "Tarea completada." : "Tarea reabierta.");
+                    alCambiar?.();
                   });
                 }}
               />
@@ -99,7 +103,10 @@ export function PanelActividad({
       )}
 
       {nuevo === "tarea" ? (
-        <FormularioRegistro objeto="tareas" app={app} abierto irAlRegistro={false} valoresIniciales={prefijo} alCerrar={() => setNuevo(null)} />
+        <FormularioRegistro objeto="tareas" app={app} abierto irAlRegistro={false} valoresIniciales={prefijo} alCerrar={() => {
+            setNuevo(null);
+            alCambiar?.();
+          }} />
       ) : null}
       {nuevo === "llamada" ? (
         <FormularioRegistro
@@ -108,7 +115,10 @@ export function PanelActividad({
           abierto
           irAlRegistro={false}
           valoresIniciales={{ ...prefijo, asunto: "Llamada", tipo: "llamada", estado: "completada", fechaVencimiento: fechaLocal() }}
-          alCerrar={() => setNuevo(null)}
+          alCerrar={() => {
+            setNuevo(null);
+            alCambiar?.();
+          }}
         />
       ) : null}
       {nuevo === "evento" ? (
@@ -118,7 +128,10 @@ export function PanelActividad({
           abierto
           irAlRegistro={false}
           valoresIniciales={{ ...prefijo, inicio, fin: new Date(inicio.getTime() + 3600000) }}
-          alCerrar={() => setNuevo(null)}
+          alCerrar={() => {
+            setNuevo(null);
+            alCambiar?.();
+          }}
         />
       ) : null}
     </div>

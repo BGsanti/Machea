@@ -219,22 +219,22 @@ body {
 
 html[data-tema="oscuro"] {
   color-scheme: dark;
-  --fondo-pagina: #161c25;
+  --fondo-pagina: #0f141b;
   --texto-base: #e6ebf2;
-  --superficie: #1e2632;
+  --superficie: #161c26;
   --serie-marino: #9fb2cc;
-  --rejilla: #2c3646;
-  --realce: #263042;
+  --rejilla: #232c3a;
+  --realce: #1d2533;
 
   /* Barra lateral, un punto más oscura que la página. */
-  --color-riel: #111720;
-  --color-riel-claro: #19212c;
+  --color-riel: #0b1016;
+  --color-riel-claro: #141b25;
 
   /* Neutros: del más claro (50) al más oscuro (950) del claro, invertidos y con tinte azul marino. */
-  --color-slate-50: #1a212c;
-  --color-slate-100: #252f3d;
-  --color-slate-200: #2f3a4a;
-  --color-slate-300: #3b475a;
+  --color-slate-50: #131922;
+  --color-slate-100: #1c2431;
+  --color-slate-200: #273142;
+  --color-slate-300: #344156;
   --color-slate-400: #7d8a9c;
   --color-slate-500: #98a4b5;
   --color-slate-600: #b1bccb;
@@ -297,6 +297,19 @@ html[data-tema="oscuro"] {
   --color-indigo-600: #818cf8;
   --color-orange-600: #fb923c;
   --color-lime-600: #a3e635;
+  --color-pink-50: #33202f;
+  --color-pink-200: #5c2f4f;
+  --color-pink-800: #f9a8d4;
+  --color-pink-950: #fce7f3;
+  --color-indigo-50: #1f2142;
+  --color-indigo-200: #3b3f7a;
+  --color-indigo-700: #a5b4fc;
+  --color-orange-50: #3a2616;
+  --color-orange-100: #4a2f17;
+  --color-orange-500: #fb923c;
+  --color-orange-700: #fdba74;
+  --color-sky-200: #1f4764;
+  --color-amber-600: #fbbf24;
 }
 
 /* Las superficies blancas (tarjetas, ventanas, campos) pasan a la superficie del tema. `text-white` no se toca: sigue siendo
@@ -311,6 +324,12 @@ html[data-tema="oscuro"] .hover\:bg-white:hover {
 /* Botones de acento: en oscuro el coral es claro y lleva texto azul marino (más contraste que blanco). */
 html[data-tema="oscuro"] .bg-marca-700,
 html[data-tema="oscuro"] .bg-marca-600 {
+  color: #141a23;
+}
+/* Botones y avatares de color claro en oscuro: texto azul marino (blanco sobre coral o rosa claro no llega a 3:1). */
+html[data-tema="oscuro"] .bg-rose-600,
+html[data-tema="oscuro"] .bg-rose-500,
+html[data-tema="oscuro"] .bg-marca-500 {
   color: #141a23;
 }
 html[data-tema="oscuro"] .hover\:bg-marca-800:hover {
@@ -333,4 +352,25 @@ html[data-tema="oscuro"] .shadow-sm,
 html[data-tema="oscuro"] .shadow-md,
 html[data-tema="oscuro"] .shadow-lg {
   --tw-shadow-color: rgb(0 0 0 / 0.35);
+}
+
+/* ---------------------------------------------------------------------------------------------------------------
+   Formas (inspiradas en Dapta y ClickUp): superficies planas, borde fino y sin sombra de color. La profundidad la dan los
+   bordes y el contraste de las superficies, no las sombras. Ventanas y paneles laterales (shadow-lg y más) la conservan.
+   --------------------------------------------------------------------------------------------------------------- */
+html .shadow-sm,
+html .shadow-md {
+  box-shadow: none;
+}
+html[data-tema="oscuro"] .border-slate-200 {
+  border-color: var(--rejilla);
+}
+
+/* Barra de progreso al cambiar de pestaña: avanza rápido y se frena cerca del final hasta que llega la página. */
+.barra-progreso-avanza {
+  width: 0;
+  animation: progreso 8s cubic-bezier(0.1, 0.6, 0.2, 1) forwards;
+}
+@keyframes progreso {
+  to { width: 92%; }
 }
