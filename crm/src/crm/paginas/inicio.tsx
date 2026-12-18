@@ -74,6 +74,7 @@ export async function PaginaInicio({ usuario, app, parametros = {} }: { usuario:
   const pasos: PasoInicial[] =
     perfil.id === "machea" ? [paso.formulario, paso.leads, paso.llamada, paso.cita, paso.tarea] : [paso.formulario, paso.leads, paso.llamada, paso.cita];
   const completos = pasos.every((p) => p.hecho);
+  const cuentaNueva = (conLeads?.n ?? 0) === 0;
   const primerosPasosOcultos = prefs.sugerenciasOcultas.includes("primeros-pasos");
 
   const hora = Number(new Intl.DateTimeFormat("es-CO", { timeZone: ZONA_HORARIA, hour: "numeric", hourCycle: "h23" }).format(ahora));
@@ -93,9 +94,11 @@ export async function PaginaInicio({ usuario, app, parametros = {} }: { usuario:
 
       {usuario.rol === "admin" ? <AvisoLeadsAtascados empresaId={empresaId} app={app} /> : null}
 
-      <PanelGerente r={resumen} dias={dias} />
+      {/* Una cuenta nueva (sin ningún lead) ve primero qué hacer, no una pared de ceros: la guía va arriba y el panel del
+          equipo aparece cuando llega el primer lead. Con leads, el panel va primero y la guía queda debajo. */}
+      {cuentaNueva ? null : <PanelGerente r={resumen} dias={dias} />}
 
-      {completos ? null : <PrimerosPasos pasos={pasos} esAdmin={usuario.rol === "admin"} sinLeads={(conLeads?.n ?? 0) === 0} oculto={primerosPasosOcultos} />}
+      {completos ? null : <PrimerosPasos pasos={pasos} esAdmin={usuario.rol === "admin"} sinLeads={cuentaNueva} oculto={primerosPasosOcultos} />}
 
       <div className="grid gap-4 xl:grid-cols-3">
         <Tarjeta titulo="Mis tareas para hoy" icono={<Icono nombre="ListChecks" className="size-4 text-marca-700" />} className="xl:col-span-2" sinRelleno>

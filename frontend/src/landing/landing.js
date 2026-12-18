@@ -744,6 +744,23 @@ iniciarVideo();
   new IntersectionObserver(([e]) => { heroFuera = !e.isIntersecting; pintar(); }).observe(hero);
   if (cierre) new IntersectionObserver(([e]) => { cierreDentro = e.isIntersecting; pintar(); }).observe(cierre);
 })();
+/* ---- "Soy una constructora / inmobiliaria": el tipo viaja al registro (/acceso/?tipo=…#crear) y llega elegido ---- */
+function iniciarTipoEmpresa() {
+  const botones = $$('[data-tipo]');
+  if (!botones.length) return;
+  const ctas = $$('[data-trial-cta]');
+  const poner = (tipo) => {
+    botones.forEach((b) => b.setAttribute('aria-checked', String(b.dataset.tipo === tipo)));
+    ctas.forEach((a) => { a.href = `/acceso/?tipo=${tipo}#crear`; });
+    try { sessionStorage.setItem('machea.tipo', tipo); } catch (e) { /* sin almacenamiento: no pasa nada */ }
+  };
+  botones.forEach((b) => b.addEventListener('click', () => poner(b.dataset.tipo)));
+  let guardado = null;
+  try { guardado = sessionStorage.getItem('machea.tipo'); } catch (e) { /* idem */ }
+  if (guardado === 'constructora' || guardado === 'inmobiliaria') poner(guardado);
+}
+
+iniciarTipoEmpresa();
 iniciarCrm();
 iniciarDemoMarca();
 iniciarAgendar();

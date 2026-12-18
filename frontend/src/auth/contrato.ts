@@ -37,6 +37,8 @@ export interface DatosRegistro {
   usuario: string;
   correo: string;
   clave: string;
+  /** Qué tipo de empresa es. Con él, la prueba gratis se activa sola al confirmar el correo. */
+  tipo?: TipoEmpresa;
 }
 
 export interface DatosEntrada {

@@ -3701,6 +3701,8 @@ dialog.ag::backdrop {
 .piloto-pasos li { background: #ffffff14; border: 1px solid #ffffff26; border-radius: var(--r); padding: 16px; }
 .piloto-pasos b { display: block; color: var(--emerald); margin-bottom: 6px; }
 .piloto-pasos span { color: #ffffffd9; font-size: .95rem; line-height: 1.4; }
+.piloto-cta { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 20px; margin-top: 22px; }
+.piloto-cta p { margin: 0; color: #ffffffd9; font-size: .95rem; line-height: 1.4; max-width: 38ch; }
 
 .garantia { display: grid; grid-template-columns: auto 1fr; gap: clamp(18px, 3vw, 34px); align-items: start; margin-top: 34px; padding: clamp(22px, 4vw, 38px); background: var(--emerald-soft); border: 2px solid var(--emerald); border-radius: var(--r-lg); }
 .g-badge { width: 104px; height: 104px; border-radius: 50%; background: var(--navy); color: #fff; display: grid; place-content: center; text-align: center; box-shadow: var(--shadow-1); }
@@ -4001,3 +4003,75 @@ dialog.ag::backdrop {
 .eq-viz span { font-size: .82rem; }
 .eq-estado { font-size: .8rem; }
 .vtag, .vcap .vtag { font-size: .78rem; }
+
+/* ---- Recorrido unificado: un botón principal (prueba gratis), selector de tipo y línea de confianza ---- */
+.tipo-pick { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 0 0 18px; }
+.tipo-pick-l { font-size: 0.9rem; font-weight: 600; color: #ffffffb3; margin-right: 2px; }
+.tipo-pick button { font: inherit; font-size: 0.9rem; font-weight: 600; color: #fff; background: #ffffff14; border: 1.5px solid #ffffff40; border-radius: 999px; padding: 8px 16px; cursor: pointer; transition: background 0.15s, border-color 0.15s, color 0.15s; }
+.tipo-pick button:hover { background: #ffffff26; border-color: #ffffff80; }
+.tipo-pick button[aria-checked="true"] { background: #fff; color: var(--navy); border-color: #fff; }
+.tipo-pick button:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+.nav-login { border: 1.5px solid #c9d1da; border-radius: 10px; padding: 0 16px; color: var(--navy); }
+.nav-login:hover { border-color: var(--navy); text-decoration: none; }
+.hero-note { flex-wrap: wrap; row-gap: 6px; }
+.hero-v2 .eyebrow { color: #ffffffd9; }
+
+/* ==========================================================================
+   NITIDEZ — los mismos colores de la marca, pero planos y definidos.
+   Sin degradados decorativos, brillos que flotan, desenfoques ni halos dobles:
+   bordes de 1 px, esquinas más cerradas y tintes fríos del azul marino en vez de beige.
+   ========================================================================== */
+:root {
+  --paper: #fff;
+  --beige: #f4f6f9;
+  --sand: #edf0f4;
+  --coral-soft: #fdecea;
+  --emerald-soft: #e8f6f1;
+  --r: 8px;
+  --r-lg: 12px;
+  --shell: 0 0 0 1px var(--hair-2);
+  --float: none;
+  --shadow-1: none;
+  --shadow-2: 0 1px 2px #2d3b4e14;
+}
+.sec.tint { background: var(--beige); }
+
+/* Fuera los brillos y las bolas de luz que flotan */
+.hero:after,
+.hero:not(.hero-v2):before,
+#como-funciona:before,
+#marca:before,
+#precios:before,
+#precios:after,
+.precios-bg,
+.step:after,
+.idle-tiles li:after,
+.form-card:after,
+.plan:after,
+.plan-top:before { display: none; }
+
+/* Sin cristal esmerilado ni sombras de texto */
+.nav, .barra-cta, .hchip { -webkit-backdrop-filter: none; backdrop-filter: none; }
+.nav { background: #fff; box-shadow: 0 1px 0 var(--hair-2); }
+.barra-cta { background: #1f2c3d; }
+.hchip { background: #1b2636; border-color: #ffffff40; box-shadow: none; }
+.hero-v2 .eyebrow, .hero-v2 .h-hero, .hero-v2 .h-hero .hl, .hero-v2 .hero-stats dt, .hero-v2 .hero-stats dd { text-shadow: none; }
+
+/* Tarjetas: borde fino y esquina de 12 px en lugar de halo de 8 px y esquinas de 24 */
+.plan, .bp-card { border-radius: var(--r-lg); box-shadow: 0 0 0 1px var(--hair-2); }
+.plan-top { background: #fff; box-shadow: 0 0 0 2px var(--cta); }
+.mini-card { border-radius: 8px 8px 0 0; box-shadow: 0 0 0 1px var(--hair-2); }
+.step, .eq-card, .stage, .form-card, .piloto, .garantia { border-radius: var(--r-lg); }
+
+/* Barras de volumen: un solo color, sin degradado coral a verde */
+.vol { border-radius: 3px; }
+.vol:after { background: var(--coral); border-radius: 3px; }
+
+/* Antes / Con Machea: sin cajas pastel; blanco con borde y marcas sólidas */
+.ad-antes { background: #fff; border: 1px solid var(--hair-2); }
+.ad-despues, .garantia { background: #fff; border: 2px solid var(--emerald-ink); }
+.ad-antes .ad-i { background: var(--coral-text); color: #fff; }
+.ad-despues .ad-i { background: var(--emerald-ink); color: #fff; }
+
+/* El video aún no existe: un "Próximamente" resta credibilidad. Quitar el atributo hidden de #video al subirlo. */
+.vband[hidden] { display: none; }

@@ -96,22 +96,23 @@
     <a class="brand" href="#inicio" aria-label="Machea, inicio"><svg viewBox="0 0 155.6 33.7" aria-hidden="true"><use href="#logo-lockup"/></svg></a>
     <nav class="nav-links" aria-label="Principal">
       <a href="#como-funciona">Cómo funciona</a>
-      <a href="/experiencia/index.html?marca=machea"><svg class="ico" aria-hidden="true"><use href="#i-play"/></svg>Probar Machea</a>
+      <a href="/experiencia/index.html?marca=machea"><svg class="ico" aria-hidden="true"><use href="#i-play"/></svg>Ver la demo</a>
       <a href="#precios">Precios</a>
     </nav>
     <div class="nav-act">
       <a class="nav-login" href="/acceso/">Iniciar sesión</a>
-      <a class="btn btn-coral" href="#agendar" data-agendar>Agendar demo</a>
+      <a class="btn btn-coral" href="/acceso/#crear" data-trial-cta>Empezar gratis</a>
     </div>
     <button class="burger" type="button" aria-label="Abrir menú" aria-expanded="false" aria-controls="menu"><span></span><span></span></button>
   </div>
 </header>
 <div class="menu" id="menu">
   <a href="#como-funciona">Cómo funciona</a>
-  <a href="/experiencia/index.html?marca=machea">Probar Machea</a>
+  <a href="/experiencia/index.html?marca=machea">Ver la demo</a>
   <a href="#precios">Precios</a>
+  <a href="#agendar" data-agendar>Hablar con una persona</a>
   <a href="/acceso/">Iniciar sesión</a>
-  <a class="btn btn-coral" href="#agendar" data-agendar>Agendar demo</a>
+  <a class="btn btn-coral" href="/acceso/#crear" data-trial-cta>Empezar prueba gratis</a>
 </div>
 
 <main id="contenido">
@@ -125,13 +126,19 @@
       <p class="eyebrow">¿Tus leads de pauta se enfrían antes de la primera llamada?</p>
       <h1 class="h-hero" id="h-hero">Contacta y perfila tus leads <span class="hl">en segundos.</span></h1>
       <p class="lead">Una agente de voz con IA llama a cada lead, valida su interés y su capacidad de pago, y le entrega a tu asesor una ficha lista para cerrar.</p>
+      <div class="tipo-pick" role="radiogroup" aria-label="Tipo de empresa">
+        <span class="tipo-pick-l">Soy una</span>
+        <button type="button" role="radio" aria-checked="false" data-tipo="constructora">Constructora</button>
+        <button type="button" role="radio" aria-checked="false" data-tipo="inmobiliaria">Inmobiliaria</button>
+      </div>
       <div class="ctas">
-        <a class="btn btn-coral btn-lg btn-arrow" href="/experiencia/index.html?marca=machea">Probar Machea</a>
-        <a class="btn btn-line btn-lg" href="#agendar" data-agendar>Agendar demo</a>
+        <a class="btn btn-coral btn-lg btn-arrow" href="/acceso/#crear" data-trial-cta>Empezar prueba gratis</a>
+        <a class="btn btn-line btn-lg" href="/experiencia/index.html?marca=machea">Ver la demo</a>
       </div>
       <ul class="hero-note" aria-label="Lo esencial">
-        <li><span><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg>Pruébalo y recibe la llamada de la IA</span></li>
-        <li><span><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg>Hecho en Colombia</span></li>
+        <li><span><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg>Sin tarjeta</span></li>
+        <li><span><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg>Sin permanencia</span></li>
+        <li><span><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg>Listo en minutos</span></li>
       </ul>
       <dl class="hero-stats" aria-label="La oferta en cifras">
         <div><dt>&lt; 30 s</dt><dd>hasta el primer contacto con tu lead</dd></div>
@@ -166,7 +173,7 @@
 
 <!-- ================= VIDEO: espacio para la demostración ================= -->
 <!-- Para activarlo: poner el archivo en frontend/public/video/machea-demo.mp4 y escribir data-video-src="/video/machea-demo.mp4". -->
-<section class="vband" id="video" aria-labelledby="h-video">
+<section class="vband" id="video" aria-labelledby="h-video" hidden>
   <div class="wrap vband-grid">
     <div class="vband-copy">
       <p class="eyebrow">Míralo en acción</p>
@@ -178,8 +185,8 @@
         <li>Tu asesor recibe la ficha y la cita queda en el panel.</li>
       </ul>
       <div class="ctas">
-        <a class="btn btn-coral btn-lg btn-arrow" href="/experiencia/index.html?marca=machea">Probar Machea</a>
-        <a class="btn btn-ghost-w btn-lg" href="#agendar" data-agendar>Agendar demo</a>
+        <a class="btn btn-coral btn-lg btn-arrow" href="/acceso/#crear" data-trial-cta>Empezar prueba gratis</a>
+        <a class="btn btn-ghost-w btn-lg" href="/experiencia/index.html?marca=machea">Ver la demo</a>
       </div>
     </div>
     <figure class="video-frame" id="videoMarco" data-video-src="" data-poster="/media/fachada-800.webp">
@@ -312,7 +319,7 @@
     <p class="ad-foot"><b>No hacemos tu pauta.</b> Hacemos que cada lead de tu pauta se atienda en segundos.</p>
   </div>
 </section>
-<div class="wrap"><div class="cta-strip"><p>Cada minuto que un lead espera, se enfría. Empieza hoy.</p><div class="ctas"><a class="btn btn-coral btn-arrow" href="/experiencia/index.html?marca=machea">Probar Machea</a><a class="btn btn-line" href="#agendar" data-agendar>Agendar demo</a></div></div></div>
+<div class="wrap"><div class="cta-strip"><p>Cada minuto que un lead espera, se enfría. Empieza hoy.</p><div class="ctas"><a class="btn btn-coral btn-arrow" href="/acceso/#crear" data-trial-cta>Empezar prueba gratis</a><a class="btn btn-line" href="#agendar" data-agendar>Agendar demo</a></div></div></div>
 
 <!-- ================= QUÉ INCLUYE ================= -->
 <section class="sec" id="incluye" aria-labelledby="h-incluye">
@@ -332,7 +339,7 @@
     </ul>
   </div>
 </section>
-<div class="wrap"><div class="cta-strip"><p>Mira cuánto cuesta y cómo arranca el piloto.</p><div class="ctas"><a class="btn btn-coral btn-arrow" href="/experiencia/index.html?marca=machea">Probar Machea</a><a class="btn btn-line" href="#precios">Ver precios</a></div></div></div>
+<div class="wrap"><div class="cta-strip"><p>Mira cuánto cuesta y cómo arranca el piloto.</p><div class="ctas"><a class="btn btn-coral btn-arrow" href="/acceso/#crear" data-trial-cta>Empezar prueba gratis</a><a class="btn btn-line" href="#precios">Ver precios</a></div></div></div>
 
 <!-- ================= PRECIOS =================
      Fuente única de los precios: el bloque JSON #machea-pricing de abajo. landing.js (iniciarPrecios)
@@ -359,6 +366,10 @@
         <li><b>Semana 1</b><span>Probamos las llamadas con tu catálogo y ajustamos lo que haga falta.</span></li>
         <li><b>Día 14</b><span>Tu equipo opera desde Machea y tú mides los resultados en el panel.</span></li>
       </ol>
+      <div class="piloto-cta">
+        <a class="btn btn-coral btn-lg btn-arrow" href="/acceso/#crear" data-trial-cta>Empezar mi prueba gratis</a>
+        <p>Sin tarjeta. Creas tu cuenta, confirmas tu correo y entras al panel el mismo día.</p>
+      </div>
     </div>
     <ul class="plans" id="planes"></ul>
     <ul class="plan-notes" id="preciosNotas"></ul>
@@ -543,14 +554,14 @@
     <h2 id="h-final">Convierte tu pauta en <span class="acc">conversaciones listas para cerrar</span></h2>
     <p>Perfilamos, contactamos con IA y entregamos a tus asesores solo a quienes están listos para comprar.</p>
     <div class="ctas">
-      <a class="btn btn-white btn-lg" href="/experiencia/index.html?marca=machea">Probar Machea</a>
+      <a class="btn btn-white btn-lg" href="/acceso/#crear" data-trial-cta>Empezar prueba gratis</a>
       <a class="btn btn-line btn-lg" href="#agendar" data-agendar>Agendar demo</a>
     </div>
   </div>
   <img class="final-sky" src="/ilustraciones/ciudad-cierre.svg" alt="" width="1440" height="260" loading="lazy" decoding="async">
 </section>
 </main>
-<div class="barra-cta" id="barraCta" aria-hidden="true"><a class="btn btn-coral" href="#agendar" data-agendar>Agendar demo</a><a class="btn btn-line" href="/experiencia/index.html?marca=machea">Probar</a></div>
+<div class="barra-cta" id="barraCta" aria-hidden="true"><a class="btn btn-coral" href="/acceso/#crear" data-trial-cta>Empezar gratis</a><a class="btn btn-line" href="/experiencia/index.html?marca=machea">Demo</a></div>
 
 
 <footer class="footer">

@@ -41,6 +41,26 @@ function selector(activa: 'entrar' | 'crear'): string {
   return `<nav class="selector" aria-label="Entrar o crear cuenta">${b('entrar', 'Entrar')}${b('crear', 'Crear cuenta')}</nav>`;
 }
 
+function tiposHtml(): string {
+  const op = (v: string, icono: string, t: string, d: string) =>
+    `<label class="tipo"><input type="radio" name="tipo" value="${v}" required>${ic(icono)}<b>${t}</b><small>${d}</small></label>`;
+  return `<fieldset class="tipos" id="tipos"><legend>¿Qué tipo de empresa eres?</legend>` +
+    op('constructora', 'obra', 'Constructora', 'Proyectos en obra o sobre planos') +
+    op('inmobiliaria', 'casa', 'Inmobiliaria', 'Vendes inmuebles de varios proyectos') +
+    `</fieldset><p class="tipo-error" id="tipo-error" hidden></p><div style="height:14px"></div>`;
+}
+
+function tipoElegido(): 'constructora' | 'inmobiliaria' | undefined {
+  const v = document.querySelector<HTMLInputElement>('input[name="tipo"]:checked')?.value;
+  return v === 'constructora' || v === 'inmobiliaria' ? v : undefined;
+}
+
+function errorTipo(texto: string): void {
+  const e = document.getElementById('tipo-error');
+  if (e) { e.textContent = texto; e.hidden = !texto; }
+  document.getElementById('tipos')?.classList.toggle('mal', Boolean(texto));
+}
+
 function bloqueGoogle(): string {
   return googleClientId() ? `<div class="google" id="google"></div><div class="separador">o con tu correo</div>` : '';
 }
@@ -69,10 +89,11 @@ const PLANTILLAS: Record<Vista, () => string> = {
 
   crear: () =>
     selector('crear') +
-    `<h1 tabindex="-1">Crea la cuenta de tu empresa</h1><p class="sub">Para constructoras e inmobiliarias. Revisamos cada cuenta antes de activarla.</p>` +
+    `<h1 tabindex="-1">Crea la cuenta de tu empresa</h1><p class="sub">Prueba Machea gratis. Para constructoras e inmobiliarias: sin tarjeta y lista en minutos.</p>` +
     avisoActual() +
     bloqueGoogle() +
     `<form id="form" novalidate>` +
+    tiposHtml() +
     campoHtml({ id: 'usuario', etiqueta: 'Nombre de usuario', autocomplete: 'username', placeholder: 'Ej.: constructora-andes', ayuda: 'Minúsculas, números, puntos o guiones.' }) +
     campoHtml({ id: 'correo', etiqueta: 'Correo', tipo: 'email', autocomplete: 'email', placeholder: 'tu@empresa.com', valor: correoActual }) +
     campoHtml({ id: 'clave', etiqueta: 'Contraseña', tipo: 'password', autocomplete: 'new-password', placeholder: 'Mínimo 10 caracteres', medidor: true, ayuda: 'Una frase larga es más segura que símbolos raros.' }) +
@@ -86,7 +107,7 @@ const PLANTILLAS: Record<Vista, () => string> = {
     `<div class="estado"><div class="icono">${ic('correo')}</div>` +
     `<h1 tabindex="-1">Confirma tu correo</h1><p class="sub">Te enviamos un enlace a <b>${esc(correoActual)}</b>. Ábrelo para confirmar que el correo es tuyo.</p>` +
     avisoActual() +
-    `<ol class="pasos"><li class="hecho"><span class="punto">${ic('check')}</span>Cuenta creada</li><li class="ahora"><span class="punto">2</span>Confirma tu correo</li><li><span class="punto">3</span>Machea revisa y activa tu cuenta</li></ol>` +
+    `<ol class="pasos"><li class="hecho"><span class="punto">${ic('check')}</span>Cuenta creada</li><li class="ahora"><span class="punto">2</span>Confirma tu correo</li><li><span class="punto">3</span>Entras a tu prueba gratis</li></ol>` +
     `<button class="boton secundario" type="button" id="reenviar">Reenviar el correo</button>` +
     `<p class="debajo">¿Ya lo confirmaste? <button type="button" class="enlace" data-ir="entrar">Entrar</button></p></div>`,
 
@@ -183,15 +204,23 @@ function conectar(): void {
     validarEnVivo('correo', () => validarCorreo(valor('correo')));
     validarEnVivo('clave', () => validarClave(valor('clave'), { usuario: valor('usuario'), correo: valor('correo') }));
     conectarMedidor('clave');
+    const tipoUrl = params.get('tipo');          // viene de la landing: "Soy una constructora / inmobiliaria"
+    if (tipoUrl === 'constructora' || tipoUrl === 'inmobiliaria') {
+      const elegido = document.querySelector<HTMLInputElement>(`input[name="tipo"][value="${tipoUrl}"]`);
+      if (elegido) elegido.checked = true;
+    }
+    document.querySelectorAll('input[name="tipo"]').forEach((r) => r.addEventListener('change', () => errorTipo('')));
     const acepto = document.getElementById('acepto') as HTMLInputElement;
     acepto.addEventListener('change', () => document.getElementById('acepto-caja')?.classList.toggle('mal', false));
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
       errorFormulario('');
-      const datos = { usuario: valor('usuario'), correo: valor('correo'), clave: valor('clave') };
+      const datos = { usuario: valor('usuario'), correo: valor('correo'), clave: valor('clave'), tipo: tipoElegido() };
       const errores = validarRegistro(datos);
+      errorTipo(datos.tipo ? '' : 'Elige si tu empresa es constructora o inmobiliaria.');
       (['usuario', 'correo', 'clave'] as const).forEach((c) => errorCampo(c, errores[c]));
       const primero = (['usuario', 'correo', 'clave'] as const).find((c) => errores[c]);
+      if (!datos.tipo) return void document.querySelector<HTMLInputElement>('input[name="tipo"]')?.focus();
       if (primero) return void document.getElementById(primero)?.focus();
       if (!acepto.checked) {
         document.getElementById('acepto-caja')?.classList.add('mal');
@@ -206,6 +235,7 @@ function conectar(): void {
       } catch (err) {
         if (err instanceof ErrorAuth && err.codigo === 'datos_invalidos') {
           (['usuario', 'correo', 'clave'] as const).forEach((c) => errorCampo(c, err.campos[c]));
+          errorTipo((err.campos as Record<string, string | undefined>).tipo ?? '');
         } else if (err instanceof ErrorAuth && err.codigo === 'correo_ocupado') {
           errorCampo('correo', err.message);
           document.getElementById('correo')?.focus();
@@ -299,7 +329,7 @@ async function arrancar(): Promise<void> {
     history.replaceState(null, '', `${location.pathname}${params.toString() ? '?' + params : ''}`);
     try {
       await p.confirmarCorreo(confirmar);
-      aviso = avisoHtml('Tu correo quedó confirmado. Ya puedes entrar: Machea revisará tu cuenta.');
+      aviso = avisoHtml('Tu correo quedó confirmado. Ya puedes entrar a tu prueba gratis.');
     } catch (err) {
       aviso = avisoHtml(esErrorAuth(err) && err.codigo === 'enlace_invalido' ? 'El enlace de confirmación venció o ya se usó. Entra con tu correo y te ofrecemos reenviarlo.' : mensajeDeError(err), 'error');
     }

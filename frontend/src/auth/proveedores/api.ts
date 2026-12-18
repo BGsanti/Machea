@@ -88,7 +88,7 @@ export class ProveedorApi implements ProveedorAuth {
   }
 
   async crearCuenta(d: DatosRegistro): Promise<{ correo: string }> {
-    const { datos } = await this.pedir<{ correo: string }>('POST', '/api/cuentas', d);
+    const { datos } = await this.pedir<{ correo: string }>('POST', '/api/cuentas', d);   // d.tipo viaja con el registro
     return { correo: datos?.correo ?? d.correo.trim().toLowerCase() };
   }
 

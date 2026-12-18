@@ -188,7 +188,7 @@ export class ProveedorPrueba implements ProveedorAuth, ProveedorAdmin {
       usuario,
       correo,
       estado: 'sin_confirmar',
-      tipo: null,
+      tipo: d.tipo === 'constructora' || d.tipo === 'inmobiliaria' ? d.tipo : null,
       metodos: ['correo'],
       creadaEn: new Date(this.op.ahora()).toISOString(),
     };
@@ -203,6 +203,8 @@ export class ProveedorPrueba implements ProveedorAuth, ProveedorAdmin {
     const b = this.leer();
     const reg = await this.consumirEnlace(b, 'confirmar', token);
     if (reg.cuenta.estado === 'sin_confirmar') reg.cuenta.estado = 'pendiente';
+    // Igual que el backend (PRUEBA_AUTOMATICA): con el tipo de empresa elegido, la prueba gratis queda activa sola.
+    if (reg.cuenta.estado === 'pendiente' && reg.cuenta.tipo) reg.cuenta.estado = 'aprobada';
     this.guardar(b);
   }
 

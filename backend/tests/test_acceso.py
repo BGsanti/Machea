@@ -66,6 +66,80 @@ class Base(unittest.TestCase):
         return self.c.post("/api/sesion", json={"correo": correo, "clave": clave, "recordar": recordar}, headers=ORIGEN)
 
 
+class TestPruebaAutomatica(Base):
+    """La prueba gratis de autoservicio: confirmar el correo activa la cuenta si dijo qué tipo de empresa es."""
+
+    def setUp(self):
+        super().setUp()
+        self._pa = os.environ.pop("PRUEBA_AUTOMATICA", None)
+
+    def tearDown(self):
+        os.environ.pop("PRUEBA_AUTOMATICA", None)
+        if self._pa is not None:
+            os.environ["PRUEBA_AUTOMATICA"] = self._pa
+        super().tearDown()
+
+    def registrar_con_tipo(self, tipo="constructora"):
+        return self.c.post("/api/cuentas", headers=ORIGEN,
+                           json={"usuario": "constructora-andes", "correo": "ventas@andes.co", "clave": CLAVE, "tipo": tipo})
+
+    def estado(self):
+        return self.entrar().json()["cuenta"]["estado"]
+
+    def test_con_tipo_queda_activa_al_confirmar(self):
+        self.assertEqual(self.registrar_con_tipo("inmobiliaria").status_code, 201)
+        self.assertEqual(self.confirmar().status_code, 204)
+        self.assertEqual(self.estado(), "aprobada")
+        self.assertEqual(self.almacen.por_correo("ventas@andes.co")["tipo"], "inmobiliaria")
+
+    def test_no_queda_activa_antes_de_confirmar(self):
+        self.registrar_con_tipo()
+        self.assertEqual(self.entrar().json()["detail"]["codigo"], "correo_sin_confirmar")
+
+    def test_sin_tipo_sigue_la_aprobacion_manual(self):
+        self.assertEqual(self.registrar().status_code, 201)          # un front viejo no manda el tipo
+        self.confirmar()
+        self.assertEqual(self.estado(), "pendiente")
+
+    def test_apagada_vuelve_a_la_aprobacion_manual(self):
+        os.environ["PRUEBA_AUTOMATICA"] = "false"
+        self.registrar_con_tipo()
+        self.confirmar()
+        self.assertEqual(self.estado(), "pendiente")
+        asuntos = [c["subject"] for c in self.correos]
+        self.assertTrue(any(a.startswith("Nueva cuenta por revisar") for a in asuntos), asuntos)
+
+    def test_tipo_invalido_se_rechaza(self):
+        r = self.registrar_con_tipo("banco")
+        self.assertEqual(r.status_code, 422, r.text)
+        self.assertIn("tipo", r.json()["detail"]["campos"])
+        self.assertIsNone(self.almacen.por_correo("ventas@andes.co"))
+
+    def test_el_tipo_no_se_puede_escalar_a_otra_cosa(self):
+        r = self.registrar_con_tipo("admin")
+        self.assertEqual(r.status_code, 422)
+
+    def test_aviso_al_equipo_dice_que_no_hay_que_aprobar(self):
+        self.registrar_con_tipo()
+        asunto = [c["subject"] for c in self.correos if "Nueva" in c["subject"]]
+        self.assertEqual(asunto, ["Nueva prueba gratis: constructora-andes"], self.correos)
+        self.assertNotIn("/admin", [c for c in self.correos if "Nueva" in c["subject"]][0]["text"])
+
+    def test_si_activar_falla_la_confirmacion_sigue_valiendo(self):
+        self.registrar_con_tipo()
+        with mock.patch.object(self.almacen, "aprobar", side_effect=RuntimeError("base caída")):
+            self.assertEqual(self.confirmar().status_code, 204)
+        self.assertEqual(self.estado(), "pendiente")                 # queda en revisión, no se pierde
+
+    def test_confirmar_dos_veces_no_reactiva_una_cuenta_rechazada(self):
+        self.registrar_con_tipo()
+        self.confirmar()
+        cuenta = self.almacen.por_correo("ventas@andes.co")
+        self.almacen.rechazar(cuenta["id"])
+        acceso._activar_prueba(self.almacen, cuenta["id"])
+        self.assertEqual(self.almacen.por_correo("ventas@andes.co")["estado"], "rechazada")
+
+
 class TestRegistro(Base):
     def test_flujo_completo(self):
         r = self.registrar()

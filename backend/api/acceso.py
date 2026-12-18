@@ -83,13 +83,15 @@ MENSAJES = {
     "demasiados_intentos": "Demasiados intentos. Espera unos minutos y vuelve a intentarlo.",
     "no_disponible": "El acceso todavía no está disponible.",
     "origen": "Petición no permitida.",
+    "tipo_invalido": "Elige si tu empresa es constructora o inmobiliaria.",
     "invitacion_invalida": "La invitación venció o ya se usó. Pídele una nueva a quien te invitó.",
     "correo_con_cuenta": "Ese correo ya tiene una cuenta de Machea. Pídele a quien te invitó que use otro correo.",
 }
 
 
 class AlmacenAcceso(Protocol):
-    def crear_cuenta(self, usuario: str, correo: str, clave_hash: str) -> Dict[str, Any]: ...
+    def crear_cuenta(self, usuario: str, correo: str, clave_hash: str, tipo: Optional[str] = None) -> Dict[str, Any]: ...
+    def aprobar(self, id_: str, tipo: str) -> Dict[str, Any]: ...
     def por_correo(self, correo: str) -> Optional[Dict[str, Any]]: ...
     def por_id(self, id_: str) -> Optional[Dict[str, Any]]: ...
     def confirmar(self, id_: str) -> None: ...
@@ -403,12 +405,30 @@ def correo_decision(cuenta: Dict[str, Any]) -> Optional[Dict[str, str]]:
     return None
 
 
-def _avisar_equipo(usuario: str, correo: str) -> Dict[str, str]:
+TIPOS_EMPRESA = ("constructora", "inmobiliaria")
+
+
+def prueba_automatica() -> bool:
+    """Prueba gratis de autoservicio: la cuenta que confirma su correo y dijo qué tipo de empresa es queda ACTIVA sin que
+    Machea la apruebe a mano. Es lo que permite abrir decenas de pilotos sin un cuello de botella.
+
+    Está ENCENDIDA por defecto; `PRUEBA_AUTOMATICA=false` en Render la apaga y vuelve la aprobación manual en /admin.
+    Solo da acceso al CRM: no crea agentes ni gasta créditos de llamadas (eso es una decisión aparte, por cuenta)."""
+    return (os.environ.get("PRUEBA_AUTOMATICA") or "true").strip().lower() not in ("0", "false", "no", "off", "")
+
+
+def _avisar_equipo(usuario: str, correo: str, tipo: Optional[str] = None) -> Dict[str, str]:
     destino = os.environ.get("CORREO_EQUIPO") or correo_mod.CORREO_RESPUESTA_DEFECTO
+    detalle = f" ({tipo})" if tipo in TIPOS_EMPRESA else ""
+    if prueba_automatica() and tipo in TIPOS_EMPRESA:
+        return {"to": destino, "subject": f"Nueva prueba gratis: {usuario}",
+                "html": f"<p>La empresa <b>{usuario}</b>{detalle} ({correo}) empezó una prueba gratis en Machea. "
+                        f"Su cuenta se activa sola cuando confirme su correo: no tienes que aprobar nada.</p>",
+                "text": f"Nueva prueba gratis: {usuario}{detalle} ({correo}). Se activa sola al confirmar el correo."}
     return {"to": destino, "subject": f"Nueva cuenta por revisar: {usuario}",
-            "html": f"<p>La empresa <b>{usuario}</b> ({correo}) creó una cuenta en Machea. "
+            "html": f"<p>La empresa <b>{usuario}</b>{detalle} ({correo}) creó una cuenta en Machea. "
                     f"Cuando confirme su correo, apruébala o recházala en el panel /admin, sección «Cuentas de empresas».</p>",
-            "text": f"Nueva cuenta: {usuario} ({correo}). Revísala en /admin."}
+            "text": f"Nueva cuenta: {usuario}{detalle} ({correo}). Revísala en /admin."}
 
 
 def instalar_manejadores(app) -> None:
@@ -442,6 +462,8 @@ class EntradaRegistro(BaseModel):
     usuario: str = Field(max_length=60)
     correo: str = Field(max_length=300)
     clave: str = Field(max_length=300)
+    # Opcional: un front viejo (en caché) no lo manda y la cuenta cae en la aprobación manual.
+    tipo: Optional[str] = Field(default=None, max_length=20)
 
 
 class EntradaUnirse(BaseModel):
@@ -477,12 +499,14 @@ def crear_cuenta(datos: EntradaRegistro, request: Request, response: Response, t
     _tope(f"registro-ip:{_ip(request)}", 20, 3600)
     usuario = datos.usuario.strip().lower()
     correo = normalizar_correo(datos.correo)
+    tipo = (datos.tipo or "").strip().lower() or None
     campos = {k: v for k, v in {"usuario": validar_usuario(usuario), "correo": validar_correo(correo),
-                                "clave": validar_clave(datos.clave, usuario, correo)}.items() if v}
+                                "clave": validar_clave(datos.clave, usuario, correo),
+                                "tipo": MENSAJES["tipo_invalido"] if tipo is not None and tipo not in TIPOS_EMPRESA else None}.items() if v}
     if campos:
         raise _error(422, "datos_invalidos", campos)
     try:
-        cuenta = almacen.crear_cuenta(usuario, correo, hash_clave(datos.clave))
+        cuenta = almacen.crear_cuenta(usuario, correo, hash_clave(datos.clave), tipo)
     except CorreoOcupado:
         raise _error(409, "correo_ocupado")
     except UsuarioOcupado:
@@ -490,7 +514,7 @@ def crear_cuenta(datos: EntradaRegistro, request: Request, response: Response, t
     token = _nuevo_token()
     almacen.guardar_enlace(_sha(token), "confirmar", str(cuenta["id"]), ahora() + VIGENCIA_CONFIRMAR)
     tareas.add_task(enviar_correo, correo_confirmar(correo, usuario, token))
-    tareas.add_task(enviar_correo, _avisar_equipo(usuario, correo))
+    tareas.add_task(enviar_correo, _avisar_equipo(usuario, correo, tipo))
     metricas.registrar("cuenta_creada", f"Cuenta nueva por confirmar: {usuario}", "info")
     return {"correo": correo}
 
@@ -533,6 +557,22 @@ def unirse_a_equipo(datos: EntradaUnirse, request: Request, response: Response):
     return _abrir_sesion(request, response, cuenta, True)
 
 
+def _activar_prueba(almacen: AlmacenAcceso, cuenta_id: str) -> None:
+    """Con la prueba automática, la cuenta recién confirmada pasa de `pendiente` a `aprobada` con el tipo que ella eligió.
+
+    Nunca rompe la confirmación: si algo falla, la cuenta queda `pendiente` y Machea la aprueba a mano como antes."""
+    if not prueba_automatica():
+        return
+    try:
+        cuenta = almacen.por_id(cuenta_id)
+        if not cuenta or cuenta.get("estado") != "pendiente" or cuenta.get("tipo") not in TIPOS_EMPRESA:
+            return
+        almacen.aprobar(cuenta_id, str(cuenta["tipo"]))
+        metricas.registrar("cuenta_aprobada", f"Prueba activada sola: {str(cuenta.get('usuario'))[:40]} ({cuenta['tipo']})", "ok")
+    except Exception as exc:                          # la cuenta queda en revisión: es el comportamiento de siempre
+        logger.warning("acceso: no se pudo activar la prueba de %s: %s: %s", cuenta_id, type(exc).__name__, exc)
+
+
 @router.post("/cuentas/confirmar", status_code=204)
 def confirmar_correo(datos: EntradaToken, request: Request):
     _exigir_origen(request)
@@ -541,6 +581,7 @@ def confirmar_correo(datos: EntradaToken, request: Request):
     if not cuenta_id:
         raise _error(400, "enlace_invalido")
     almacen.confirmar(cuenta_id)
+    _activar_prueba(almacen, cuenta_id)
     return Response(status_code=204, headers={"Cache-Control": "no-store"})
 
 
