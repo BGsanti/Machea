@@ -204,6 +204,11 @@ function conectar(): void {
     validarEnVivo('correo', () => validarCorreo(valor('correo')));
     validarEnVivo('clave', () => validarClave(valor('clave'), { usuario: valor('usuario'), correo: valor('correo') }));
     conectarMedidor('clave');
+    const tipoUrl = params.get('tipo');          // viene de la landing: "Soy una constructora / inmobiliaria"
+    if (tipoUrl === 'constructora' || tipoUrl === 'inmobiliaria') {
+      const elegido = document.querySelector<HTMLInputElement>(`input[name="tipo"][value="${tipoUrl}"]`);
+      if (elegido) elegido.checked = true;
+    }
     document.querySelectorAll('input[name="tipo"]').forEach((r) => r.addEventListener('change', () => errorTipo('')));
     const acepto = document.getElementById('acepto') as HTMLInputElement;
     acepto.addEventListener('change', () => document.getElementById('acepto-caja')?.classList.toggle('mal', false));

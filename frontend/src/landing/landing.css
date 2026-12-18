@@ -4003,3 +4003,15 @@ dialog.ag::backdrop {
 .eq-viz span { font-size: .82rem; }
 .eq-estado { font-size: .8rem; }
 .vtag, .vcap .vtag { font-size: .78rem; }
+
+/* ---- Recorrido unificado: un botón principal (prueba gratis), selector de tipo y línea de confianza ---- */
+.tipo-pick { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 0 0 18px; }
+.tipo-pick-l { font-size: 0.9rem; font-weight: 600; color: #ffffffb3; margin-right: 2px; }
+.tipo-pick button { font: inherit; font-size: 0.9rem; font-weight: 600; color: #fff; background: #ffffff14; border: 1.5px solid #ffffff40; border-radius: 999px; padding: 8px 16px; cursor: pointer; transition: background 0.15s, border-color 0.15s, color 0.15s; }
+.tipo-pick button:hover { background: #ffffff26; border-color: #ffffff80; }
+.tipo-pick button[aria-checked="true"] { background: #fff; color: var(--navy); border-color: #fff; }
+.tipo-pick button:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+.nav-login { border: 1.5px solid #c9d1da; border-radius: 10px; padding: 0 16px; color: var(--navy); }
+.nav-login:hover { border-color: var(--navy); text-decoration: none; }
+.hero-note { flex-wrap: wrap; row-gap: 6px; }
+.hero-v2 .eyebrow { color: #ffffffd9; }
