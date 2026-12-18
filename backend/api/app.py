@@ -41,6 +41,7 @@ from Model.grafo_barrios import barrios_de_localidad, hay_grafo_barrios
 from Model.pipeline import recomendar, respuesta_json
 
 from api import acceso as acceso_mod
+from api import agentes as agentes_mod
 from api import admin as admin_mod
 from api import captacion as captacion_mod
 from api import texto as texto_mod
@@ -125,12 +126,15 @@ def _conectar_cuentas() -> None:
     acceso_mod.configurar_almacen(almacen)
     cuentas_mod.configurar_almacen(almacen)
     fuentes_mod.configurar_almacen(almacen)
+    agentes_mod.configurar_registro(almacen)
 
 
 def _avisar_decision(cuenta) -> None:
     payload = acceso_mod.correo_decision(cuenta)
     if payload:
         acceso_mod.enviar_correo(payload)
+    # Agente de voz propio de la empresa (api/agentes.py). Apagado salvo AGENTES_AUTO=true; nunca lanza.
+    agentes_mod.al_aprobar(cuenta)
 
 
 cuentas_mod.al_decidir = _avisar_decision
