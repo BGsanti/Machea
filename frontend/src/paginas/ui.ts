@@ -26,6 +26,8 @@ const TRAZOS: Record<string, string> = {
   personas: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5M16 4.8a3.5 3.5 0 0 1 0 6.4M18 14.8c2 .7 3.2 2.4 3.5 5.2"/>',
   telefono: '<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/>',
   grafica: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+  obra: '<path d="M3 21h18M6 21V8l6-4 6 4v13M10 21v-5h4v5M10 11h4"/>',
+  casa: '<path d="M3.5 11.5 12 4l8.5 7.5M6 10v10h12V10M10 20v-6h4v6"/>',
 };
 
 export function ic(nombre: keyof typeof TRAZOS | string): string {

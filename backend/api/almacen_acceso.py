@@ -116,14 +116,14 @@ class AlmacenMemoria:
             return dict(fila)
 
     # --- cuentas
-    def crear_cuenta(self, usuario: str, correo: str, clave_hash: str) -> Dict[str, Any]:
+    def crear_cuenta(self, usuario: str, correo: str, clave_hash: str, tipo: Optional[str] = None) -> Dict[str, Any]:
         with self._lock:
             if any(c["correo"] == correo for c in self.cuentas.values()):
                 raise CorreoOcupado(correo)
             if any(c["usuario"] == usuario for c in self.cuentas.values()):
                 raise UsuarioOcupado(usuario)
             fila = {"id": str(uuid.uuid4()), "usuario": usuario, "correo": correo, "clave_hash": clave_hash,
-                    "google_sub": None, "estado": "sin_confirmar", "tipo": None, "creada_en": ahora()}
+                    "google_sub": None, "estado": "sin_confirmar", "tipo": tipo, "creada_en": ahora()}
             self.cuentas[fila["id"]] = fila
             return dict(fila)
 
@@ -370,13 +370,13 @@ class AlmacenPostgres:
         return dict(fila)  # type: ignore[arg-type]
 
     # --- cuentas
-    def crear_cuenta(self, usuario: str, correo: str, clave_hash: str) -> Dict[str, Any]:
+    def crear_cuenta(self, usuario: str, correo: str, clave_hash: str, tipo: Optional[str] = None) -> Dict[str, Any]:
         import psycopg
 
         try:
             fila = self._uno(
-                f"insert into acceso.cuentas (usuario, correo, clave_hash) values (%s, %s, %s) returning {_COLUMNAS}",
-                (usuario, correo, clave_hash))
+                f"insert into acceso.cuentas (usuario, correo, clave_hash, tipo) values (%s, %s, %s, %s) returning {_COLUMNAS}",
+                (usuario, correo, clave_hash, tipo))
         except psycopg.errors.UniqueViolation as exc:
             restriccion = getattr(getattr(exc, "diag", None), "constraint_name", "") or ""
             if "correo" in restriccion:

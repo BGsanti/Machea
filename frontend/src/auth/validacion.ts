@@ -86,6 +86,7 @@ export function sugerirUsuario(base: string): string {
 
 /** Todos los errores del registro de una vez, por campo. Vacío = válido. */
 export function validarRegistro(d: { usuario: string; correo: string; clave: string }): Partial<Record<'usuario' | 'correo' | 'clave', string>> {
+  // El tipo de empresa no se valida aquí: lo exige la pantalla (acceso.ts) y el backend lo acepta vacío.
   const errores: Partial<Record<'usuario' | 'correo' | 'clave', string>> = {};
   const u = validarUsuario(d.usuario);
   const c = validarCorreo(d.correo);
