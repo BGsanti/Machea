@@ -330,7 +330,10 @@ export async function medidorRespuesta(usuarioId: string | null, slaMinutos: num
       count(*) filter (where primer_contacto_en is not null and ${minutosHastaContacto} <= ${slaMinutos}) as en_tiempo,
       percentile_cont(0.5) within group (order by ${minutosHastaContacto}) filter (where primer_contacto_en is not null) as mediana
     from crm.candidatos
-    where empresa_id = ${empresaId} and creado_en >= now() - interval '7 days' ${dueno}`);
+    where empresa_id = ${empresaId} ${dueno}
+      and (creado_en >= now() - interval '7 days' or (primer_contacto_en is null and not convertido and estado = 'nuevo'))`);
+  // Arriba: además de los 7 días, los leads viejos que siguen sin contactar. Si no, el medidor decía «sin leads» mientras
+  // la alerta de «sin contactar» (que no mira la fecha) mostraba los mismos leads atrasados.
   const f = r.rows[0]!;
   const debidos = num(f.debidos);
   return { pct: debidos > 0 ? Math.round((num(f.en_tiempo) / debidos) * 100) : null, medianaMin: numONull(f.mediana), slaMinutos, alcance: usuarioId ? "tu" : "equipo" };

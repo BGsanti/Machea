@@ -1,10 +1,14 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { sql } from "drizzle-orm";
 import { requerirPermiso, requerirUsuario } from "@/auth/sesion";
+import { bd } from "@/db/cliente";
+import { empresaActual } from "@/db/empresa";
 import { campoDe, obtenerObjeto } from "../objetos";
 import type { DefObjeto } from "../tipos";
 import { camposFormulario, convertirValor, validarCampos, validarFormulario } from "../validacion";
+import { type Conocidos, conocidosVacios, recordar, repetidoDe } from "./duplicados";
 import { textoDeError } from "./errores";
 import * as repo from "./repositorio";
 
@@ -104,7 +108,24 @@ export interface ResultadoImportacion extends EstadoAccion {
   fallidos: { fila: number; mensaje: string }[];
 }
 
-/** Importa filas ya asociadas a campos del objeto: [{ campo: valor }]. */
+/** Tablas donde importar el mismo teléfono o correo dos veces crea una persona repetida. */
+const TABLAS_CON_REPETIDOS = { candidatos: "crm.candidatos", contactos: "crm.contactos" } as const;
+
+/** Lo que ya hay en la empresa (teléfonos y correos), para no importarlo otra vez. null si el objeto no se revisa. */
+async function cargarConocidos(objeto: string): Promise<Conocidos | null> {
+  if (!(objeto in TABLAS_CON_REPETIDOS)) return null;
+  const tabla = sql.raw(TABLAS_CON_REPETIDOS[objeto as keyof typeof TABLAS_CON_REPETIDOS]);
+  const db = await bd();
+  const empresaId = await empresaActual();
+  const r = await db.execute<{ nombre: string | null; apellidos: string | null; telefono: string | null; email: string | null }>(
+    sql`select nombre, apellidos, telefono, email from ${tabla} where empresa_id = ${empresaId} and (telefono is not null or email is not null)`,
+  );
+  const conocidos = conocidosVacios();
+  for (const f of r.rows) recordar(conocidos, { nombre: [f.nombre, f.apellidos].filter(Boolean).join(" ") || "sin nombre", telefono: f.telefono, email: f.email });
+  return conocidos;
+}
+
+/** Importa filas ya asociadas a campos del objeto: [{ campo: valor }]. Las que ya existen (mismo teléfono o correo) se omiten. */
 export async function importarRegistros(objeto: string, filas: Record<string, string>[]): Promise<ResultadoImportacion> {
   const usuario = await requerirPermiso("importar");
   const def = defObjeto(objeto);
@@ -133,6 +154,8 @@ export async function importarRegistros(objeto: string, filas: Record<string, st
       }
     }
   }
+  const conocidos = await cargarConocidos(objeto);
+  let repetidos = 0;
   for (const [i, fila] of filas.slice(0, 5000).entries()) {
     const r = validarCampos(
       campos,
@@ -143,18 +166,25 @@ export async function importarRegistros(objeto: string, filas: Record<string, st
       fallidos.push({ fila: i + 2, mensaje: erroresConEtiqueta(def, r.errores) });
       continue;
     }
+    const yaExiste = conocidos ? repetidoDe(conocidos, { telefono: fila.telefono, email: fila.email }) : null;
+    if (yaExiste) {
+      repetidos++;
+      fallidos.push({ fila: i + 2, mensaje: `Omitida: ${yaExiste}` });
+      continue;
+    }
     try {
       await repo.crear(objeto, r.datos, usuario.id);
       creados++;
+      if (conocidos) recordar(conocidos, { nombre: [fila.nombre, fila.apellidos].filter(Boolean).join(" ") || "esta misma importación", telefono: fila.telefono, email: fila.email });
     } catch (e) {
       fallidos.push({ fila: i + 2, mensaje: e instanceof repo.ErrorValidacion ? erroresConEtiqueta(def, e.errores) : textoDeError(e) });
     }
   }
   revalidatePath("/", "layout");
   return {
-    ok: creados > 0 || fallidos.length === 0,
+    ok: creados > 0 || fallidos.length === repetidos,
     creados,
     fallidos: fallidos.slice(0, 50),
-    mensaje: `${creados} registros importados${fallidos.length ? `, ${fallidos.length} con errores` : ""}.`,
+    mensaje: `${creados} registros importados${repetidos ? `, ${repetidos} omitidos por repetidos` : ""}${fallidos.length - repetidos ? `, ${fallidos.length - repetidos} con errores` : ""}.`,
   };
 }
