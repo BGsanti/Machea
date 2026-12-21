@@ -8,12 +8,14 @@ import { Actualizando } from "@/ui/actualizando";
 import { notificacionesDe, obtenerConfiguracion, tareasAbiertas } from "@/crm/servidor/consultas";
 import { procesarBandeja } from "@/crm/servidor/ingesta";
 import { medidorRespuesta } from "@/crm/servidor/panel";
+import { estadoDePrueba } from "@/crm/servidor/prueba";
 import { BarraApps } from "@/crm/ui/shell/barra-apps";
 import { BarraProgreso } from "@/crm/ui/shell/barra-progreso";
 import { AvisosEnVivo } from "@/crm/ui/shell/avisos-en-vivo";
 import { BarraUtilidades } from "@/crm/ui/shell/barra-utilidades";
 import { CuentaMenu } from "@/crm/ui/shell/cuenta-menu";
 import { TarjetaMedidor } from "@/crm/ui/shell/medidor-respuesta";
+import { TarjetaPrueba } from "@/crm/ui/shell/tarjeta-prueba";
 import { PaletaComandos } from "@/crm/ui/shell/paleta-comandos";
 import { Cabecera } from "@/crm/ui/shell/cabecera";
 
@@ -37,6 +39,8 @@ export default async function LayoutCrm({ children }: { children: React.ReactNod
   ]);
   // Lo que acompaña abajo de la barra lateral. Si algo falla, la barra sale sin esa tarjeta: nunca tumba la página.
   const medidor = await medidorRespuesta(soloVeLoSuyo(usuario.rol) ? usuario.id : null, config.slaMinutos).catch(() => null);
+  // La prueba gratis de los pilotos (30 leads, 25 días). Sin prueba, o si la consulta falla, no sale la tarjeta.
+  const prueba = await estadoDePrueba(usuario.empresaId).catch(() => null);
   const enMachea = modoAuth() === "machea";
   return (
     <div className="flex h-screen overflow-hidden">
@@ -44,7 +48,14 @@ export default async function LayoutCrm({ children }: { children: React.ReactNod
         empresa={config.nombreEmpresa}
         perfil={config.perfil}
         rol={usuario.rol}
-        pie={medidor ? <TarjetaMedidor m={medidor} /> : null}
+        pie={
+          medidor || prueba?.enPrueba ? (
+            <div className="space-y-2">
+              {prueba?.enPrueba ? <TarjetaPrueba estado={prueba} /> : null}
+              {medidor ? <TarjetaMedidor m={medidor} /> : null}
+            </div>
+          ) : null
+        }
         cuenta={<CuentaMenu usuario={{ nombre: usuario.nombre, email: usuario.email, rol: usuario.rol }} urlMachea={enMachea ? urlMachea() : undefined} />}
       />
       <Suspense fallback={null}>
