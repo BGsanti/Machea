@@ -32,6 +32,10 @@ export const empresas = crm.table("empresas", {
   id: uuid().primaryKey().defaultRandom(),
   nombre: text().notNull(),
   creadaEn: timestamp({ withTimezone: true, mode: "date" }).notNull().defaultNow(),
+  /** Prueba gratis: cuántos leads admite en total. Null: sin tope (cliente de pago o cuenta del equipo). */
+  pruebaLeadsMax: integer(),
+  /** Prueba gratis: desde qué momento deja de admitir leads nuevos. Null: no vence. */
+  pruebaVenceEn: timestamp({ withTimezone: true, mode: "date" }),
 });
 
 const empresa = () =>

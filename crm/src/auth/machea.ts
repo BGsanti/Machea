@@ -2,6 +2,7 @@ import { and, eq, sql } from "drizzle-orm";
 import { bd } from "@/db/cliente";
 import { empresas, invitaciones, usuarios } from "@/db/esquema";
 import { inicializarOrganizacion } from "@/crm/servidor/inicializar";
+import { iniciarPrueba } from "@/crm/servidor/prueba";
 
 /**
  * Puente con el login de Machea (backend/api/acceso.py, esquema `acceso`).
@@ -131,7 +132,10 @@ const conocidas = new Set<string>();
 export async function asegurarEmpresaMachea(cuenta: CuentaMachea): Promise<void> {
   if (conocidas.has(cuenta.id)) return;
   const db = await bd();
-  await db.insert(empresas).values({ id: cuenta.id, nombre: cuenta.usuario }).onConflictDoNothing();
+  const nueva = await db.insert(empresas).values({ id: cuenta.id, nombre: cuenta.usuario }).onConflictDoNothing().returning({ id: empresas.id });
+  // Solo la empresa que se crea aquí (la cuenta de autoservicio) arranca con la prueba de 30 leads y 25 días; la que
+  // /admin creó antes, o la del equipo, queda sin tope.
+  if (nueva.length > 0) await iniciarPrueba(cuenta.id);
   await db
     .insert(usuarios)
     .values({ id: cuenta.id, empresaId: cuenta.id, name: cuenta.usuario, email: cuenta.correo, emailVerified: true, rol: "admin" })
