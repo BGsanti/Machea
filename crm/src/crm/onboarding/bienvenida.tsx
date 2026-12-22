@@ -116,7 +116,7 @@ export function Bienvenida({ nombreInicial, persona, dias, leads }: { nombreInic
   }
 
   const fondo = {
-    background: `radial-gradient(900px 520px at 50% -10%, ${color}55, transparent 62%), radial-gradient(700px 420px at 100% 100%, ${matiz(color, -0.4)}66, transparent 60%), linear-gradient(180deg, #0f1726 0%, #090e17 100%)`,
+    background: `radial-gradient(900px 520px at 50% -10%, ${color}55, transparent 62%), radial-gradient(700px 420px at 100% 100%, ${matiz(color, -0.4)}66, transparent 60%), linear-gradient(180deg, #111c26 0%, #0a1119 100%)`,
   };
 
   if (terminado) return <PantallaFinal nombre={nombre} color={color} dias={dias} leads={leads} />;
@@ -278,7 +278,7 @@ function PantallaFinal({ nombre, color, dias, leads }: { nombre: string; color: 
   }, [paso, preparando.length]);
   const listo = paso >= preparando.length;
   return (
-    <main className="relative min-h-screen overflow-hidden text-white" style={{ background: `radial-gradient(1000px 600px at 50% 8%, ${color}66, transparent 60%), radial-gradient(700px 500px at 0% 100%, ${matiz(color, -0.45)}77, transparent 60%), linear-gradient(180deg, #0f1726 0%, #070b12 100%)` }}>
+    <main className="relative min-h-screen overflow-hidden text-white" style={{ background: `radial-gradient(1000px 600px at 50% 8%, ${color}66, transparent 60%), radial-gradient(700px 500px at 0% 100%, ${matiz(color, -0.45)}77, transparent 60%), linear-gradient(180deg, #111c26 0%, #080f16 100%)` }}>
       <div aria-hidden className="pointer-events-none absolute inset-0 opacity-40" style={{ backgroundImage: "radial-gradient(rgba(255,255,255,.55) 1px, transparent 1px)", backgroundSize: "46px 46px", maskImage: "radial-gradient(60% 50% at 50% 20%, #000, transparent)" }} />
       <div className="relative mx-auto flex min-h-screen max-w-lg flex-col items-center justify-center px-6 py-12 text-center">
         <span className="animate-escalar grid size-20 place-items-center rounded-3xl text-4xl font-bold shadow-2xl" style={{ background: `linear-gradient(135deg, ${matiz(color, 0.15)}, ${matiz(color, -0.4)})`, boxShadow: `0 20px 60px -10px ${color}` }} aria-hidden>

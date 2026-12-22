@@ -100,7 +100,7 @@ export async function PaginaInicio({ usuario, app, parametros = {} }: { usuario:
 
       {completos ? null : <PrimerosPasos pasos={pasos} esAdmin={usuario.rol === "admin"} sinLeads={cuentaNueva} oculto={primerosPasosOcultos} />}
 
-      <div className="grid gap-4 xl:grid-cols-3">
+      <div className="escalera grid gap-4 xl:grid-cols-3">
         <Tarjeta titulo="Mis tareas para hoy" icono={<Icono nombre="ListChecks" className="size-4 text-marca-700" />} className="xl:col-span-2" sinRelleno>
           <ListaParaHoy
             hoy={hoy}
@@ -211,7 +211,7 @@ export async function PaginaInformacionGeneral({ usuario, app }: { usuario: Usua
 
   return (
     <div className="space-y-4">
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+      <div className="escalera grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
         {kpis.map((k) => (
           <Link key={k.etiqueta} href={k.href} className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm hover:border-marca-600">
             <div className="flex items-center justify-between text-slate-500">
@@ -223,7 +223,7 @@ export async function PaginaInformacionGeneral({ usuario, app }: { usuario: Usua
           </Link>
         ))}
       </div>
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="escalera grid gap-4 lg:grid-cols-2">
         <Tarjeta titulo="Mis próximos eventos (7 días)" icono={<IconoObjeto icono="CalendarDays" color="bg-pink-500" tamano="sm" />} sinRelleno>
           {proximos.length === 0 ? (
             <p className="px-4 py-6 text-sm text-slate-500">No tiene eventos esta semana.</p>
