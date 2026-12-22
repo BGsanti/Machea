@@ -1,0 +1,116 @@
+/* Página de precios: tarjetas altas y estáticas.
+   Mismo alto en las tres, botón justo debajo del precio, lista larga debajo,
+   y sin elevación ni movimiento al pasar el cursor. */
+.precios .plans{align-items:stretch;gap:20px}
+
+.precios .plan,
+.precios .plan:hover{
+  translate:none;
+  transform:none;
+  transition:none;
+  box-shadow:none;
+  gap:0;
+  padding:34px 30px 30px;
+}
+.precios .plan-top,
+.precios .plan-top:hover{
+  margin-block:0;
+  padding:33px 29px 29px; /* el borde de 2px no desplaza el contenido */
+  box-shadow:0 26px 48px -28px #ff625966;
+}
+
+.precios .plan h3{margin:0 0 16px}
+.precios .plan-price{margin:0 0 16px}
+.precios .plan-leads{margin:0 0 26px}
+/* Una etiqueta (p. ej. "Recomendado") va en la esquina y no empuja el botón: todos quedan al mismo nivel */
+.precios .plan-leads .tag{position:absolute;top:34px;right:30px}
+.precios .plan-ctas{margin:0}
+.precios .plan-ctas .btn{margin-top:0}
+
+.precios .plan-feats{
+  flex:1;
+  margin-top:30px;
+  padding-top:28px;
+  gap:18px;
+}
+.precios .plan-extra{
+  margin:28px 0 0;
+  padding-top:18px;
+  border-top:1px solid #ebe4d9;
+}
+
+@media (min-width:900px){
+  .precios .plan{min-height:720px}
+}
+
+/* Sin el botón de volver, el título necesita aire bajo el menú (el padding inline del HTML se pisa con !important) */
+@layer zip{
+  body main .precios#precios:not(#_){padding-top:calc(var(--nav-h) + clamp(48px,7vw,88px))!important}
+}
+
+/* Título y bajada centrados */
+.precios .sec-cabeza{display:block;text-align:center;max-width:none}
+.precios .sec-cabeza .h2{margin-inline:auto;text-align:center}
+.precios .sec-cabeza .sec-bajada{margin:18px auto 0;max-width:60ch;text-align:center}
+
+/* Cierre: banda suave con dos teclas en relieve, en los colores de la marca
+   (papel cálido, durazno, coral #FF6259 y azul marino #2e3d50) */
+.precios-final{
+  margin-top:24px;
+  padding:clamp(56px,9vw,104px) 0;
+  background:
+    radial-gradient(55% 80% at 78% 45%, #ffffffb3, transparent 70%),
+    linear-gradient(180deg, #fbfaf7 0, #fdeee9 26%, #f8d9cf 100%);
+}
+.precios-final-in{
+  display:grid;
+  grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);
+  align-items:center;
+  gap:32px;
+}
+.pf-texto{display:grid;justify-items:start;gap:28px}
+.pf-texto .h2{margin:0;max-width:15ch}
+/* tipografia.css fuerza center con !important dentro de @layer zip; hay que ir en la misma capa */
+@layer zip{
+  body .pf-texto .h2:not(#_){text-align:left!important}
+}
+
+.pf-teclas{position:relative;height:300px}
+.pf-tecla{
+  position:absolute;
+  display:grid;
+  place-items:center;
+  width:128px;
+  height:128px;
+  border-radius:30px;
+  background:linear-gradient(145deg,#fff,#fbeee8);
+  box-shadow:
+    0 26px 40px -20px #b9523e66,
+    inset 0 2px 0 #fff,
+    inset 0 -8px 14px #f1d3c8;
+  color:#2e3d50;
+}
+.pf-tecla svg{width:54px;height:54px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.pf-tecla-a{right:10%;top:6%;rotate:13deg}
+.pf-tecla-b{
+  left:12%;
+  bottom:4%;
+  rotate:-12deg;
+  border:2px solid #ffffffd9;
+  box-shadow:
+    0 0 46px #ff625966,
+    0 26px 40px -20px #b9523e66,
+    inset 0 2px 0 #fff,
+    inset 0 -8px 14px #f1d3c8;
+}
+.pf-tecla-b svg{width:68px;height:auto;stroke:none}
+
+@media (max-width:760px){
+  .precios-final-in{grid-template-columns:1fr}
+  .pf-teclas{height:200px}
+  .pf-tecla{width:96px;height:96px;border-radius:24px}
+  .pf-tecla svg{width:40px;height:40px}
+  .pf-tecla-b svg{width:52px}
+  .pf-tecla-a{right:14%;top:0}
+  .pf-tecla-b{left:14%;bottom:0}
+}
