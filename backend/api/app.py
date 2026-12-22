@@ -42,6 +42,7 @@ from Model.pipeline import recomendar, respuesta_json
 
 from api import acceso as acceso_mod
 from api import agentes as agentes_mod
+from api import agentes_crm as agentes_crm_mod
 from api import admin as admin_mod
 from api import captacion as captacion_mod
 from api import texto as texto_mod
@@ -99,6 +100,7 @@ app.include_router(demo_mod.router)
 app.include_router(admin_mod.router)
 app.include_router(captacion_mod.router)
 app.include_router(texto_mod.router)
+app.include_router(agentes_crm_mod.router)
 # Aprobación de cuentas de empresas desde /admin (login; ver design/login/CONTRATO_AUTH.md).
 # Sin almacén de la nube conectado responde 503 `no_disponible`.
 app.include_router(cuentas_mod.router)
@@ -127,6 +129,7 @@ def _conectar_cuentas() -> None:
     cuentas_mod.configurar_almacen(almacen)
     fuentes_mod.configurar_almacen(almacen)
     agentes_mod.configurar_registro(almacen)
+    agentes_crm_mod.configurar_cuentas(almacen)
 
 
 def _avisar_decision(cuenta) -> None:

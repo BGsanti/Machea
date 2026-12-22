@@ -16,6 +16,8 @@ Plantillas: `backend/dapta/plantilla-manuela-empresa.md` (voz) y `plantilla-manu
 ## Para encenderlo (en Render)
 Migración `20261217120000_agentes_cliente.sql` en Supabase, y en Render: `AGENTES_AUTO=true`, `DAPTA_API_KEY` (clave de **MCP** del workspace **Machea**: la crea el dueño en Dapta → su correo → MCP Access → Advanced), `AGENTES_WEBHOOK_URL` (https, el `/webhooks/dapta/resultado`), `AGENTES_WEBHOOK_TEXTO_URL` (https, el `/webhooks/dapta/texto`), `MANUELA_WEBHOOK_SECRET` y `TEXTO_WEBHOOK_SECRET` (24+ caracteres, ya existen). Probar antes con una cuenta de prueba y borrar el agente creado.
 
+**Desde el CRM (alta con el nombre real).** Las pruebas gratis se aprueban solas (`_activar_prueba`) y esa vía no pasa por `al_aprobar`, así que los agentes no salen de ahí. Salen cuando la empresa termina su bienvenida en el CRM: `completarBienvenida` llama a `POST /api/agentes/aprovisionar` (`backend/api/agentes_crm.py`) con el nombre y el sitio que la empresa escribió. Necesita **el mismo `AGENTES_CRM_SECRET` (24+ caracteres) en Render y en el CRM (Vercel `machea2`)**, y en el CRM opcionalmente `MACHEA_API_URL` (por defecto `https://machea-api.onrender.com`). Sin el secreto el endpoint responde 503 y el CRM no pide nada; con `AGENTES_AUTO` apagado responde `apagado`. Repetir el pedido no crea otro agente.
+
 ## Lo que falta
 - El registro no pide nombre de empresa, ciudad, sitio ni proyectos: hoy el nombre sale del usuario. Hay que pedirlos en el alta.
 - Botón «reintentar» en /admin (hoy el estado `error` queda en la tabla y en la actividad; reaprobar la cuenta no reintenta porque la cuenta ya está aprobada: usar `agentes.aprovisionar_todo` desde un script).
