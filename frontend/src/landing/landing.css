@@ -4075,3 +4075,9 @@ dialog.ag::backdrop {
 
 /* El video aún no existe: un "Próximamente" resta credibilidad. Quitar el atributo hidden de #video al subirlo. */
 .vband[hidden] { display: none; }
+
+/* Hero: opción de probar la demo en vivo bajo los botones principales */
+.hero-try { margin: 14px 0 0; font-size: .95rem; color: #c4d0e0; text-align: center; }
+.hero-try a { display: inline-flex; align-items: center; gap: 6px; margin-left: 6px; color: #fff; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--coral); }
+.hero-try a:hover { color: var(--coral); }
+.hero-try .ico { width: 14px; height: 14px; }
