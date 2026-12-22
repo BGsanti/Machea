@@ -1,5 +1,10 @@
+import { PantallaCarga } from "@/ui/cargando-machea";
 import { EsqueletoLista } from "@/ui/esqueletos";
 
 export default function Cargando() {
-  return <EsqueletoLista />;
+  return (
+    <PantallaCarga>
+      <EsqueletoLista />
+    </PantallaCarga>
+  );
 }

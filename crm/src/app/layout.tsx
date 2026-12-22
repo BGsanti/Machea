@@ -4,11 +4,18 @@ import { Avisos } from "@/ui/avisos";
 import { SCRIPT_TEMA } from "@/ui/tema";
 import "./globals.css";
 
-// Archivo, la tipografía de Machea. Con next/font la ruta del archivo respeta el basePath (/crm).
-const archivo = localFont({
-  src: "./fonts/archivo-latin.woff2",
-  weight: "400 800",
-  variable: "--fuente-archivo",
+// La tipografía de la landing: Jakarta para la interfaz y Newsreader (serif) para los títulos. Con next/font la ruta del
+// archivo respeta el basePath (/crm).
+const jakarta = localFont({
+  src: "./fonts/jakarta-latin.woff2",
+  weight: "200 800",
+  variable: "--fuente-jakarta",
+  display: "swap",
+});
+const newsreader = localFont({
+  src: "./fonts/newsreader-latin.woff2",
+  weight: "200 800",
+  variable: "--fuente-newsreader",
   display: "swap",
 });
 
@@ -19,7 +26,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="es" className={archivo.variable} suppressHydrationWarning>
+    <html lang="es" className={`${jakarta.variable} ${newsreader.variable}`} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: SCRIPT_TEMA }} />
       </head>

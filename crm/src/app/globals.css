@@ -1,8 +1,9 @@
 @import "tailwindcss";
 
 @theme {
-  /* Tipografía de Machea (Archivo). La carga app/layout.tsx con next/font/local, que respeta el basePath /crm. */
-  --font-sans: var(--fuente-archivo), "Helvetica Neue", Helvetica, Arial, system-ui, sans-serif;
+  /* La tipografía de la landing: Jakarta en la interfaz y Newsreader (serif) en los títulos. La carga app/layout.tsx. */
+  --font-sans: var(--fuente-jakarta), "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-serif: var(--fuente-newsreader), "Iowan Old Style", Georgia, serif;
 
   /* Acento: el coral de Machea (#ff6259). 700 y 800 son los que llevan texto/botones: contraste suficiente sobre blanco. */
   --color-marca-50: #fff4f2;
@@ -13,36 +14,49 @@
   --color-marca-700: #d63a30;
   --color-marca-800: #a82a22;
 
-  /* Barra lateral: el navy de Machea. */
-  --color-riel: #223042;
-  --color-riel-claro: #2d3b4e;
+  /* Barra lateral: la «noche» de la landing. */
+  --color-riel: #111c26;
+  --color-riel-claro: #1a2834;
   /* Texto sobre la barra lateral: igual en claro y en oscuro (la barra es oscura en los dos). */
-  --color-riel-texto: #cfd6e0;
-  --color-riel-suave: #98a4b5;
+  --color-riel-texto: #e4e8e5;
+  --color-riel-suave: #a9b4bc;
 
-  /* Neutros fríos (fondos y bordes) y texto en azul tinta: reemplazan la escala slate de Tailwind en todo el CRM. */
-  --color-slate-50: #f8fafc;
-  --color-slate-100: #f1f5f9;
-  --color-slate-200: #e2e8f0;
-  --color-slate-300: #cbd5e1;
-  --color-slate-400: #94a3b8;
-  --color-slate-500: #64748b;
-  --color-slate-600: #475569;
-  --color-slate-700: #334155;
-  --color-slate-800: #1e293b;
-  --color-slate-900: #0f172a;
-  --color-slate-950: #0a1120;
+  /* Neutros cálidos de la landing (crema, marfil, piedra) y texto en tinta azulada: reemplazan la escala slate de
+     Tailwind en todo el CRM, así que cada pantalla toma la misma identidad sin tocarla. */
+  --color-slate-50: #faf8f4;
+  --color-slate-100: #f6f3ee;
+  --color-slate-200: #e7e3dc;
+  --color-slate-300: #d6d0c5;
+  --color-slate-400: #8a949c;
+  --color-slate-500: #66707a;
+  --color-slate-600: #56636e;
+  --color-slate-700: #3a4753;
+  --color-slate-800: #1e2b36;
+  --color-slate-900: #16212b;
+  --color-slate-950: #111c26;
+
+  /* El verde «cerro» de la landing para lo que salió bien (reemplaza el esmeralda de Tailwind). */
+  --color-emerald-50: #eef3ed;
+  --color-emerald-100: #e3ebe2;
+  --color-emerald-200: #c9d9cc;
+  --color-emerald-500: #6e8b74;
+  --color-emerald-600: #5a7a62;
+  --color-emerald-700: #44604c;
+  --color-emerald-800: #35503e;
+  --color-emerald-900: #28402f;
 
   /* Formas: esquinas más redondas y sombras suaves en dos capas, como las apps actuales. */
   --radius-md: 0.625rem;
   --radius-lg: 0.8125rem;
   --radius-xl: 1.0625rem;
   --radius-2xl: 1.4rem;
-  --shadow-sm: 0 1px 2px rgb(15 23 42 / 0.04), 0 4px 12px -6px rgb(15 23 42 / 0.08);
-  --shadow-md: 0 2px 4px rgb(15 23 42 / 0.04), 0 14px 28px -14px rgb(15 23 42 / 0.16);
+  --shadow-sm: 0 1px 1px rgb(30 43 54 / 0.05), 0 4px 12px -6px rgb(30 43 54 / 0.1);
+  --shadow-md: 0 2px 4px rgb(30 43 54 / 0.05), 0 14px 28px -14px rgb(30 43 54 / 0.2);
 
   /* Movimiento: corto (120-250 ms) y con una sola curva de salida, como el resto del panel. */
   --ease-salida: cubic-bezier(0, 0, 0.2, 1);
+  /* La curva «expo» de la landing: arranca rápido y aterriza suave. */
+  --ease-expo: cubic-bezier(0.16, 1, 0.3, 1);
   --animate-subir: subir 220ms var(--ease-salida) backwards;
   --animate-aparecer: aparecer 160ms var(--ease-salida) backwards;
   --animate-bajar: bajar 140ms var(--ease-salida) backwards;
@@ -159,7 +173,7 @@ body {
 body {
   background:
     radial-gradient(900px 420px at 100% -10%, rgb(255 98 89 / 0.07), transparent 60%),
-    radial-gradient(800px 400px at 0% 110%, rgb(56 120 255 / 0.06), transparent 60%),
+    radial-gradient(800px 400px at 0% 110%, rgb(110 139 116 / 0.09), transparent 60%),
     var(--fondo-pagina);
   background-attachment: fixed;
   color: var(--texto-base);
@@ -167,6 +181,12 @@ body {
 }
 h1, h2, h3 {
   letter-spacing: -0.02em;
+}
+/* Los títulos de página, en el serif de la landing. */
+h1 {
+  font-family: var(--font-serif);
+  font-weight: 500;
+  letter-spacing: -0.015em;
 }
 /* Íconos: trazo más fino y limpio. */
 svg.lucide {
@@ -232,38 +252,38 @@ svg.lucide {
    --------------------------------------------------------------------------------------------------------------- */
 :root {
   color-scheme: light;
-  --fondo-pagina: #f4f6fb;
-  --texto-base: #1e293b;
+  --fondo-pagina: #fbfaf7;
+  --texto-base: #1e2b36;
   --superficie: #ffffff;
-  --serie-marino: #1e293b;
-  --rejilla: #e2e8f0;
-  --realce: #eef2f9;
+  --serie-marino: #1e2b36;
+  --rejilla: #e7e3dc;
+  --realce: #f4f0e9;
 }
 
 html[data-tema="oscuro"] {
   color-scheme: dark;
-  --fondo-pagina: #0f141b;
-  --texto-base: #e6ebf2;
-  --superficie: #161c26;
-  --serie-marino: #9fb2cc;
-  --rejilla: #232c3a;
-  --realce: #1d2533;
+  --fondo-pagina: #0e1720;
+  --texto-base: #eef0ec;
+  --superficie: #17232e;
+  --serie-marino: #a9b4bc;
+  --rejilla: #243341;
+  --realce: #1c2a36;
 
   /* Barra lateral, un punto más oscura que la página. */
-  --color-riel: #0b1016;
-  --color-riel-claro: #141b25;
+  --color-riel: #0a1119;
+  --color-riel-claro: #16222d;
 
-  /* Neutros: del más claro (50) al más oscuro (950) del claro, invertidos y con tinte azul marino. */
-  --color-slate-50: #131922;
-  --color-slate-100: #1c2431;
-  --color-slate-200: #273142;
-  --color-slate-300: #344156;
-  --color-slate-400: #7d8a9c;
-  --color-slate-500: #98a4b5;
-  --color-slate-600: #b1bccb;
-  --color-slate-700: #ccd4df;
-  --color-slate-800: #e6ebf2;
-  --color-slate-900: #f1f4f8;
+  /* Neutros: del más claro (50) al más oscuro (950) del claro, invertidos y con el tinte de la «noche» de la landing. */
+  --color-slate-50: #121d27;
+  --color-slate-100: #1a2733;
+  --color-slate-200: #26364a;
+  --color-slate-300: #34465a;
+  --color-slate-400: #7b8995;
+  --color-slate-500: #a1adb7;
+  --color-slate-600: #b6c0c8;
+  --color-slate-700: #d0d7dc;
+  --color-slate-800: #eef0ec;
+  --color-slate-900: #f6f7f4;
   --color-slate-950: #ffffff;
 
   /* Coral: los fondos suaves pasan a tintes oscuros y los textos se aclaran para leerse sobre oscuro. */
@@ -276,14 +296,14 @@ html[data-tema="oscuro"] {
   --color-marca-800: #ff8a83;
 
   /* Colores de estado: fondos translúcidos oscuros y textos claros. */
-  --color-emerald-50: #12302a;
-  --color-emerald-100: #173d33;
-  --color-emerald-200: #1f5444;
-  --color-emerald-500: #34d399;
-  --color-emerald-600: #34d399;
-  --color-emerald-700: #5ee0ad;
-  --color-emerald-800: #8aebc4;
-  --color-emerald-900: #b4f3d8;
+  --color-emerald-50: #16291f;
+  --color-emerald-100: #1c3426;
+  --color-emerald-200: #28483a;
+  --color-emerald-500: #8fb39a;
+  --color-emerald-600: #8fb39a;
+  --color-emerald-700: #a9c9b3;
+  --color-emerald-800: #c2dcca;
+  --color-emerald-900: #d9ebde;
   --color-rose-50: #3a2028;
   --color-rose-100: #4a2530;
   --color-rose-200: #6b2f3d;
@@ -417,13 +437,13 @@ html[data-tema="oscuro"] .bg-marca-700 {
 .bg-riel {
   background:
     radial-gradient(120% 50% at 0% 0%, rgb(255 98 89 / 0.2), transparent 60%),
-    linear-gradient(180deg, #1b2639 0%, #0e1521 100%);
+    linear-gradient(180deg, #1a2834 0%, #0f1a24 100%);
   border-right: 1px solid rgb(255 255 255 / 0.05);
 }
 html[data-tema="oscuro"] .bg-riel {
   background:
     radial-gradient(120% 50% at 0% 0%, rgb(255 98 89 / 0.14), transparent 60%),
-    linear-gradient(180deg, #0f1620 0%, #090e15 100%);
+    linear-gradient(180deg, #111c26 0%, #080f16 100%);
 }
 /* Enlace activo de la barra: píldora con degradado y el ícono con luz. */
 .bg-riel a[aria-current="page"] {
@@ -461,3 +481,57 @@ html[data-tema="oscuro"] .border-slate-200 {
 @keyframes progreso {
   to { width: 92%; }
 }
+
+
+/* ---------------------------------------------------------------------------------------------------------------
+   Movimiento de la identidad de la landing: la página nueva entra con un leve ascenso, los bloques de una pantalla
+   aparecen en escalera y, si algo tarda, el logo de Machea se dibuja mientras carga.
+   --------------------------------------------------------------------------------------------------------------- */
+@keyframes pagina-entra {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+.pagina-entra {
+  animation: pagina-entra 380ms var(--ease-expo) backwards;
+}
+/* Los hijos directos entran uno tras otro (hasta 8). Se usa en las rejillas de tarjetas. */
+.escalera > * {
+  animation: pagina-entra 460ms var(--ease-expo) backwards;
+}
+.escalera > *:nth-child(1) { animation-delay: 40ms; }
+.escalera > *:nth-child(2) { animation-delay: 90ms; }
+.escalera > *:nth-child(3) { animation-delay: 140ms; }
+.escalera > *:nth-child(4) { animation-delay: 190ms; }
+.escalera > *:nth-child(5) { animation-delay: 240ms; }
+.escalera > *:nth-child(6) { animation-delay: 290ms; }
+.escalera > *:nth-child(7) { animation-delay: 340ms; }
+.escalera > *:nth-child(8) { animation-delay: 390ms; }
+
+/* El logo que carga: el trazo se dibuja y se desdibuja en bucle, sobre un halo coral que respira. Solo aparece si la
+   espera pasa de ~0,5 s, para que las cargas rápidas no parpadeen. */
+@keyframes logo-trazo {
+  0% { stroke-dashoffset: 1; opacity: 0.25; }
+  55% { stroke-dashoffset: 0; opacity: 1; }
+  100% { stroke-dashoffset: -1; opacity: 0.25; }
+}
+@keyframes logo-halo {
+  0%, 100% { transform: scale(0.92); opacity: 0.5; }
+  50% { transform: scale(1.12); opacity: 1; }
+}
+@keyframes carga-entra {
+  from { opacity: 0; transform: translateY(6px) scale(0.96); }
+  to { opacity: 1; transform: none; }
+}
+.carga-logo {
+  animation: carga-entra 320ms var(--ease-expo) 500ms backwards;
+}
+.carga-logo .halo {
+  animation: logo-halo 1.8s ease-in-out infinite;
+}
+.carga-logo .trazo {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+  animation: logo-trazo 1.8s ease-in-out infinite;
+}
+.carga-logo .trazo:nth-of-type(2) { animation-delay: 150ms; }
+.carga-logo .trazo:nth-of-type(3) { animation-delay: 300ms; }
