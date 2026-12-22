@@ -50,8 +50,16 @@
 </script>
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <link rel="preload" href="/fonts/jakarta-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" as="image" href="/ciudad/hero-lit-1600.webp" type="image/webp" fetchpriority="high">
-<link rel="stylesheet" href="/src/landing/landing.css">
+<link rel="preload" as="image" href="/ciudad/hero-1600.webp" type="image/webp" fetchpriority="high" media="(min-width: 760px)">
+<link rel="stylesheet" href="/landing-v2/base.css?v=1">
+<link rel="stylesheet" href="/landing-v2/v2.css?v=1">
+<link rel="stylesheet" href="/landing-v2/ag-vivo.css?v=1">
+<link rel="stylesheet" href="/landing-v2/tipografia.css?v=1">
+<link rel="stylesheet" href="/landing-v2/botones.css?v=1">
+<link rel="stylesheet" href="/landing-v2/portada.css?v=1">
+<link rel="stylesheet" href="/landing-v2/flujo.css?v=1">
+<link rel="stylesheet" href="/landing-v2/flujo-vivo.css?v=1">
+<style>/* orden de la barra: demo, iniciar sesión, prueba gratis */.nav-act .nav-demo{order:1}.nav-act .nav-login{order:2}.nav-act .nav-probar{order:3}/* iniciar sesión en cuadro blanco; prueba gratis con el coral de la portada */.nav .nav-act a.nav-login{display:inline-flex;align-items:center;justify-content:center;background:#fff;border:1px solid #1e2b36;border-radius:999px;min-height:44px;padding:0 18px}.nav .nav-act a.nav-probar{display:inline-flex;align-items:center}@media (max-width:1149px){.nav .nav-act a.nav-login{display:none}}</style>
 </head>
 <body>
 <!-- Íconos -->
@@ -64,6 +72,7 @@
     <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></symbol>
     <symbol id="i-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol>
     <symbol id="i-phone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13.832 16.568a1 1 0 0 0 1.213-.303l.355-.465A2 2 0 0 1 17 15h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2A18 18 0 0 1 2 4a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v3a2 2 0 0 1-.8 1.6l-.468.351a1 1 0 0 0-.292 1.233 14 14 0 0 0 6.392 6.384"/></symbol>
+    <symbol id="i-headset" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-5Zm0 0a9 9 0 1 1 18 0m0 0v5a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3Z"/><path d="M21 16v2a4 4 0 0 1-4 4h-5"/></symbol>
     <symbol id="i-chat" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></symbol>
     <symbol id="i-target" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></symbol>
     <symbol id="i-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol>
@@ -87,411 +96,586 @@
   </defs>
 </svg>
 
-<a class="sr-only" href="#contenido">Ir al contenido</a>
+<a class="sr-only salto" href="#contenido">Ir al contenido</a>
 
-<!-- ================= NAV: solo cuatro entradas ================= -->
-<div class="anun"><a href="#piloto"><span class="anun-dot" aria-hidden="true"></span><b>Piloto de lanzamiento:</b> implementamos gratis, tú pagas solo la mensualidad<svg class="ico" aria-hidden="true"><use href="#i-right"/></svg></a></div>
+<!-- ================= NAVEGACIÓN ================= -->
 <header class="nav" id="nav">
   <div class="wrap nav-in">
     <a class="brand" href="#inicio" aria-label="Machea, inicio"><svg viewBox="0 0 155.6 33.7" aria-hidden="true"><use href="#logo-lockup"/></svg></a>
     <nav class="nav-links" aria-label="Principal">
       <a href="#como-funciona">Cómo funciona</a>
-      <a href="/experiencia/index.html?marca=machea"><svg class="ico" aria-hidden="true"><use href="#i-play"/></svg>Ver la demo</a>
-      <a href="#precios">Precios</a>
+      <a href="#ficha">Qué recibe tu asesor</a>
+      <a href="/precios.html">Precios</a>
+      <a href="#faq">Preguntas</a>
     </nav>
     <div class="nav-act">
       <a class="nav-login" href="/acceso/">Iniciar sesión</a>
-      <a class="btn btn-coral" href="/acceso/#crear" data-trial-cta>Empezar gratis</a>
+      <a class="nav-login nav-demo" href="/experiencia/index.html?marca=machea">Ver la demo</a>
+      <a class="btn btn-coral nav-probar" href="/acceso/#crear">Empezar prueba gratis</a>
     </div>
     <button class="burger" type="button" aria-label="Abrir menú" aria-expanded="false" aria-controls="menu"><span></span><span></span></button>
   </div>
 </header>
 <div class="menu" id="menu">
   <a href="#como-funciona">Cómo funciona</a>
-  <a href="/experiencia/index.html?marca=machea">Ver la demo</a>
-  <a href="#precios">Precios</a>
-  <a href="#agendar" data-agendar>Hablar con una persona</a>
+  <a href="#ficha">Qué recibe tu asesor</a>
+  <a href="/precios.html">Precios</a>
+  <a href="#faq">Preguntas</a>
   <a href="/acceso/">Iniciar sesión</a>
-  <a class="btn btn-coral" href="/acceso/#crear" data-trial-cta>Empezar prueba gratis</a>
+  <a class="btn btn-coral" href="/acceso/#crear">Empezar prueba gratis</a>
+  <a class="btn btn-claro" href="/experiencia/index.html?marca=machea">Ver la demo</a>
 </div>
 
 <main id="contenido">
 
-<!-- ================= HERO ================= -->
-<section class="hero hero-v2" id="inicio" aria-labelledby="h-hero">
-  <div class="hero-bg" aria-hidden="true">
+<!-- ================= HERO: la ciudad amanece y cada lead recibe su llamada (igual que la versión 1) ================= -->
+<section class="hero" id="inicio" aria-labelledby="h-hero">
+  <div class="hero-escena" aria-hidden="true">
+    <div class="cielo"></div>
+    <div class="sol"></div>
+    <div class="nubes nubes-lejos"></div>
+    <div class="nubes nubes-cerca"></div>
+    <svg class="cerros cerros-lejos" viewBox="0 0 1440 360" preserveAspectRatio="none"><path d="M0 230 C 90 196 150 150 240 160 S 380 92 470 118 S 600 70 690 96 S 820 40 930 84 S 1060 54 1150 98 S 1290 70 1360 112 L 1440 128 L 1440 360 L 0 360 Z"/></svg>
+    <svg class="cerros cerros-cerca" viewBox="0 0 1440 360" preserveAspectRatio="none"><path d="M0 292 C 120 250 210 230 300 246 S 450 188 560 214 S 700 176 800 204 S 960 150 1060 190 S 1220 168 1300 206 L 1440 226 L 1440 360 L 0 360 Z"/></svg>
+    <picture class="hero-foto">
+      <source media="(max-width: 759px)" srcset="ciudad/hero-m-720.webp">
+      <img src="/ciudad/hero-1600.webp" srcset="ciudad/hero-800.webp 800w, ciudad/hero-1600.webp 1600w" sizes="100vw" alt="" width="1600" height="900" fetchpriority="high" decoding="async">
+    </picture>
+    <div class="hero-3d" id="hero3d"></div>
+    <div class="bruma"></div>
   </div>
-  <div class="wrap hero-grid">
+
+  <div class="wrap hero-in">
     <div class="hero-copy">
-      <p class="eyebrow">¿Tus leads de pauta se enfrían antes de la primera llamada?</p>
-      <h1 class="h-hero" id="h-hero">Contacta y perfila tus leads <span class="hl">en segundos.</span></h1>
-      <p class="lead">Una agente de voz con IA llama a cada lead, valida su interés y su capacidad de pago, y le entrega a tu asesor una ficha lista para cerrar.</p>
-      <div class="tipo-pick" role="radiogroup" aria-label="Tipo de empresa">
-        <span class="tipo-pick-l">Soy una</span>
-        <button type="button" role="radio" aria-checked="false" data-tipo="constructora">Constructora</button>
-        <button type="button" role="radio" aria-checked="false" data-tipo="inmobiliaria">Inmobiliaria</button>
-      </div>
+      <h1 class="h-hero" id="h-hero"><span class="ln"><span>Contacta y perfila tus leads</span></span> <span class="ln"><span class="rojo">en segundos.</span></span></h1>
+      <p class="hero-sub">Califica y gestiona tus leads al instante, automatiza la atención al cliente y entrega a tu equipo comercial una ficha lista para cerrar más ventas.</p>
       <div class="ctas">
-        <a class="btn btn-coral btn-lg btn-arrow" href="/acceso/#crear" data-trial-cta>Empezar prueba gratis</a>
-        <a class="btn btn-line btn-lg" href="#agendar" data-agendar>Agendar demo</a>
+        <a class="btn btn-coral btn-lg" href="/acceso/#crear">Empezar prueba gratis</a>
+        <a class="btn btn-claro btn-lg" href="/experiencia/index.html?marca=machea"><svg class="ico" aria-hidden="true"><use href="#i-play"/></svg>Ver la demo</a>
       </div>
-      <p class="hero-try">¿Prefieres escucharla primero? <a href="/experiencia/index.html?marca=machea">Prueba la demo en vivo<svg class="ico" aria-hidden="true"><use href="#i-play"/></svg></a></p>
-      <ul class="hero-note" aria-label="Lo esencial">
-        <li><span><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg>Sin tarjeta</span></li>
-        <li><span><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg>Sin permanencia</span></li>
-        <li><span><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg>Listo en minutos</span></li>
-      </ul>
-      <dl class="hero-stats" aria-label="La oferta en cifras">
-        <div><dt>&lt; 30 s</dt><dd>hasta el primer contacto con tu lead</dd></div>
-        <div><dt>Ley 2300</dt><dd>llamadas en horario y con aviso de IA</dd></div>
-        <div><dt>$0</dt><dd>de implementación en el piloto</dd></div>
-      </dl>
-    </div>
-
-    <div class="lead-wrap">
-    <aside class="lead-card" aria-label="Ejemplo ilustrativo: un lead calificado">
-      <div class="lc-top">
-        <span class="tag tag-ok"><i class="live-dot" aria-hidden="true"></i>Lead calificado</span>
-        <span class="t" aria-label="28 segundos hasta que llegó a tu asesor">00:28</span>
-      </div>
-      <div class="lc-who">
-        <b>Andrea G.</b>
-        <span>Busca VIS en Engativá · 2 habitaciones · 2 a 4 SMMLV</span>
-      </div>
-      <ol class="lc-steps">
-        <li><i class="st"><svg aria-hidden="true"><use href="#i-check"/></svg></i><b>Perfilada</b><em>00:12</em></li>
-        <li><i class="st"><svg aria-hidden="true"><use href="#i-check"/></svg></i><b>Llamada de IA</b><em>00:19</em></li>
-        <li><i class="st"><svg aria-hidden="true"><use href="#i-check"/></svg></i><b>Capacidad de pago validada</b><em>00:26</em></li>
-        <li><i class="st"><svg aria-hidden="true"><use href="#i-check"/></svg></i><b>Entregada al asesor</b><em>00:28</em></li>
-      </ol>
-      <p class="lc-foot"><span>Ejemplo ilustrativo, datos ficticios</span><b>Menos de 30 s</b></p>
-    </aside>
     </div>
   </div>
-</section>
-<div class="ticker" aria-hidden="true"><div class="ticker-run"><span>Captura desde tu pauta</span><i></i><span>Perfilamiento automático</span><i></i><span>Llamada de IA en segundos</span><i></i><span>Capacidad de pago validada</span><i></i><span>Proyectos compatibles</span><i></i><span>Ficha lista para tu asesor</span><i></i><span>Captura desde tu pauta</span><i></i><span>Perfilamiento automático</span><i></i><span>Llamada de IA en segundos</span><i></i><span>Capacidad de pago validada</span><i></i><span>Proyectos compatibles</span><i></i><span>Ficha lista para tu asesor</span><i></i></div></div>
-
-
-<!-- ================= VIDEO: espacio para la demostración ================= -->
-<!-- Para activarlo: poner el archivo en frontend/public/video/machea-demo.mp4 y escribir data-video-src="/video/machea-demo.mp4". -->
-<section class="vband" id="video" aria-labelledby="h-video" hidden>
-  <div class="wrap vband-grid">
-    <div class="vband-copy">
-      <p class="eyebrow">Míralo en acción</p>
-      <h2 id="h-video">Del formulario a la cita, <span class="acc">en 60 segundos</span>.</h2>
-      <p>Mira cómo una agente de voz con IA llama a un lead recién llegado, lo perfila y le deja la ficha lista a tu asesor.</p>
-      <ul class="vband-list">
-        <li>Un lead llena el formulario de tu proyecto.</li>
-        <li>La agente lo llama y lo perfila en segundos.</li>
-        <li>Tu asesor recibe la ficha y la cita queda en el panel.</li>
-      </ul>
-      <div class="ctas">
-        <a class="btn btn-coral btn-lg btn-arrow" href="/acceso/#crear" data-trial-cta>Empezar prueba gratis</a>
-        <a class="btn btn-ghost-w btn-lg" href="/experiencia/index.html?marca=machea">Ver la demo</a>
+  <div class="wrap hero-demo">
+      <div class="hero-video" id="video">
+        <figure class="video-frame" id="videoMarco" data-video-src="/video/machea-demo.mp4" data-poster="/video/machea-demo-poster.webp">
+          <img class="vposter" src="/video/machea-demo-poster.webp" alt="Fotograma de la demostración: la ficha de un lead lista para el asesor" width="1280" height="720" decoding="async">
+          <button class="vplay" type="button" disabled aria-label="Video de la demostración, próximamente"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l13-7.5z" fill="currentColor"/></svg></button>
+          <figcaption class="vcap"><span>Demostración ilustrada, 26 s</span><span class="vtag">Próximamente</span></figcaption>
+        </figure>
       </div>
-    </div>
-    <figure class="video-frame" id="videoMarco" data-video-src="" data-poster="/media/fachada-800.webp">
-      <img class="vposter" src="/media/fachada-800.webp" alt="" width="800" height="450" loading="lazy" decoding="async">
-      <button class="vplay" type="button" disabled aria-label="Video de la demostración, próximamente"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l13-7.5z" fill="currentColor"/></svg></button>
-      <figcaption class="vcap"><span>Demostración de Machea · 60 s</span><span class="vtag">Próximamente</span></figcaption>
-    </figure>
   </div>
 </section>
 
-<!-- ================= PRUEBA INTERACTIVA (inmediatamente después del hero) ================= -->
-<section class="sec tint" id="probar" aria-labelledby="h-probar">
-  <div class="wrap try-grid">
-    <div class="try-side">
-      <p class="eyebrow">Probar Machea</p>
-      <h2 class="h-sec" id="h-probar">Pruébalo tú mismo, <span class="acc">como lo vive tu lead</span>.</h2>
-      <p class="lead">Responde las preguntas como lo haría tu lead y mira los proyectos que Machea le recomienda.</p>
-      <ul class="checks">
-        <li><svg aria-hidden="true"><use href="#i-check"/></svg><span>Deja tu nombre y tu celular, como un lead real</span></li>
-        <li><svg aria-hidden="true"><use href="#i-check"/></svg><span>Manuela, la agente de voz con IA, te llama en segundos</span></li>
-        <li><svg aria-hidden="true"><use href="#i-check"/></svg><span>O sigue la conversación por WhatsApp</span></li>
-      </ul>
-    </div>
+<!-- ================= CÓMO MACHEA TE AYUDA A VENDER MÁS (paso a paso): lista a la izquierda, panel con la pieza real a la derecha ================= -->
+<section class="recorrido ayuda flujo" id="como-funciona" aria-labelledby="h-como">
+  <div class="wrap">
+    <header class="sec-cabeza">
+      <h2 class="h2" id="h-como">Cómo <span class="rojo">Machea</span> te ayuda a <span class="rojo">vender más.</span></h2>
+      <p class="sec-bajada">Desde que el lead entra por tu pauta hasta que tu asesor tiene la visita agendada, Machea se encarga de cada paso.</p>
+    </header>
 
-    <div class="stage" id="stage">
-      <div class="stage-bar"><svg viewBox="0 0 155.6 33.7" aria-hidden="true"><use href="#logo-lockup"/></svg><span>Prueba en vivo</span></div>
-      <div class="stage-body" id="stageBody">
-        <div class="stage-idle" id="stageIdle">
-          <span class="stage-ico" aria-hidden="true"><svg><use href="#i-home"/></svg></span>
-          <h3>Encuentra tu próximo hogar</h3>
-          <p>La misma experiencia que vive un lead de una inmobiliaria.</p>
-          <a class="btn btn-coral btn-lg btn-arrow" id="stageIniciar" href="/experiencia/index.html?marca=machea">Empezar la prueba</a>
-          <ul class="idle-tiles" aria-label="Lo que vas a ver">
-            <li><svg aria-hidden="true"><use href="#i-user-check"/></svg><b>Tu perfil</b><span>Preguntas sobre lo que buscas</span></li>
-            <li><svg aria-hidden="true"><use href="#i-building"/></svg><b>Proyectos</b><span>Los que mejor te encajan</span></li>
-            <li><svg aria-hidden="true"><use href="#i-target"/></svg><b>Ubicación</b><span>Zonas y barrios de interés</span></li>
-          </ul>
+    <div class="fl-grid" id="flujo">
+      <div class="fl-lado">
+        <ol class="fl-lista">
+          <li class="fl-item is-on">
+            <button type="button" class="fl-btn" id="fl-b0" aria-expanded="true" aria-controls="fl-m0">
+              <span class="fl-n">01 · Captura</span>
+              <span class="fl-t">Captura cada lead</span>
+            </button>
+            <div class="fl-dw"><p class="fl-d">El lead entra desde tu pauta y responde el formulario. Machea lo perfila y le recomienda los proyectos que mejor le encajan.</p></div>
+          </li>
+          <li class="fl-item">
+            <button type="button" class="fl-btn" id="fl-b1" aria-expanded="false" aria-controls="fl-m1">
+              <span class="fl-n">02 · Llamada con IA</span>
+              <span class="fl-t">Llama en segundos</span>
+            </button>
+            <div class="fl-dw"><p class="fl-d">Manuela llama al lead en menos de 30 segundos y valida su interés y su capacidad de pago. La llamada queda en el historial del CRM.</p></div>
+          </li>
+          <li class="fl-item">
+            <button type="button" class="fl-btn" id="fl-b2" aria-expanded="false" aria-controls="fl-m2">
+              <span class="fl-n">03 · WhatsApp</span>
+              <span class="fl-t">Sigue por WhatsApp</span>
+            </button>
+            <div class="fl-dw"><p class="fl-d">Manuela, el agente de IA, responde al instante cada mensaje del lead. Si pide una visita, la agenda y avisa a tu asesor.</p></div>
+          </li>
+          <li class="fl-item">
+            <button type="button" class="fl-btn" id="fl-b3" aria-expanded="false" aria-controls="fl-m3">
+              <span class="fl-n">04 · CRM</span>
+              <span class="fl-t">Todo en tu CRM</span>
+            </button>
+            <div class="fl-dw"><p class="fl-d">Cada lead llega calificado y con su ficha. Toca uno y revisa su conversación con Manuela. Tu asesor empieza por quien puede comprar.</p></div>
+          </li>
+          <li class="fl-item">
+            <button type="button" class="fl-btn" id="fl-b4" aria-expanded="false" aria-controls="fl-m4">
+              <span class="fl-n">05 · Panel del gerente</span>
+              <span class="fl-t">Mide lo que importa</span>
+            </button>
+            <div class="fl-dw"><p class="fl-d">Tu gerente ve cuántos leads se contactaron a tiempo y cuánto tarda la primera respuesta.</p></div>
+          </li>
+          <li class="fl-item">
+            <button type="button" class="fl-btn" id="fl-b5" aria-expanded="false" aria-controls="fl-m5">
+              <span class="fl-n">06 · Calendario</span>
+              <span class="fl-t">Llena tu agenda</span>
+            </button>
+            <div class="fl-dw"><p class="fl-d">La visita queda en el calendario del asesor, con la ficha a la mano. Desliza la barra y compara la agenda antes y después de Machea.</p></div>
+          </li>
+        </ol>
+        <div class="fl-ctrl">
+          <button type="button" class="btn btn-coral fl-sig" id="flSig"><span class="lbl">Siguiente</span><svg class="ico" aria-hidden="true"><use href="#i-right"/></svg></button>
+          <span class="fl-cuenta" id="flCuenta" aria-live="polite">1 / 6</span>
         </div>
       </div>
-    </div>
-  </div>
-</section>
 
-<!-- ================= CÓMO FUNCIONA: tres pasos ================= -->
-<section class="sec" id="como-funciona" aria-labelledby="h-como">
-  <div class="wrap">
-    <div class="sec-head center">
-      <p class="eyebrow">Cómo funciona</p>
-      <h2 class="h-sec" id="h-como">Tres pasos, <span class="acc">sin trabajo manual</span>.</h2>
-    </div>
-    <ol class="steps3">
-      <li class="step">
-        <div class="mini" role="img" aria-label="Ejemplo: formulario Nuevo lead con nombre, teléfono e interés.">
-          <div class="mini-card" aria-hidden="true">
-            <p class="mini-h"><svg viewBox="3 3 50.5 33.7"><use href="#logo-mark"/></svg><b>Nuevo lead</b></p>
-            <p class="mf"><small>Nombre completo</small><span><b class="ty">Andrea González</b></span></p>
-            <p class="mf"><small>Teléfono</small><span><b class="ty">+57 300 123 4567</b></span></p>
-            <p class="mf"><small>Interés</small><span><b class="ty">Comprar una propiedad</b></span></p>
-            <p class="mini-btn">Registrar lead</p>
+      <div class="fl-ventana">
+        <!-- 1 · Captura: de la pauta al lead -->
+        <div class="fl-mock fl-v is-on" id="fl-m0" data-escena="captura" data-e="0" role="group" aria-labelledby="fl-b0" aria-describedby="fl-e0">
+          <span class="sr-only" id="fl-e0">Ejemplo animado: un anuncio de Altos del Parque en redes sociales. La persona toca el botón, responde el formulario y Machea le recomienda proyectos con su porcentaje de match. Después el lead aparece en tu CRM y Manuela lo llama en menos de 30 segundos.</span>
+          <div class="fl-cab" aria-hidden="true">
+            <span class="fl-av"><svg class="ico"><use href="#i-building"/></svg></span>
+            <span class="fl-cab-t"><b>Altos del Parque</b><em>Del anuncio al lead calificado</em></span>
           </div>
-        </div>
-        <span class="n">PASO 1</span>
-        <span class="ic" aria-hidden="true"><svg><use href="#i-clip"/></svg></span>
-        <h3>Captura</h3>
-        <p>El lead llena un formulario interactivo que llega desde tu pauta o tu sitio. Machea lo perfila y le recomienda proyectos de tu catálogo.</p>
-      </li>
-      <li class="step">
-        <div class="mini" role="img" aria-label="Ejemplo: una llamada de IA con el lead y su calificación.">
-          <div class="mini-card" aria-hidden="true">
-            <p class="mini-h"><svg class="ph"><use href="#i-phone"/></svg><b>Llamada con lead</b><em class="mt mt-warm">En llamada · 00:24</em></p>
-            <p class="wave"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></p>
-            <p class="bub">¿Qué tipo de vivienda buscas?</p>
-            <p class="bub me">VIS en Engativá, 2 habitaciones.</p>
-            <p class="mini-h sm"><svg class="ph"><use href="#i-bot"/></svg><b>Calificación con IA</b><em class="mt mt-ok">Calificado</em></p>
-            <p class="chips"><span class="mt mt-ok">Interés alto</span><span class="mt mt-n">Compra</span><span class="mt mt-n">Bogotá</span></p>
-          </div>
-        </div>
-        <span class="n">PASO 2</span>
-        <span class="ic" aria-hidden="true"><svg><use href="#i-bot"/></svg></span>
-        <h3>Calificación con IA</h3>
-        <p>Manuela, la agente de voz, lo llama en menos de 30 segundos y valida su interés y su capacidad de pago.</p>
-      </li>
-      <li class="step">
-        <div class="mini" role="img" aria-label="Ejemplo: la ficha del lead en el CRM, asignada a un asesor, con una llamada agendada.">
-          <div class="mini-card" aria-hidden="true">
-            <p class="mini-h"><svg viewBox="3 3 50.5 33.7"><use href="#logo-mark"/></svg><b>Lead en CRM</b><em class="mt mt-ok">Asignado</em></p>
-            <dl class="kv"><dt>Nombre</dt><dd>Andrea González</dd><dt>Interés</dt><dd>Compra · VIS</dd><dt>Ingresos</dt><dd>2 a 4 SMMLV</dd><dt>Asignado a</dt><dd class="sel">Asesor: Carlos R.</dd></dl>
-            <p class="mini-foot"><svg class="ph"><use href="#i-phone"/></svg><b>Llamada agendada con el asesor</b><svg class="okc"><use href="#i-check"/></svg></p>
-          </div>
-        </div>
-        <span class="n">PASO 3</span>
-        <span class="ic" aria-hidden="true"><svg><use href="#i-user-check"/></svg></span>
-        <h3>Entrega al asesor</h3>
-        <p>Tu asesor recibe la ficha completa en el CRM y le devuelve la llamada al lead: perfil, proyectos compatibles y resumen de la llamada.</p>
-      </li>
-    </ol>
-  </div>
-</section>
-<div class="wrap"><div class="cta-strip"><p>¿Quieres ver cómo suena con tu proyecto? Pruébalo con tu propio número.</p><div class="ctas"><a class="btn btn-coral btn-arrow" href="/experiencia/index.html?marca=machea">Probar Machea</a><a class="btn btn-line" href="#agendar" data-agendar>Agendar demo</a></div></div></div>
-
-<!-- ================= ANTES Y DESPUÉS ================= -->
-<section class="sec" id="antes" aria-labelledby="h-antes">
-  <div class="wrap">
-    <div class="sec-head center">
-      <p class="eyebrow">Lo que nos cuentan en la primera llamada</p>
-      <h2 class="h-sec" id="h-antes">Antes y después de <span class="acc">Machea</span>.</h2>
-    </div>
-    <div class="ad">
-      <div class="ad-col ad-antes">
-        <h3>Antes</h3>
-        <ul>
-          <li><span class="ad-i"><svg class="ico" aria-hidden="true"><use href="#i-x"/></svg></span><span>Pagas pauta y nadie llama al lead a tiempo.</span></li>
-          <li><span class="ad-i"><svg class="ico" aria-hidden="true"><use href="#i-x"/></svg></span><span>Deja sus datos de noche y le contestan dos días después.</span></li>
-          <li><span class="ad-i"><svg class="ico" aria-hidden="true"><use href="#i-x"/></svg></span><span>Tu asesor llama a ciegas: no sabe qué busca ni cuánto puede pagar.</span></li>
-          <li><span class="ad-i"><svg class="ico" aria-hidden="true"><use href="#i-x"/></svg></span><span>No sabes cuánto tarda tu equipo en contactar.</span></li>
-          <li><span class="ad-i"><svg class="ico" aria-hidden="true"><use href="#i-x"/></svg></span><span>Los leads viven en Excel y en WhatsApp personales.</span></li>
-        </ul>
-      </div>
-      <div class="ad-col ad-despues">
-        <h3>Con Machea</h3>
-        <ul>
-          <li><span class="ad-i"><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg></span><span>Una agente de IA llama a cada lead en segundos.</span></li>
-          <li><span class="ad-i"><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg></span><span>Fuera de horario, llama apenas abre el siguiente horario legal.</span></li>
-          <li><span class="ad-i"><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg></span><span>Tu asesor recibe la ficha: perfil, cuota y resumen.</span></li>
-          <li><span class="ad-i"><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg></span><span>Un panel mide cuántos leads se contactaron en menos de 5 minutos.</span></li>
-          <li><span class="ad-i"><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg></span><span>Un CRM simple con Leads, Citas y Formularios.</span></li>
-        </ul>
-      </div>
-    </div>
-    <p class="ad-foot"><b>No hacemos tu pauta.</b> Hacemos que cada lead de tu pauta se atienda en segundos.</p>
-  </div>
-</section>
-<div class="wrap"><div class="cta-strip"><p>Cada minuto que un lead espera, se enfría. Empieza hoy.</p><div class="ctas"><a class="btn btn-coral btn-arrow" href="/acceso/#crear" data-trial-cta>Empezar prueba gratis</a><a class="btn btn-line" href="#agendar" data-agendar>Agendar demo</a></div></div></div>
-
-<!-- ================= QUÉ INCLUYE ================= -->
-<section class="sec" id="incluye" aria-labelledby="h-incluye">
-  <div class="wrap">
-    <div class="sec-head center">
-      <p class="eyebrow">Qué incluye</p>
-      <h2 class="h-sec" id="h-incluye">Lo que Machea hace por <span class="acc">tu equipo comercial</span>.</h2>
-      <p class="lead">Lo que ya funciona hoy, y lo que viene.</p>
-    </div>
-    <ul class="eq">
-      <li class="eq-card"><div class="eq-top"><span class="eq-ico"><svg class="ico" aria-hidden="true"><use href="#i-phone"/></svg></span><span class="eq-estado hoy">Hoy</span></div><h3>Llama y perfila en segundos</h3><p>Una agente de voz con IA llama a cada lead apenas llega y valida su interés y su capacidad de pago.</p><div class="eq-viz wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></li>
-      <li class="eq-card"><div class="eq-top"><span class="eq-ico"><svg class="ico" aria-hidden="true"><use href="#i-file"/></svg></span><span class="eq-estado hoy">Hoy</span></div><h3>Agenda y entrega la ficha</h3><p>Propone la cita con tu asesor y le deja la ficha lista.</p><div class="eq-viz"><span>Perfil</span><span>Cuota estimada</span><span>Resumen de la llamada</span></div></li>
-      <li class="eq-card"><div class="eq-top"><span class="eq-ico"><svg class="ico" aria-hidden="true"><use href="#i-chart"/></svg></span><span class="eq-estado hoy">Hoy</span></div><h3>Mide a tu equipo</h3><p>Leads contactados a tiempo, tiempo de respuesta, citas y origen de cada lead.</p><div class="eq-viz bars" aria-hidden="true"><i style="--h:35%"></i><i style="--h:55%"></i><i style="--h:42%"></i><i style="--h:78%"></i><i style="--h:64%"></i><i style="--h:92%"></i></div></li>
-      <li class="eq-card"><div class="eq-top"><span class="eq-ico"><svg class="ico" aria-hidden="true"><use href="#i-shield"/></svg></span><span class="eq-estado hoy">Hoy</span></div><h3>Cumple la Ley 2300</h3><p>Llama solo en horario permitido, se presenta como asistente virtual y respeta a quien pide no ser contactado.</p><div class="eq-viz"><span>Horario legal</span><span>Aviso de IA</span><span>Lista de exclusión</span></div></li>
-      <li class="eq-card pronto"><div class="eq-top"><span class="eq-ico"><svg class="ico" aria-hidden="true"><use href="#i-chat"/></svg></span><span class="eq-estado pronto">Próximamente</span></div><h3>Seguimiento por WhatsApp</h3><p>Confirma la cita y recuerda la visita hasta el día de la cita.</p><div class="eq-viz"><span>Confirmación</span><span>Recordatorios</span></div></li>
-      <li class="eq-card pronto"><div class="eq-top"><span class="eq-ico"><svg class="ico" aria-hidden="true"><use href="#i-refresh"/></svg></span><span class="eq-estado pronto">Próximamente</span></div><h3>Reactiva tus leads olvidados</h3><p>Vuelve a llamar a la base dormida de tu pauta y te deja solo a quienes siguen interesados.</p><div class="eq-viz"><span>Base dormida</span><span>Interesados</span></div></li>
-    </ul>
-  </div>
-</section>
-<div class="wrap"><div class="cta-strip"><p>Mira cuánto cuesta y cómo arranca el piloto.</p><div class="ctas"><a class="btn btn-coral btn-arrow" href="/acceso/#crear" data-trial-cta>Empezar prueba gratis</a><a class="btn btn-line" href="#precios">Ver precios</a></div></div></div>
-
-<!-- ================= PRECIOS =================
-     Fuente única de los precios: el bloque JSON #machea-pricing de abajo. landing.js (iniciarPrecios)
-     pinta las tarjetas con el diseño del artefacto de la landing rediseñada. Solo se publica lo
-     "vigente": nada de permanencia, cancelación, garantías ni descuentos hasta que el equipo lo
-     decida. El piloto sigue en el JSON, pero esta sección (igual que el artefacto) muestra solo
-     los tres planes. -->
-<section class="sec sec-tight" id="precios" aria-labelledby="h-precios">
-  <div class="precios-bg" aria-hidden="true"></div>
-  <div class="wrap">
-    <div class="sec-head center">
-      <p class="eyebrow">Precios</p>
-      <h2 class="h-sec" id="h-precios">Un plan para <span class="acc">cada volumen de leads</span>.</h2>
-      <p class="lead">Todos los planes incluyen lo mismo; cambia la cantidad de leads al mes. Precios en pesos colombianos, con IVA incluido.</p>
-    </div>
-    <div class="piloto" id="piloto">
-      <div class="piloto-head">
-        <span class="tag tag-ok"><i class="live-dot" aria-hidden="true"></i>Piloto de lanzamiento</span>
-        <h3>Implementamos gratis. Tú pagas solo la mensualidad.</h3>
-        <p>Nosotros cargamos tus proyectos, armamos tu formulario y configuramos los agentes. Te ahorras el montaje de <b data-ahorro>$490.000</b> y pagas mes a mes el plan que elijas.</p>
-      </div>
-      <ol class="piloto-pasos" aria-label="Cómo arrancamos">
-        <li><b>Día 0</b><span>Subes tus proyectos (Excel o CSV) y tu marca. Conectamos tu formulario.</span></li>
-        <li><b>Semana 1</b><span>Probamos las llamadas con tu catálogo y ajustamos lo que haga falta.</span></li>
-        <li><b>Día 14</b><span>Tu equipo opera desde Machea y tú mides los resultados en el panel.</span></li>
-      </ol>
-      <div class="piloto-cta">
-        <a class="btn btn-coral btn-lg btn-arrow" href="/acceso/#crear" data-trial-cta>Empezar mi prueba gratis</a>
-        <p>Sin tarjeta. Creas tu cuenta, confirmas tu correo y entras al panel el mismo día.</p>
-      </div>
-    </div>
-    <ul class="plans" id="planes"></ul>
-    <ul class="plan-notes" id="preciosNotas"></ul>
-    <div class="garantia" id="garantia" aria-labelledby="h-garantia">
-      <div class="g-badge" aria-hidden="true"><b data-g="days">30</b><span>días</span></div>
-      <div class="g-body">
-        <h3 id="h-garantia">Garantía de <span data-g="days">30</span> días.</h3>
-        <p class="g-lead">Si en tus primeros <span data-g="days">30</span> días Machea no contacta a por lo menos el <b><span data-g="min_contact_pct">90</span> %</b> de tus leads en menos de <b><span data-g="max_minutes">5</span> minutos</b>, no pagas esa mensualidad.</p>
-        <ul class="g-list">
-          <li>Lo medimos en tu panel, a la vista de tu gerente: «Contactados a tiempo» y «Tiempo de respuesta».</li>
-          <li>Cuenta cada lead con teléfono válido que llega dentro del horario de contacto.</li>
-          <li>«Contactado» significa que Machea hace el primer intento de llamada o mensaje. No depende de que el lead conteste.</li>
-          <li>Sin permanencia durante el piloto: pagas mes a mes y cancelas cuando quieras.</li>
-        </ul>
-        <p class="g-fine">Garantizamos lo que Machea controla, la velocidad del primer contacto. No garantizamos ventas ni visitas: dependen de tu proyecto, tus precios y tu equipo. Condiciones completas en el contrato.</p>
-      </div>
-    </div>
-  </div>
-  <script type="application/json" id="machea-pricing">
-{
-  "updated": "2026-12-04",
-  "currency": "COP",
-  "iva_pct": 19,
-  "prices_include_iva": true,
-  "billing": {"method": "pago en línea (tarjeta o PSE)", "frequency": "mensual", "status": "vigente"},
-  "payment": {"provider": "Bold", "cta": "Pagar", "setup_pay_url": "https://checkout.bold.co/payment/LNK_KK7UHQSJTK"},
-  "plans": [
-    {"id": "arranque", "name": "Arranque", "price": 690000, "period": "mes", "leads": 150, "extra_lead_price": 3800, "setup_fee": 490000, "recommended": false, "cta": "Empezar el piloto", "pay_url": "https://checkout.bold.co/payment/LNK_0OI113XITE", "status": "vigente"},
-    {"id": "crecimiento", "name": "Crecimiento", "price": 1490000, "period": "mes", "leads": 400, "extra_lead_price": 3500, "setup_fee": 490000, "recommended": true, "recommended_status": "por decidir", "cta": "Empezar el piloto", "pay_url": "https://checkout.bold.co/payment/LNK_GTI3WRIRT5", "status": "vigente"},
-    {"id": "escala", "name": "Escala", "price": 3490000, "period": "mes", "leads": 1000, "extra_lead_price": 3300, "setup_fee": 490000, "recommended": false, "cta": "Empezar el piloto", "pay_url": "https://checkout.bold.co/payment/LNK_HP0KFKPD1J", "status": "vigente"}
-  ],
-  "pilot": {"id": "piloto", "name": "Piloto de lanzamiento", "status": "vigente", "setup_fee": 0, "setup_note": "implementación gratis; se paga la mensualidad del plan elegido"},
-  "guarantee": {"status": "borrador", "days": 30, "min_contact_pct": 90, "max_minutes": 5, "remedy": "no se paga esa mensualidad", "needs_legal_review": true},
-  "included": [
-    "Formulario interactivo con tus proyectos",
-    "Recomendador de proyectos con cuota estimada",
-    "Agentes de IA de texto y de voz para vivienda",
-    "Cita agendada y ficha del lead para el asesor",
-    "Panel del asesor con reloj de respuesta y panel del gerente"
-  ],
-  "rules": {
-    "call_hours": "Lunes a viernes de 7:00 a. m. a 7:00 p. m. y sábados de 8:00 a. m. a 3:00 p. m.; sin domingos ni festivos (Ley 2300 de 2023).",
-    "credit_disclaimer": "La cuota es una estimación, no una aprobación de crédito.",
-    "iva_note": "Precios con IVA incluido."
-  },
-  "pending_do_not_publish": ["renovación automática", "aviso de cancelación de 30 días", "permanencia mínima", "descuentos por pago anticipado", "leads no acumulables", "cobro de leads adicionales a mes vencido"]
-}
-  </script>
-</section>
-
-<!-- ================= VISTA DEL CRM (datos ficticios) ================= -->
-<section class="sec tint" id="crm" aria-labelledby="h-crm">
-  <div class="wrap">
-    <div class="sec-head center">
-      <p class="eyebrow">Lo que ve tu asesor</p>
-      <h2 class="h-sec" id="h-crm">Cada lead, ordenado y <span class="acc">listo para llamar</span>.</h2>
-      <p class="lead">Una vista de ejemplo del CRM de Machea. Elige un lead para ver su ficha.</p>
-    </div>
-    <div class="crm" id="crm-demo">
-      <div class="crm-bar">
-        <svg class="crm-logo" viewBox="3 3 50.5 33.7" aria-hidden="true"><use href="#logo-mark"/></svg>
-        <b>CRM</b>
-        <span class="crm-tab" aria-current="page">Leads</span>
-        <span class="demo-tag">Datos ficticios</span>
-      </div>
-      <div class="crm-body">
-        <div class="crm-main">
-          <div class="crm-tools">
-            <h3 class="crm-h">Leads <span class="crm-count" id="crmCuenta" aria-live="polite">5 en total</span></h3>
-            <div class="crm-filters">
-              <label class="sr-only" for="fEstado">Estado</label>
-              <select id="fEstado"><option value="">Estado: todos</option><option value="ok">Listo para llamar</option><option value="warm">Llamada en curso</option><option value="cold">En seguimiento</option></select>
-              <label class="sr-only" for="fFuente">Fuente</label>
-              <select id="fFuente"><option value="">Fuente: todas</option><option>Meta Ads</option><option>Google Ads</option><option>Portal inmobiliario</option><option>Referido</option></select>
-              <label class="sr-only" for="fBuscar">Buscar lead</label>
-              <input id="fBuscar" type="search" placeholder="Buscar lead…" autocomplete="off">
+          <ol class="v-pasos" aria-hidden="true">
+            <li><i>1</i>Pauta</li><li class="v-lin"><u></u></li><li><i>2</i>Formulario</li><li class="v-lin"><u></u></li><li><i>3</i>Tu CRM</li>
+          </ol>
+          <div class="v-esc" aria-hidden="true">
+            <div class="v-et v-ad">
+              <div class="v-anun">
+                <div class="v-anun-cab"><span class="fl-av"><svg class="ico"><use href="#i-building"/></svg></span><span class="fl-cab-t"><b>Altos del Parque</b><em>Patrocinado</em></span></div>
+                <p class="v-anun-txt">Tu apartamento de 2 habitaciones, con cuota desde $1.150.000 al mes.</p>
+                <div class="v-anun-img"><svg class="ico"><use href="#i-building"/></svg></div>
+                <div class="v-anun-pie"><span>Cuéntanos qué buscas y te mostramos el proyecto que te encaja.</span><span class="v-cta">Cotizar ahora</span></div>
+                <span class="v-tap"></span>
+              </div>
+            </div>
+            <div class="v-et v-form">
+              <p class="cap-q">¿Qué cuota mensual te queda cómoda?</p>
+              <ul class="cap-ops">
+                <li><span class="cap-r"><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg></span>Hasta $900.000</li>
+                <li class="sel"><span class="cap-r"><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg></span>Entre $900.000 y $1.300.000</li>
+                <li><span class="cap-r"><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg></span>Más de $1.300.000</li>
+              </ul>
+              <p class="cap-sub">Proyectos que te encajan</p>
+              <div class="cap-proys"><div class="cap-proy"><span class="cap-img"><svg class="ico"><use href="#i-building"/></svg></span><b>Torre B</b><em>2 habitaciones · 54 m²</em><span class="cap-pr">Cuota estimada $1.150.000</span><span class="cap-match"><span class="cap-pct"><b>94 %</b> de match</span><span class="cap-bar"><i style="--w:94%"></i></span></span></div><div class="cap-proy"><span class="cap-img"><svg class="ico"><use href="#i-home"/></svg></span><b>Parque Sur</b><em>2 habitaciones · 58 m²</em><span class="cap-pr">Cuota estimada $1.240.000</span><span class="cap-match"><span class="cap-pct"><b>87 %</b> de match</span><span class="cap-bar"><i style="--w:87%"></i></span></span></div></div>
+            </div>
+            <div class="v-et v-lead">
+              <p class="v-ok"><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg>Lead capturado desde la pauta</p>
+              <div class="v-lcard">
+                <div class="v-lcab"><span class="crm-av">AG</span><span class="crm-q"><b>Andrea González</b><em>Instagram · Altos del Parque</em></span><span class="crm-et">Nuevo</span></div>
+                <div class="v-chips"><span>Compra · VIS</span><span>2 habitaciones</span><span>Cuota $900.000 a $1.300.000</span></div>
+              </div>
+              <ul class="v-tl">
+                <li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg>Lead creado en tu CRM</li>
+                <li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg>Perfilado. Mejor match: Torre B, 94 %</li>
+                <li><i class="fl-onda" aria-hidden="true"><u></u><u></u><u></u><u></u><u></u></i>Manuela lo llama en menos de 30 s</li>
+              </ul>
             </div>
           </div>
-          <div class="crm-table-wrap">
-          <table>
-            <caption>Leads de ejemplo con su compatibilidad y estado</caption>
-            <thead>
-              <tr><th scope="col">Lead</th><th scope="col">Ingresos</th><th scope="col">Fuente</th><th scope="col">Compatibilidad</th><th scope="col">Estado</th></tr>
-            </thead>
-            <tbody id="crmFilas">
-              <tr data-k="0" data-st="ok"><td class="c-lead"><button class="lead-btn" type="button" aria-pressed="true"><i class="av" aria-hidden="true">AG</i><span class="nm">Andrea G.<small>VIS · Engativá</small></span></button></td><td class="c-inc" data-l="Ingresos">2 a 4 SMMLV</td><td class="c-src" data-l="Fuente">Meta Ads</td><td class="c-score" data-l="Compatibilidad"><span class="score" style="--v:97">97 %<i aria-hidden="true"></i></span></td><td class="c-st"><span class="tag tag-ok">Listo para llamar</span></td></tr>
-              <tr data-k="1" data-st="ok"><td class="c-lead"><button class="lead-btn" type="button" aria-pressed="false"><i class="av" aria-hidden="true">CM</i><span class="nm">Carlos M.<small>No VIS · Suba</small></span></button></td><td class="c-inc" data-l="Ingresos">6 a 8 SMMLV</td><td class="c-src" data-l="Fuente">Google Ads</td><td class="c-score" data-l="Compatibilidad"><span class="score" style="--v:91">91 %<i aria-hidden="true"></i></span></td><td class="c-st"><span class="tag tag-ok">Listo para llamar</span></td></tr>
-              <tr data-k="2" data-st="warm"><td class="c-lead"><button class="lead-btn" type="button" aria-pressed="false"><i class="av" aria-hidden="true">LP</i><span class="nm">Laura P.<small>VIS · Bosa</small></span></button></td><td class="c-inc" data-l="Ingresos">2 a 4 SMMLV</td><td class="c-src" data-l="Fuente">Portal inmobiliario</td><td class="c-score" data-l="Compatibilidad"><span class="score" style="--v:84">84 %<i aria-hidden="true"></i></span></td><td class="c-st"><span class="tag tag-warm">Llamada de IA en curso</span></td></tr>
-              <tr data-k="3" data-st="ok"><td class="c-lead"><button class="lead-btn" type="button" aria-pressed="false"><i class="av" aria-hidden="true">JR</i><span class="nm">Jhon R.<small>No VIS · Usaquén</small></span></button></td><td class="c-inc" data-l="Ingresos">8 a 12 SMMLV</td><td class="c-src" data-l="Fuente">Referido</td><td class="c-score" data-l="Compatibilidad"><span class="score" style="--v:78">78 %<i aria-hidden="true"></i></span></td><td class="c-st"><span class="tag tag-ok">Listo para llamar</span></td></tr>
-              <tr data-k="4" data-st="cold"><td class="c-lead"><button class="lead-btn" type="button" aria-pressed="false"><i class="av" aria-hidden="true">MT</i><span class="nm">Marcela T.<small>VIS · Kennedy</small></span></button></td><td class="c-inc" data-l="Ingresos">1 a 2 SMMLV</td><td class="c-src" data-l="Fuente">Meta Ads</td><td class="c-score" data-l="Compatibilidad"><span class="score" style="--v:62">62 %<i aria-hidden="true"></i></span></td><td class="c-st"><span class="tag tag-cold">En seguimiento</span></td></tr>
-            </tbody>
-          </table>
-          <p class="crm-empty" id="crmVacio" hidden>Ningún lead coincide con esos filtros. <button type="button" id="crmLimpiar">Quitar filtros</button></p>
+        </div>
+
+        <!-- 2 · Llamada: historial en el CRM -->
+        <div class="fl-mock fl-v" id="fl-m1" data-escena="llamada" data-vista="trans" data-habla="" role="group" aria-labelledby="fl-b1" aria-describedby="fl-e1">
+          <span class="sr-only" id="fl-e1">Ejemplo animado: historial de una llamada en el CRM. Manuela llama a Andrea González, conversan sobre un apartamento de 2 habitaciones y la llamada queda guardada con su transcripción y un resumen.</span>
+          <div class="fl-cab">
+            <span class="fl-av fl-av-crm"><svg class="ico"><use href="#i-phone"/></svg></span>
+            <span class="fl-cab-t"><b>Historial de llamadas</b><em>Ficha de Andrea González</em></span>
+            <span class="crm-cont">Hoy · 9:04 a. m.</span>
+          </div>
+          <div class="v-tabs" role="tablist" aria-label="Vista de la llamada">
+            <button type="button" role="tab" data-tab="trans" aria-selected="true">Transcripción</button>
+            <button type="button" role="tab" data-tab="res" aria-selected="false">Resumen</button>
+            <button type="button" class="v-rep" aria-label="Repetir la llamada"><svg class="ico" aria-hidden="true"><use href="#i-refresh"/></svg>Repetir</button>
+          </div>
+          <div class="v-part" aria-hidden="true">
+            <div class="v-p v-p-m"><span class="v-pav"><svg class="ico"><use href="#i-headset"/></svg></span><span class="v-pn"><b>Manuela</b><em>Agente de IA</em></span><i class="fl-onda" aria-hidden="true"><u></u><u></u><u></u><u></u><u></u></i></div>
+            <div class="v-cent"><b class="v-t">0:38</b><span class="v-hilo"><u></u><u></u><u></u></span></div>
+            <div class="v-p v-p-a"><i class="fl-onda" aria-hidden="true"><u></u><u></u><u></u><u></u><u></u></i><span class="v-pn"><b>Andrea</b><em>Lead · Instagram</em></span><span class="v-pav v-pav-a">AG</span></div>
+          </div>
+          <div class="v-cuerpo">
+            <div class="v-chat" aria-hidden="true"><div class="v-m v-m-m on" data-q="m"><em>Manuela</em><span class="v-tx">Hola Andrea, soy Manuela de Altos del Parque. ¿Tienes un minuto?</span><i class="v-dots" aria-hidden="true"><u></u><u></u><u></u></i></div><div class="v-m v-m-a on" data-q="a"><em>Andrea</em><span class="v-tx">Sí, quiero saber más del apartamento de 2 habitaciones.</span><i class="v-dots" aria-hidden="true"><u></u><u></u><u></u></i></div><div class="v-m v-m-m on" data-q="m"><em>Manuela</em><span class="v-tx">Claro. ¿Qué cuota mensual te queda cómoda?</span><i class="v-dots" aria-hidden="true"><u></u><u></u><u></u></i></div><div class="v-m v-m-a on" data-q="a"><em>Andrea</em><span class="v-tx">Entre novecientos mil y un millón trescientos.</span><i class="v-dots" aria-hidden="true"><u></u><u></u><u></u></i></div><div class="v-m v-m-m on" data-q="m"><em>Manuela</em><span class="v-tx">Perfecto, la Torre B te encaja. ¿Te agendo una visita el jueves?</span><i class="v-dots" aria-hidden="true"><u></u><u></u><u></u></i></div><div class="v-m v-m-a on" data-q="a"><em>Andrea</em><span class="v-tx">Sí, el jueves a las cuatro de la tarde.</span><i class="v-dots" aria-hidden="true"><u></u><u></u><u></u></i></div></div>
+            <dl class="v-res">
+              <div><dt>Interés</dt><dd>Alto, apartamento de 2 habitaciones</dd></div>
+              <div><dt>Cuota cómoda</dt><dd>$900.000 a $1.300.000</dd></div>
+              <div><dt>Mejor match</dt><dd>Torre B, 94 %</dd></div>
+              <div><dt>Siguiente paso</dt><dd>Visita el jueves, 4:00 p. m.</dd></div>
+            </dl>
+          </div>
+          <p class="v-pie"><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg>Guardada en la ficha de Andrea<span class="crm-et ok">Calificado</span></p>
+        </div>
+
+        <!-- 3 · WhatsApp: el agente de IA responde solo -->
+        <div class="fl-mock fl-v" id="fl-m2" data-escena="wa" role="group" aria-labelledby="fl-b2" aria-describedby="fl-e2">
+          <span class="sr-only" id="fl-e2">Ejemplo animado: chat de WhatsApp con Andrea González. Manuela, el agente de IA, responde sola a cada mensaje del lead y deja agendada la visita del jueves a las 4:00 p. m. con el asesor.</span>
+          <div class="fl-cab fl-cab-wa" aria-hidden="true">
+            <span class="fl-av">AG</span>
+            <span class="fl-cab-t"><b>Andrea González</b><em>en línea</em></span>
+            <span class="fl-wa-logo"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/></svg></span>
+          </div>
+          <div class="fl-wa" aria-hidden="true">
+            <p class="wa-b wa-ent on" data-s="0"><i class="v-dots" aria-hidden="true"><u></u><u></u><u></u></i><span class="v-tx">Hola, vi el anuncio del apartamento en Instagram. ¿Tiene parqueadero?</span><span class="wa-h">12:41</span></p>
+            <p class="wa-b wa-sal on visto" data-s="1"><b class="wa-ia"><svg class="ico" aria-hidden="true"><use href="#i-headset"/></svg>Manuela · Agente de IA</b><i class="v-dots" aria-hidden="true"><u></u><u></u><u></u></i><span class="v-tx">Sí, la Torre B incluye un parqueadero cubierto. ¿Te envío la ficha del proyecto?</span><span class="wa-h">12:41<svg class="ico wa-chk"><use href="#i-check"/></svg><svg class="ico wa-chk wa-chk2"><use href="#i-check"/></svg></span></p>
+            <p class="wa-b wa-ent on" data-s="2"><i class="v-dots" aria-hidden="true"><u></u><u></u><u></u></i><span class="v-tx">Sí, por favor. ¿Y puedo verlo el jueves?</span><span class="wa-h">12:42</span></p>
+            <p class="wa-b wa-sal on visto" data-s="3"><b class="wa-ia"><svg class="ico" aria-hidden="true"><use href="#i-headset"/></svg>Manuela · Agente de IA</b><i class="v-dots" aria-hidden="true"><u></u><u></u><u></u></i><span class="v-tx">Claro. Te agendo el jueves a las 4:00 p. m. con Carlos, tu asesor.</span><span class="wa-h">12:42<svg class="ico wa-chk"><use href="#i-check"/></svg><svg class="ico wa-chk wa-chk2"><use href="#i-check"/></svg></span></p>
+            <p class="wa-b wa-ent on" data-s="4"><i class="v-dots" aria-hidden="true"><u></u><u></u><u></u></i><span class="v-tx">Perfecto, ahí estaré.</span><span class="wa-h">12:43</span></p>
+            <p class="v-sis on"><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg>Visita agendada · Jue 4:00 p. m.</p>
+          </div>
+          <div class="v-sug" data-s="idle" aria-hidden="true">
+            <div class="v-sug-c">
+              <p class="v-sug-h"><svg class="ico"><use href="#i-headset"/></svg>Manuela · Agente de IA</p>
+              <p class="v-sug-t">Atenta a los mensajes de Andrea.</p>
+            </div>
+          </div>
+          <div class="fl-wa-pie" aria-hidden="true"><span>Escribe un mensaje</span></div>
+        </div>
+
+        <!-- 4 · CRM: llegan leads, se abre la conversación de Manuela -->
+        <div class="fl-mock fl-v fl-vcrm" id="fl-m3" data-escena="crm" role="group" aria-labelledby="fl-b3" aria-describedby="fl-e3">
+          <span class="sr-only" id="fl-e3">Ejemplo animado: lista de leads en el CRM. Cada pocos segundos llega un lead nuevo que pasa a en llamada y luego a calificado. Al tocar un lead se abre la conversación que tuvo con Manuela.</span>
+          <div class="fl-cab fl-cab-crm">
+            <span class="fl-av fl-av-crm"><svg class="ico"><use href="#i-chart"/></svg></span>
+            <span class="fl-cab-t"><b>Leads de hoy</b><em>CRM de Machea</em></span>
+            <span class="crm-cont"><b>25</b>nuevos</span>
+          </div>
+          <div class="fl-crm">
+            <div class="crm-tabs" aria-hidden="true"><span class="on">Todos <b class="v-cuenta">25</b></span><span>Calificados <b class="v-cuenta">18</b></span><span>Con cita <b class="v-cuenta">7</b></span></div>
+            <div class="crm-filas v-filas"><div class="v-li entra"><button type="button" class="crm-fila v-fb" data-i="0" aria-label="Ver la conversación de Manuela con Andrea González"><span class="crm-av">AG</span><span class="crm-q"><b>Andrea González</b><em>Instagram · Altos del Parque</em></span><span class="crm-et ok">Calificado</span><span class="crm-as">Carlos R.</span></button></div><div class="v-li entra"><button type="button" class="crm-fila v-fb" data-i="1" aria-label="Ver la conversación de Manuela con Camilo Rojas"><span class="crm-av">CR</span><span class="crm-q"><b>Camilo Rojas</b><em>Landing · Torre Norte</em></span><span class="crm-et ">Nuevo</span><span class="crm-as">Sin asignar</span></button></div><div class="v-li entra"><button type="button" class="crm-fila v-fb" data-i="2" aria-label="Ver la conversación de Manuela con Laura Mejía"><span class="crm-av">LM</span><span class="crm-q"><b>Laura Mejía</b><em>Facebook · Parque Sur</em></span><span class="crm-et cita">Con cita</span><span class="crm-as">Diana P.</span></button></div><div class="v-li entra"><button type="button" class="crm-fila v-fb" data-i="3" aria-label="Ver la conversación de Manuela con Julián Ortega"><span class="crm-av">JO</span><span class="crm-q"><b>Julián Ortega</b><em>Sitio web · Altos del Parque</em></span><span class="crm-et llam">En llamada</span><span class="crm-as">Carlos R.</span></button></div><div class="v-li entra"><button type="button" class="crm-fila v-fb" data-i="4" aria-label="Ver la conversación de Manuela con Valentina Cárdenas"><span class="crm-av">VC</span><span class="crm-q"><b>Valentina Cárdenas</b><em>Google · Torre Norte</em></span><span class="crm-et ok">Calificado</span><span class="crm-as">Diana P.</span></button></div><div class="v-li entra"><button type="button" class="crm-fila v-fb" data-i="5" aria-label="Ver la conversación de Manuela con Sebastián Quintero"><span class="crm-av">SQ</span><span class="crm-q"><b>Sebastián Quintero</b><em>WhatsApp · Parque Sur</em></span><span class="crm-et cita">Con cita</span><span class="crm-as">Carlos R.</span></button></div></div>
+            <p class="v-hint"><svg class="ico" aria-hidden="true"><use href="#i-chat"/></svg>Toca un lead para ver su conversación con Manuela</p>
+          </div>
+          <div class="v-det"></div>
+        </div>
+
+        <!-- 5 · Panel del gerente -->
+        <div class="fl-mock" id="fl-m4" data-escena="ger" role="group" aria-labelledby="fl-b4" aria-describedby="fl-e4">
+          <span class="sr-only" id="fl-e4">Ejemplo animado: panel del gerente que se actualiza en vivo con los leads contactados a tiempo, el tiempo de respuesta, los leads por día y las citas por asesor.</span>
+          <div class="fl-cab" aria-hidden="true">
+            <span class="fl-av fl-av-crm"><svg class="ico"><use href="#i-chart"/></svg></span>
+            <span class="fl-cab-t"><b>Panel del gerente</b><em>Esta semana</em></span>
+            <span class="ger-vivo"><i></i>En vivo</span>
+          </div>
+          <div class="fl-ger" aria-hidden="true">
+            <div class="ger-kpis">
+              <div class="ger-kpi fl-in" style="--d:.05s"><span>Contactados a tiempo</span><b><span class="g-ok">48</span> <small>de <span class="g-tot">52</span></small></b></div>
+              <div class="ger-kpi fl-in" style="--d:.2s"><span>Tiempo de respuesta</span><b class="g-tmp">1 min 40 s</b></div>
+            </div>
+            <div class="ger-graf fl-in" style="--d:.4s">
+              <p class="ger-t">Leads por día</p>
+              <div class="ger-barras"><span style="--h:.55"><i></i>Lun</span><span style="--h:.8"><i></i>Mar</span><span style="--h:.65"><i></i>Mié</span><span class="hoy" style="--h:1"><i></i>Jue</span><span style="--h:.7"><i></i>Vie</span><span style="--h:.3"><i></i>Sáb</span><span style="--h:.2"><i></i>Dom</span></div>
+            </div>
+            <ul class="ger-as fl-in" style="--d:.9s">
+              <li><span class="crm-av">CR</span><b>Carlos R.</b><span class="g-c">14 citas</span></li>
+              <li><span class="crm-av">DP</span><b>Diana P.</b><span class="g-c">11 citas</span></li>
+            </ul>
           </div>
         </div>
-        <aside class="crm-detail" id="crmFicha" aria-live="polite" aria-label="Ficha del lead seleccionado"></aside>
+
+        <!-- 6 · Calendario -->
+        <div class="fl-mock fl-v" id="fl-m5" data-escena="cal" role="group" aria-labelledby="fl-b5" aria-describedby="fl-e5">
+          <span class="sr-only" id="fl-e5">Ejemplo: calendario semanal del asesor Carlos R. antes y después de Machea. Antes tiene 3 citas; con Machea tiene 14, entre visitas, llamadas y cierres, incluida la visita de Andrea González el jueves a las 4:00 p. m. Una barra deslizable permite comparar las dos versiones.</span>
+          <div class="fl-cab" aria-hidden="true">
+            <span class="fl-av fl-av-crm"><svg class="ico"><use href="#i-cal"/></svg></span>
+            <span class="fl-cab-t"><b>Agenda de Carlos R.</b><em>Semana de visitas</em></span>
+            <span class="crm-cont"><b>14</b>citas</span>
+          </div>
+          <div class="fl-cal">
+           <div class="cal-seg" role="group" aria-label="Ver la agenda"><button type="button" class="cal-sb" data-v="antes" aria-pressed="false">Antes</button><button type="button" class="cal-sb" data-v="desp" aria-pressed="true">Después</button></div>
+           <div class="cal-ba" style="--p:50%">
+            <div class="cal-capa cal-desp" aria-hidden="true">
+            <div class="cal-dias"><span></span><span>Lun</span><span>Mar</span><span>Mié</span><span class="hoy">Jue</span><span>Vie</span></div>
+            <div class="cal-malla">
+              <span class="cal-h" style="grid-row:1">10 a. m.</span><span class="cal-h" style="grid-row:2">11 a. m.</span><span class="cal-h" style="grid-row:3">12 m.</span><span class="cal-h" style="grid-row:4">1 p. m.</span><span class="cal-h" style="grid-row:5">2 p. m.</span><span class="cal-h" style="grid-row:6">3 p. m.</span><span class="cal-h" style="grid-row:7">4 p. m.</span>
+              <p class="cal-ev " style="grid-column:2;grid-row:1;--d:0.00s"><b>Visita</b>Laura M.</p><p class="cal-ev ll" style="grid-column:2;grid-row:2;--d:0.08s"><b>Llamada</b>Marcela P.</p><p class="cal-ev " style="grid-column:2;grid-row:5;--d:0.16s"><b>Visita</b>Camilo R.</p><p class="cal-ev " style="grid-column:3;grid-row:2;--d:0.24s"><b>Visita</b>Valentina C.</p><p class="cal-ev ll" style="grid-column:3;grid-row:3;--d:0.32s"><b>Llamada</b>Daniela V.</p><p class="cal-ev " style="grid-column:3;grid-row:6;--d:0.40s"><b>Visita</b>Mateo S.</p><p class="cal-ev ll" style="grid-column:4;grid-row:1;--d:0.48s"><b>Llamada</b>Paula R.</p><p class="cal-ev " style="grid-column:4;grid-row:5;--d:0.56s"><b>Visita</b>Julián O.</p><p class="cal-ev " style="grid-column:5;grid-row:1;--d:0.64s"><b>Visita</b>Esteban L.</p><p class="cal-ev ci" style="grid-column:5;grid-row:3;--d:0.72s"><b>Cierre</b>Fam. Torres</p><p class="cal-ev ll" style="grid-column:5;grid-row:5;--d:0.80s"><b>Llamada</b>Natalia B.</p><p class="cal-ev nueva" style="grid-column:5;grid-row:7;--d:0.88s"><b>Visita</b>Andrea G.</p><p class="cal-ev ci" style="grid-column:6;grid-row:3;--d:0.96s"><b>Cierre</b>Fam. Rincón</p><p class="cal-ev " style="grid-column:6;grid-row:6;--d:1.04s"><b>Visita</b>Sebastián Q.</p>
+            </div>
+            <ul class="cal-lista"><li class="" style="--d:0.00s"><span class="cal-dia">Lun · 10 a. m.</span><b>Visita</b>Laura M.</li><li class=" mas" style="--d:0.08s"><span class="cal-dia">Lun · 11 a. m.</span><b>Llamada</b>Marcela P.</li><li class="" style="--d:0.16s"><span class="cal-dia">Lun · 2 p. m.</span><b>Visita</b>Camilo R.</li><li class="" style="--d:0.24s"><span class="cal-dia">Mar · 11 a. m.</span><b>Visita</b>Valentina C.</li><li class="" style="--d:0.32s"><span class="cal-dia">Mar · 12 m.</span><b>Llamada</b>Daniela V.</li><li class=" mas" style="--d:0.40s"><span class="cal-dia">Mar · 3 p. m.</span><b>Visita</b>Mateo S.</li><li class="" style="--d:0.48s"><span class="cal-dia">Mié · 10 a. m.</span><b>Llamada</b>Paula R.</li><li class=" mas" style="--d:0.56s"><span class="cal-dia">Mié · 2 p. m.</span><b>Visita</b>Julián O.</li><li class="" style="--d:0.64s"><span class="cal-dia">Jue · 10 a. m.</span><b>Visita</b>Esteban L.</li><li class=" mas" style="--d:0.72s"><span class="cal-dia">Jue · 12 m.</span><b>Cierre</b>Fam. Torres</li><li class=" mas" style="--d:0.80s"><span class="cal-dia">Jue · 2 p. m.</span><b>Llamada</b>Natalia B.</li><li class="nueva" style="--d:0.88s"><span class="cal-dia">Jue · 4 p. m.</span><b>Visita</b>Andrea G.</li><li class="" style="--d:0.96s"><span class="cal-dia">Vie · 12 m.</span><b>Cierre</b>Fam. Rincón</li><li class=" mas" style="--d:1.04s"><span class="cal-dia">Vie · 3 p. m.</span><b>Visita</b>Sebastián Q.</li></ul>
+            </div>
+            <div class="cal-capa cal-antes" aria-hidden="true">
+            <div class="cal-dias"><span></span><span>Lun</span><span>Mar</span><span>Mié</span><span class="hoy">Jue</span><span>Vie</span></div>
+            <div class="cal-malla">
+              <span class="cal-h" style="grid-row:1">10 a. m.</span><span class="cal-h" style="grid-row:2">11 a. m.</span><span class="cal-h" style="grid-row:3">12 m.</span><span class="cal-h" style="grid-row:4">1 p. m.</span><span class="cal-h" style="grid-row:5">2 p. m.</span><span class="cal-h" style="grid-row:6">3 p. m.</span><span class="cal-h" style="grid-row:7">4 p. m.</span>
+              <p class="cal-ev" style="grid-column:2;grid-row:1"><b>Visita</b>Laura M.</p><p class="cal-ev" style="grid-column:3;grid-row:6"><b>Visita</b>Mateo S.</p><p class="cal-ev" style="grid-column:5;grid-row:5"><b>Visita</b>Natalia B.</p>
+            </div>
+            <ul class="cal-lista"><li><span class="cal-dia">Lun · 10 a. m.</span><b>Visita</b>Laura M.</li><li><span class="cal-dia">Mar · 3 p. m.</span><b>Visita</b>Mateo S.</li><li><span class="cal-dia">Jue · 2 p. m.</span><b>Visita</b>Natalia B.</li></ul>
+            </div>
+            <div class="cal-asa" role="slider" tabindex="0" aria-label="Comparar la agenda antes y después de Machea" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50"><span class="cal-handle" aria-hidden="true"><svg class="ico"><use href="#i-left"/></svg><svg class="ico"><use href="#i-right"/></svg></span></div>
+           </div>
+            <p class="cal-aviso" aria-hidden="true"><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span><b>Cita agendada.</b> Carlos ya tiene la ficha de Andrea.</span></p>
+          </div>
+        </div>
       </div>
-      <p class="crm-note">Vista representativa con datos ficticios. Ningún dato corresponde a personas ni clientes reales.</p>
     </div>
   </div>
 </section>
-<div class="wrap"><div class="cta-strip"><p>Agenda 20 minutos y te lo mostramos con tus propios leads.</p><div class="ctas"><a class="btn btn-coral btn-arrow" href="/experiencia/index.html?marca=machea">Probar Machea</a><a class="btn btn-line" href="#agendar" data-agendar>Agendar demo</a></div></div></div>
 
-<!-- ================= DEMO CON TU MARCA (flujo aparte de "Probar Machea") ================= -->
-<section class="sec" id="marca" aria-labelledby="h-marca">
+<!-- ================= video ilustrativo (aparte del hero) ================= -->
+<!-- ================= NUEVO (de machea.co): pruébalo tú mismo ================= -->
+<section class="probar" id="probar" aria-labelledby="h-probar">
+<div class="deco" aria-hidden="true"><span style="left:2%;top:8%"><svg class="ico" aria-hidden="true"><use href="#i-building"/></svg></span><span style="right:3%;bottom:8%"><svg class="ico" aria-hidden="true"><use href="#i-home"/></svg></span></div>
+  <div class="wrap probar-in">
+    <div class="probar-copy">
+      <h2 class="h2" id="h-probar">Pruébalo tú mismo, <span class="rojo">como lo vive tu lead.</span></h2>
+      <p class="sec-bajada">Responde las preguntas como lo haría tu lead y mira los proyectos que Machea le recomienda.</p>
+      <ul class="checks-v">
+        <li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span>Deja tu nombre y tu celular, como un lead real</span></li>
+        <li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span>Manuela, la agente de voz con IA, te llama en segundos</span></li>
+        <li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><span>O sigue la conversación por WhatsApp</span></li>
+      </ul>
+    </div>
+    <div class="live-card">
+      <div class="live-top"><svg viewBox="0 0 155.6 33.7" aria-hidden="true"><use href="#logo-lockup"/></svg><span>Prueba en vivo</span></div>
+      <div class="live-body">
+        <span class="live-ico" aria-hidden="true"><svg class="ico"><use href="#i-home"/></svg></span>
+        <h3>Encuentra tu próximo hogar</h3>
+        <p>La misma experiencia que vive un lead de una inmobiliaria.</p>
+        <a class="btn btn-coral btn-lg" href="/experiencia/index.html?marca=machea">Empezar la prueba<svg class="ico" aria-hidden="true"><use href="#i-ne"/></svg></a>
+        <ul class="live-mini" aria-label="Lo que vas a ver">
+          <li><svg class="ico" aria-hidden="true"><use href="#i-user-check"/></svg><b>Tu perfil</b><span>Preguntas sobre lo que buscas</span></li>
+          <li><svg class="ico" aria-hidden="true"><use href="#i-building"/></svg><b>Proyectos</b><span>Los que mejor te encajan</span></li>
+          <li><svg class="ico" aria-hidden="true"><use href="#i-target"/></svg><b>Ubicación</b><span>Zonas y barrios de interés</span></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+
+<!-- ================= NUEVO (de machea.co): antes y después ================= -->
+<section class="antes-des" id="antes-despues" aria-labelledby="h-ad">
+<div class="deco" aria-hidden="true"><span style="left:3%;top:10%"><svg class="ico" aria-hidden="true"><use href="#i-clock"/></svg></span><span style="right:4%;top:12%"><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg></span><span style="right:7%;bottom:8%"><svg class="ico" aria-hidden="true"><use href="#i-target"/></svg></span></div>
+  <div class="wrap">
+    <header class="sec-cabeza">
+      <h2 class="h2" id="h-ad">Antes y después <span class="rojo">de Machea.</span></h2>
+    </header>
+    <div class="ad-grid">
+      <div class="ad-col ad-antes"><h3><svg class="ico ad-h" aria-hidden="true"><use href="#i-clock"/></svg>Antes</h3><ul><li><span class="ad-i" aria-hidden="true"><svg class="ico" aria-hidden="true"><use href="#i-x"/></svg></span><span>Pagas pauta y nadie llama al lead a tiempo.</span></li><li><span class="ad-i" aria-hidden="true"><svg class="ico" aria-hidden="true"><use href="#i-x"/></svg></span><span>Deja sus datos de noche y le contestan dos días después.</span></li><li><span class="ad-i" aria-hidden="true"><svg class="ico" aria-hidden="true"><use href="#i-x"/></svg></span><span>Tu asesor llama a ciegas: no sabe qué busca ni cuánto puede pagar.</span></li><li><span class="ad-i" aria-hidden="true"><svg class="ico" aria-hidden="true"><use href="#i-x"/></svg></span><span>No sabes cuánto tarda tu equipo en contactar.</span></li><li><span class="ad-i" aria-hidden="true"><svg class="ico" aria-hidden="true"><use href="#i-x"/></svg></span><span>Los leads viven en Excel y en WhatsApp personales.</span></li></ul></div>
+      <div class="ad-col ad-con"><h3><svg class="ico ad-h" aria-hidden="true"><use href="#i-zap"/></svg>Con Machea</h3><ul><li><span class="ad-i" aria-hidden="true"><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg></span><span>Una agente de IA llama a cada lead en segundos.</span></li><li><span class="ad-i" aria-hidden="true"><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg></span><span>Fuera de horario, llama apenas abre el siguiente horario legal.</span></li><li><span class="ad-i" aria-hidden="true"><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg></span><span>Tu asesor recibe la ficha: perfil, cuota y resumen.</span></li><li><span class="ad-i" aria-hidden="true"><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg></span><span>Un panel mide cuántos leads se contactaron en menos de 5 minutos.</span></li><li><span class="ad-i" aria-hidden="true"><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg></span><span>Un CRM simple con Leads, Citas y Formularios.</span></li></ul></div>
+    </div>
+    <p class="ad-nota"><b>No hacemos tu pauta.</b> Hacemos que cada lead de tu pauta se atienda en segundos.</p>
+  </div>
+</section>
+
+<!-- ================= EVIDENCIA: lo que dice la investigación sobre la velocidad de respuesta ================= -->
+<section class="evidencia" id="evidencia" aria-labelledby="h-ev">
+  <div class="wrap">
+    <header class="sec-cabeza">
+      <h2 class="h2" id="h-ev">Quien responde primero, <span class="rojo">se queda con el cliente.</span></h2>
+    </header>
+    <div class="ev-marq" role="region" aria-label="Datos y voces sobre velocidad de respuesta">
+      <div class="ev-pista">
+        <figure class="ev-voz">
+          <p class="ev-txt">Contactar a un lead a los 5 minutos y no a los 30 multiplica por 21 la probabilidad de calificarlo.</p>
+          <figcaption><b>James B. Oldroyd</b> <span>Investigador · Lead Response Management Study, 2007</span> <a href="https://blog.hubspot.com/sales/average-lead-response-time-sales-data" target="_blank" rel="noopener noreferrer">Ver resumen</a></figcaption>
+        </figure>
+        <figure class="ev-voz">
+          <p class="ev-txt">“Dejen todo lo que están haciendo y empiecen a aplicar la regla de los 5 minutos.”</p>
+          <figcaption><b>Steli Efti</b> <span>CEO de Close, sobre llamar a cada usuario nuevo · traducción nuestra</span> <a href="https://www.close.com/es/blog/why-you-need-to-call-every-signup-user-within-5" target="_blank" rel="noopener noreferrer">Ver fuente</a></figcaption>
+        </figure>
+        <figure class="ev-voz">
+          <p class="ev-txt">Contactar en la primera hora, y no una hora después, da casi 7 veces más probabilidad de calificar al lead.</p>
+          <figcaption><b>Oldroyd, McElheran y Elkington</b> <span>Harvard Business Review, 2011</span> <a href="https://hbr.org/2011/03/the-short-life-of-online-sales-leads" target="_blank" rel="noopener noreferrer">Ver artículo</a></figcaption>
+        </figure>
+        <figure class="ev-voz">
+          <p class="ev-txt">Las 2.241 empresas auditadas tardaron en promedio 42 horas en responder.</p>
+          <figcaption><b>Oldroyd, McElheran y Elkington</b> <span>Harvard Business Review, 2011</span> <a href="https://hbr.org/2011/03/the-short-life-of-online-sales-leads" target="_blank" rel="noopener noreferrer">Ver artículo</a></figcaption>
+        </figure>
+        <figure class="ev-voz" aria-hidden="true">
+          <p class="ev-txt">Contactar a un lead a los 5 minutos y no a los 30 multiplica por 21 la probabilidad de calificarlo.</p>
+          <figcaption><b>James B. Oldroyd</b> <span>Investigador · Lead Response Management Study, 2007</span> <a tabindex="-1" href="https://blog.hubspot.com/sales/average-lead-response-time-sales-data" target="_blank" rel="noopener noreferrer">Ver resumen</a></figcaption>
+        </figure>
+        <figure class="ev-voz" aria-hidden="true">
+          <p class="ev-txt">“Dejen todo lo que están haciendo y empiecen a aplicar la regla de los 5 minutos.”</p>
+          <figcaption><b>Steli Efti</b> <span>CEO de Close, sobre llamar a cada usuario nuevo · traducción nuestra</span> <a tabindex="-1" href="https://www.close.com/es/blog/why-you-need-to-call-every-signup-user-within-5" target="_blank" rel="noopener noreferrer">Ver fuente</a></figcaption>
+        </figure>
+        <figure class="ev-voz" aria-hidden="true">
+          <p class="ev-txt">Contactar en la primera hora, y no una hora después, da casi 7 veces más probabilidad de calificar al lead.</p>
+          <figcaption><b>Oldroyd, McElheran y Elkington</b> <span>Harvard Business Review, 2011</span> <a tabindex="-1" href="https://hbr.org/2011/03/the-short-life-of-online-sales-leads" target="_blank" rel="noopener noreferrer">Ver artículo</a></figcaption>
+        </figure>
+        <figure class="ev-voz" aria-hidden="true">
+          <p class="ev-txt">Las 2.241 empresas auditadas tardaron en promedio 42 horas en responder.</p>
+          <figcaption><b>Oldroyd, McElheran y Elkington</b> <span>Harvard Business Review, 2011</span> <a tabindex="-1" href="https://hbr.org/2011/03/the-short-life-of-online-sales-leads" target="_blank" rel="noopener noreferrer">Ver artículo</a></figcaption>
+        </figure>
+      </div>
+    </div>
+    <p class="ev-aviso">Son estudios de EE. UU. sobre ventas en general. Miden cuántos leads se califican (hablar con quien decide), no cuántos terminan en venta, y no son resultados de clientes de Machea.</p>
+  </div>
+</section>
+
+<!-- ================= QUÉ RECIBE TU ASESOR: la ficha, explicada ================= -->
+<section class="valor" id="ficha" aria-labelledby="h-ficha">
+  <div class="wrap">
+    <header class="sec-cabeza">
+      <h2 class="h2" id="h-ficha">Tu asesor llama sabiendo a quién, <span class="rojo">qué ofrecer y cuándo.</span></h2>
+      <p class="sec-bajada">Cada conversación termina en una ficha con lo que tu asesor necesita.</p>
+    </header>
+
+    <div class="ap-grid">
+      <article class="ap-card">
+        <div class="ap-ilus" aria-hidden="true">
+          <div class="ap-hoja">
+            <p class="ap-hoja-tit">Lo que pidió en el formulario</p>
+            <div class="ap-chips">
+              <span class="ap-chip">No VIS</span><span class="ap-chip">3 alcobas</span><span class="ap-chip">Suba, Niza</span><span class="ap-chip">4 a 8 salarios mínimos</span>
+            </div>
+          </div>
+        </div>
+        <span class="ap-ico" aria-hidden="true"><svg class="ico" aria-hidden="true"><use href="#i-clip"/></svg></span><p class="ap-txt"><b>Sabe qué ofrecer antes de marcar.</b> Qué busca, dónde y con qué ingresos, tal como el lead lo contó.</p>
+      </article>
+
+      <article class="ap-card">
+        <div class="ap-ilus" aria-hidden="true">
+          <div class="ap-hoja ap-hoja-centro">
+            <span class="ap-sello">Interés alto</span>
+            <p class="ap-cifra">$2.200.000</p>
+            <p class="ap-menor">cuota mensual que puede pagar, con crédito</p>
+          </div>
+        </div>
+        <span class="ap-ico" aria-hidden="true"><svg class="ico" aria-hidden="true"><use href="#i-target"/></svg></span><p class="ap-txt"><b>Empieza por quien puede comprar.</b> Interés y capacidad de pago confirmados en la llamada, para saber a quién atender primero.</p>
+      </article>
+
+      <article class="ap-card">
+        <div class="ap-ilus" aria-hidden="true">
+          <div class="ap-hoja">
+            <p class="ap-hoja-tit">Le alcanzan</p>
+            <ul class="ap-lista">
+              <li><span>Altos del Parque</span><span>$1.980.000 al mes</span></li>
+              <li><span>Mirador de Niza</span><span>$2.150.000 al mes</span></li>
+            </ul>
+          </div>
+        </div>
+        <span class="ap-ico" aria-hidden="true"><svg class="ico" aria-hidden="true"><use href="#i-building"/></svg></span><p class="ap-txt"><b>Ofrece lo que le alcanza.</b> Los proyectos de tu catálogo que le encajan, cada uno con su cuota estimada.</p>
+      </article>
+
+      <article class="ap-card">
+        <div class="ap-ilus" aria-hidden="true">
+          <div class="ap-hoja">
+            <p class="ap-resumen">Quiere ver apartamentos de 3 alcobas en Suba. Prefiere hablar por la tarde.</p>
+            <span class="ap-cita">Jueves, 4:00&nbsp;p.&nbsp;m.</span>
+          </div>
+        </div>
+        <span class="ap-ico" aria-hidden="true"><svg class="ico" aria-hidden="true"><use href="#i-cal"/></svg></span><p class="ap-txt"><b>Retoma donde terminó la llamada.</b> El resumen y la cita acordada. Nadie le vuelve a hacer las mismas preguntas.</p>
+      </article>
+    </div>
+    <p class="ap-nota">Demostración ilustrada con datos de ejemplo.</p>
+  </div>
+</section>
+
+<!-- ================= franja: Agendar demo ================= -->
+<section class="cta-band" aria-label="Prueba gratis">
+  <div class="wrap cta-in">
+    <span class="cta-ico" aria-hidden="true"><svg class="ico" aria-hidden="true"><use href="#i-clock"/></svg></span>
+    <p>Cada minuto que un lead espera, se enfría. Empieza hoy.</p>
+    <div class="ctas"><a class="btn btn-coral" href="/acceso/#crear">Empezar prueba gratis</a><a class="btn btn-claro" href="/precios.html">Ver precios</a></div>
+  </div>
+</section>
+
+<!-- ================= NUEVO (de machea.co): funciones ================= -->
+<section class="funciones" id="funciones" aria-labelledby="h-fn">
+<div class="deco" aria-hidden="true"><span style="left:3%;top:9%"><svg class="ico" aria-hidden="true"><use href="#i-shield"/></svg></span><span style="right:3%;top:8%"><svg class="ico" aria-hidden="true"><use href="#i-chart"/></svg></span><span style="left:5%;bottom:7%"><svg class="ico" aria-hidden="true"><use href="#i-bot"/></svg></span><span style="right:6%;bottom:9%"><svg class="ico" aria-hidden="true"><use href="#i-refresh"/></svg></span></div>
+  <div class="wrap">
+    <header class="sec-cabeza">
+      <h2 class="h2" id="h-fn">Lo que Machea hace <span class="rojo">por tu equipo comercial.</span></h2>
+      <p class="sec-bajada">Lo que ya funciona hoy, y lo que viene.</p>
+    </header>
+    <div class="fn-grid">
+      <article class="fn fn-hoy"><div class="fn-fila"><span class="fn-ico" aria-hidden="true"><svg class="ico"><use href="#i-phone"/></svg></span><span class="fn-tag">Hoy</span></div><h3>Llama y perfila en segundos</h3><p>Una agente de voz con IA llama a cada lead apenas llega y valida su interés y su capacidad de pago.</p></article>
+      <article class="fn fn-hoy"><div class="fn-fila"><span class="fn-ico" aria-hidden="true"><svg class="ico"><use href="#i-file"/></svg></span><span class="fn-tag">Hoy</span></div><h3>Agenda y entrega la ficha</h3><p>Propone la cita con tu asesor y le deja la ficha lista.</p><div class="fn-chips"><span>Perfil</span><span>Cuota estimada</span><span>Resumen de la llamada</span></div></article>
+      <article class="fn fn-hoy"><div class="fn-fila"><span class="fn-ico" aria-hidden="true"><svg class="ico"><use href="#i-chart"/></svg></span><span class="fn-tag">Hoy</span></div><h3>Mide a tu equipo</h3><p>Leads contactados a tiempo, tiempo de respuesta, citas y origen de cada lead.</p></article>
+      <article class="fn fn-hoy"><div class="fn-fila"><span class="fn-ico" aria-hidden="true"><svg class="ico"><use href="#i-shield"/></svg></span><span class="fn-tag">Hoy</span></div><h3>Cumple la Ley 2300</h3><p>Llama solo en horario permitido, se presenta como asistente virtual y respeta a quien pide no ser contactado.</p><div class="fn-chips"><span>Horario legal</span><span>Aviso de IA</span><span>Lista de exclusión</span></div></article>
+      <article class="fn fn-pronto"><div class="fn-fila"><span class="fn-ico" aria-hidden="true"><svg class="ico"><use href="#i-chat"/></svg></span><span class="fn-tag">Próximamente</span></div><h3>Seguimiento por WhatsApp</h3><p>Confirma la cita y recuerda la visita hasta el día de la cita.</p><div class="fn-chips"><span>Confirmación</span><span>Recordatorios</span></div></article>
+      <article class="fn fn-pronto"><div class="fn-fila"><span class="fn-ico" aria-hidden="true"><svg class="ico"><use href="#i-refresh"/></svg></span><span class="fn-tag">Próximamente</span></div><h3>Reactiva tus leads olvidados</h3><p>Vuelve a llamar a la base dormida de tu pauta y te deja solo a quienes siguen interesados.</p><div class="fn-chips"><span>Base dormida</span><span>Interesados</span></div></article>
+    </div>
+  </div>
+</section>
+
+<!-- ================= PRUEBA: cascada de fichas calificadas ================= -->
+<section class="cascada" id="prueba" aria-labelledby="h-cascada">
+  <div class="wrap">
+    <header class="sec-cabeza casc-cabeza">
+      <h2 class="h2" id="h-cascada">Cada ficha llega <span class="rojo">lista para cerrar.</span></h2>
+      <p class="sec-bajada">Así se ve, para tu asesor, una ficha calificada por Manuela. Datos de ejemplo.</p>
+    </header>
+    <div class="casc-abanico" role="img" aria-label="Demostración ilustrada: cinco fichas de leads calificados, cada una con el proyecto que le encaja y la cuota mensual que puede pagar.">
+      <article class="casc-card" style="--r:-11deg;--y:22px;--z:1" aria-hidden="true">
+        <span class="casc-sello"><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg>Calificado</span>
+        <span class="casc-av">VP</span>
+        <b class="casc-nombre">Valentina Peña</b>
+        <span class="casc-proy">Alameda Real</span>
+        <span class="casc-cifra">$1.750.000<em>cuota al mes</em></span>
+      </article>
+      <article class="casc-card" style="--r:-6deg;--y:10px;--z:2" aria-hidden="true">
+        <span class="casc-sello"><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg>Calificado</span>
+        <span class="casc-av">CR</span>
+        <b class="casc-nombre">Camilo Rojas</b>
+        <span class="casc-proy">Mirador de Niza</span>
+        <span class="casc-cifra">$1.980.000<em>cuota al mes</em></span>
+      </article>
+      <article class="casc-card casc-destacada" style="--r:0deg;--y:0px;--z:3" aria-hidden="true">
+        <span class="casc-sello"><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg>Calificado</span>
+        <span class="casc-av casc-av-coral">JO</span>
+        <b class="casc-nombre">Julián Ortiz</b>
+        <span class="casc-proy">Reserva de Suba</span>
+        <span class="casc-cifra">$2.450.000<em>cuota al mes</em></span>
+      </article>
+      <article class="casc-card" style="--r:6deg;--y:10px;--z:2" aria-hidden="true">
+        <span class="casc-sello"><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg>Calificado</span>
+        <span class="casc-av">LM</span>
+        <b class="casc-nombre">Laura Mejía</b>
+        <span class="casc-proy">Parques del Norte</span>
+        <span class="casc-cifra">$3.100.000<em>cuota al mes</em></span>
+      </article>
+      <article class="casc-card" style="--r:11deg;--y:22px;--z:1" aria-hidden="true">
+        <span class="casc-sello"><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg>Calificado</span>
+        <span class="casc-av">AG</span>
+        <b class="casc-nombre">Andrea G.</b>
+        <span class="casc-proy">Altos del Parque</span>
+        <span class="casc-cifra">$2.200.000<em>cuota al mes</em></span>
+      </article>
+    </div>
+    <p class="ay-nota casc-nota">Demostración ilustrada con datos de ejemplo.</p>
+  </div>
+</section>
+
+<!-- ================= LLAMA YA (versión 1, oculta en la versión clara) ================= -->
+<section class="llamar-ya" id="llamar-ya" aria-labelledby="h-llamarya">
+  <div class="wrap llamar-ya-in">
+    <div class="ly-mock" role="img" aria-label="Demostración ilustrada: panel para iniciar una llamada, con Andrea G. y Camilo Rojas en espera y Julián Ortiz seleccionado para llamar ahora.">
+      <div class="ly-orbe" aria-hidden="true">
+        <span class="ly-anillo"></span>
+        <span class="ly-anillo ly-anillo-2"></span>
+        <div class="ly-onda"><i style="--h:.4"></i><i style="--h:.75"></i><i style="--h:.55"></i><i style="--h:.95"></i><i style="--h:.5"></i><i style="--h:.8"></i><i style="--h:.42"></i></div>
+      </div>
+      <div class="ly-panel" aria-hidden="true">
+        <h4>Hacer una llamada</h4>
+        <ul class="ly-lista">
+          <li><span class="ly-av">AG</span><span class="ly-q"><b>Andrea G.</b><em>300 000 0000</em></span></li>
+          <li><span class="ly-av">CR</span><span class="ly-q"><b>Camilo Rojas</b><em>300 000 0000</em></span></li>
+          <li class="ly-activa"><span class="ly-av ly-av-coral">JO</span><span class="ly-q"><b>Julián Ortiz</b><em>300 000 0000</em></span></li>
+        </ul>
+        <button class="btn btn-coral ly-btn" type="button" disabled><svg class="ico" aria-hidden="true"><use href="#i-phone"/></svg>Iniciar llamada</button>
+      </div>
+    </div>
+    <div class="ly-copy">
+      <h2 class="h2" id="h-llamarya">Manuela llama a tus leads, <span class="rojo">al segundo que llegan.</span></h2>
+      <p class="sec-bajada ly-bajada">Nadie espera en una fila. Cada lead recibe su llamada apenas entra, dentro del horario que permite la ley.</p>
+      <ul class="ly-checks">
+        <li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg>Contacta en segundos, no en horas.</li>
+        <li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg>Valida interés y cuota en una sola llamada.</li>
+        <li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg>Nunca deja un lead sin su primera llamada.</li>
+      </ul>
+      <a class="btn btn-coral btn-lg" href="/experiencia/index.html?marca=machea"><svg class="ico" aria-hidden="true"><use href="#i-play"/></svg>Pruébala con tu número</a>
+    </div>
+  </div>
+</section>
+
+<!-- ================= DEMO CON TU MARCA ================= -->
+<section class="marca" id="marca" aria-labelledby="h-marca">
   <div class="wrap brand-try">
     <div class="brand-copy">
-      <p class="eyebrow">Demo con tu marca</p>
-      <h2 class="h-sec" id="h-marca">¿La quieres con <span class="acc">tu logo y tus colores</span>?</h2>
-      <p class="lead">Pega el link de tu sitio y recibe un enlace con el formulario vestido con tu marca. Te pedimos tus datos para enviarte el enlace.</p>
+      <h2 class="h2" id="h-marca">¿La quieres <span class="rojo">con tu logo y tus colores?</span></h2>
+      <p class="sec-bajada">Pega el link de tu sitio y recibe un enlace con el formulario vestido con tu marca. Te pedimos tus datos para enviarte el enlace.</p>
       <ul class="checks">
         <li><svg aria-hidden="true"><use href="#i-check"/></svg><span>Leemos el nombre, el logo y los colores públicos de tu sitio</span></li>
         <li><svg aria-hidden="true"><use href="#i-check"/></svg><span>El enlace funciona durante 30 días</span></li>
       </ul>
-      <div class="brand-prev" role="img" aria-label="Ejemplo: tu demo con tu logo y tus colores, con una lista de leads.">
-        <span class="bp-tag" aria-hidden="true">Tu experiencia</span>
-        <div class="bp-card" aria-hidden="true">
-          <p class="bp-top"><svg viewBox="3 3 50.5 33.7"><use href="#logo-mark"/></svg><b>Tu marca</b><em class="on">Leads</em><em>Proyectos</em><em>Reportes</em></p>
-          <p class="bp-h"><b>Leads</b><span>+ Nuevo lead</span></p>
-          <div class="bp-rows"><p><i></i><u></u><u></u><u></u><s class="g"></s></p><p><i></i><u></u><u></u><u></u><s class="r"></s></p><p><i></i><u></u><u></u><u></u><s class="g"></s></p><p><i></i><u></u><u></u><u></u><s class="g"></s></p></div>
-        </div>
+      <div class="muestras" aria-hidden="true">
+        <span style="--m:#ff6259"></span><span style="--m:#0067b1"></span><span style="--m:#00843d"></span><span style="--m:#ffc900"></span><span style="--m:#1e2b36"></span>
       </div>
     </div>
     <div class="form-card" id="demoCard">
@@ -527,50 +711,94 @@
   </div>
 </section>
 
-<!-- ================= PREGUNTAS ================= -->
-<section class="sec tint" id="faq" aria-labelledby="h-faq">
+<!-- ================= EQUIPO ================= -->
+<section class="eq-sec" id="equipo" aria-labelledby="h-equipo">
+<style>
+.eq-sec{padding:88px 0 72px}
+.eq-sec h2{text-align:center;margin-bottom:44px}
+.eq-grid{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:18px;align-items:start}
+.eq-grid li:nth-child(even){margin-top:40px}
+.eq-card{display:block;position:relative;border-radius:18px;overflow:hidden;aspect-ratio:3/4;box-shadow:0 18px 40px -24px #1e2b3680;text-decoration:none}
+.eq-card img{display:block;width:100%;height:100%;object-fit:cover;transition:transform .35s}
+.eq-card:hover img,.eq-card:focus-visible img{transform:scale(1.04)}
+.eq-nom{position:absolute;left:10px;right:10px;bottom:10px;display:flex;flex-direction:column;gap:2px;padding:12px 14px;border-radius:12px;background:#14181dbf;backdrop-filter:blur(8px);border:1px solid #ffffff33;color:#fff}
+.eq-nom strong{font-size:.95rem;line-height:1.25}
+.eq-nom span{font-size:.82rem;opacity:.8}
+@media (min-width:1001px){.eq-nom{left:6px;right:6px;bottom:6px;padding:7px 10px}.eq-nom strong{font-size:.8rem}.eq-nom span{font-size:.72rem}}
+@media (max-width:1000px){.eq-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:640px){.eq-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.eq-grid li:nth-child(even){margin-top:0}.eq-nom{left:6px;right:6px;bottom:6px;padding:8px 10px}.eq-nom strong{font-size:.82rem}}
+@media (prefers-reduced-motion:reduce){.eq-card img{transition:none}}
+</style>
   <div class="wrap">
-    <div class="sec-head center"><h2 class="h-sec" id="h-faq">Preguntas frecuentes</h2></div>
+    <h2 class="h2" id="h-equipo">Nuestro <span class="rojo">equipo</span></h2>
+    <ul class="eq-grid">
+      <li><a class="eq-card" href="https://www.linkedin.com/in/carlos-figueroa-vega-368806221/" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn de Carlos Figueroa Vega">
+        <img src="/landing-v2/equipo/carlos-figueroa.webp" alt="Carlos Figueroa Vega" width="540" height="720" loading="lazy">
+        <span class="eq-nom"><strong>Carlos Figueroa Vega</strong><span>LinkedIn ↗</span></span></a></li>
+      <li><a class="eq-card" href="https://www.linkedin.com/in/juan-felipe-l%C3%B3pez-lara-2340a5332/" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn de Juan Felipe López Lara">
+        <img src="/landing-v2/equipo/juan-felipe-lopez.webp" alt="Juan Felipe López Lara" width="540" height="720" loading="lazy">
+        <span class="eq-nom"><strong>Juan Felipe López Lara</strong><span>LinkedIn ↗</span></span></a></li>
+      <li><a class="eq-card" href="https://www.linkedin.com/in/diego-ortiz-guerrero-a30b21425/" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn de Diego Ortiz Guerrero">
+        <img src="/landing-v2/equipo/diego-ortiz.webp" alt="Diego Ortiz Guerrero" width="540" height="720" loading="lazy">
+        <span class="eq-nom"><strong>Diego Ortiz Guerrero</strong><span>LinkedIn ↗</span></span></a></li>
+      <li><a class="eq-card" href="https://www.linkedin.com/in/santiago-d%C3%ADaz-sabogal-a09a94283/" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn de Santiago Díaz Sabogal">
+        <img src="/landing-v2/equipo/santiago-diaz.webp" alt="Santiago Díaz Sabogal" width="540" height="720" loading="lazy">
+        <span class="eq-nom"><strong>Santiago Díaz Sabogal</strong><span>LinkedIn ↗</span></span></a></li>
+      <li><a class="eq-card" href="https://www.linkedin.com/in/santiago-barrero-granados-95a31a174/" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn de Santiago Barrero Granados">
+        <img src="/landing-v2/equipo/santiago-barrero.webp" alt="Santiago Barrero Granados" width="540" height="720" loading="lazy">
+        <span class="eq-nom"><strong>Santiago Barrero Granados</strong><span>LinkedIn ↗</span></span></a></li>
+      <li><a class="eq-card" href="https://www.linkedin.com/in/rafael-movil-carrillo-47b8b52aa/" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn de Rafael Movil Carrillo">
+        <img src="/landing-v2/equipo/rafael-movil.webp" alt="Rafael Movil Carrillo" width="540" height="720" loading="lazy">
+        <span class="eq-nom"><strong>Rafael Movil Carrillo</strong><span>LinkedIn ↗</span></span></a></li>
+    </ul>
+  </div>
+</section>
+
+<!-- ================= PREGUNTAS ================= -->
+<section class="faq-sec" id="faq" aria-labelledby="h-faq">
+  <div class="wrap faq-grid">
+    <div class="faq-lado">
+      <h2 class="h2" id="h-faq">Preguntas <span class="rojo">frecuentes</span></h2>
+      <p class="sec-bajada">¿Te queda otra duda? Escríbenos a <a href="mailto:equipo@machea.co">equipo@machea.co</a> o <a href="#agendar" data-agendar>agenda 20 minutos con el equipo</a>.</p>
+    </div>
     <div class="faq">
-      <details class="qa"><summary>¿Qué necesito para probar Machea?<i aria-hidden="true"></i></summary><p>Lo mismo que un lead real: tu nombre, tu correo y tu celular, con tu autorización. No hace falta crear una cuenta. Así Manuela te puede llamar y puedes seguir por WhatsApp.</p></details>
-      <details class="qa"><summary>¿Cuánto cuesta Machea?<i aria-hidden="true"></i></summary><p>Hay tres planes mensuales según los leads que recibes. Todos incluyen lo mismo: formulario, recomendador, agentes de IA, cita agendada y panel. En el piloto de lanzamiento la implementación es gratis y pagas solo la mensualidad. Los precios están en la <a href="#precios">sección de precios</a>, con IVA incluido.</p></details>
-      <details class="qa"><summary>¿Tengo que cambiar mi sitio web o mi CRM?<i aria-hidden="true"></i></summary><p>No. Machea recibe a tus leads desde tu pauta o tu sitio y le entrega la ficha a tu asesor en tu CRM.</p></details>
-      <details class="qa"><summary>¿Quién llama a mis leads?<i aria-hidden="true"></i></summary><p>Manuela, una agente de voz con IA. Los contacta en menos de 30 segundos, valida su interés y su capacidad de pago, y pasa al asesor solo a los que están listos.</p></details>
-      <details class="qa"><summary>¿Qué pasa con los datos de la prueba?<i aria-hidden="true"></i></summary><p>Se tratan como los de un lead real: se guardan con tu autorización y Manuela te llama al número que dejaste. Con tu empresa, el tratamiento de datos se acuerda por contrato y Machea actúa como encargado.</p></details>
-      <details class="qa" id="qaGarantia"><summary>¿Cómo funciona la garantía de 30 días?<i aria-hidden="true"></i></summary><p>Si en tus primeros 30 días Machea no contacta a por lo menos el 90 % de tus leads en menos de 5 minutos, no pagas esa mensualidad. Lo ves en tu panel. Cuenta cada lead con teléfono válido que llega en horario de contacto, y «contactado» es que hacemos el primer intento de llamada o mensaje. No garantizamos ventas ni visitas: dependen de tu proyecto y tu equipo.</p></details>
-      <details class="qa"><summary>¿De verdad la implementación es gratis?<i aria-hidden="true"></i></summary><p>Sí, en el piloto de lanzamiento. Cargamos tus proyectos, armamos tu formulario y configuramos los agentes sin cobrarte el montaje. Pagas la mensualidad del plan que elijas.</p></details>
-      <details class="qa"><summary>¿Hay permanencia?<i aria-hidden="true"></i></summary><p>No durante el piloto. Pagas mes a mes y puedes cancelar cuando quieras.</p></details>
-      <details class="qa"><summary>¿La IA reemplaza a mis asesores?<i aria-hidden="true"></i></summary><p>No. La agente hace el primer contacto y el filtro, y tu asesor recibe la ficha. La visita, la negociación y el cierre siguen siendo de tu equipo.</p></details>
-      <details class="qa"><summary>¿Quién hace la implementación y cuánto tarda?<i aria-hidden="true"></i></summary><p>La hacemos nosotros. Tú subes tus proyectos desde Excel o CSV y pones tu marca; Machea arma tu catálogo y tu formulario, y probamos las llamadas contigo. Nuestra meta es que tu equipo opere en menos de 14 días.</p></details>
-      <details class="qa"><summary>Ya uso Excel u otro CRM. ¿Cómo me paso?<i aria-hidden="true"></i></summary><p>Subes tus proyectos desde Excel o CSV e importas tus leads desde un CSV. Tu equipo sigue vendiendo mientras tanto.</p></details>
-      <details class="qa"><summary>¿La voz suena natural? ¿El lead sabe que es una IA?<i aria-hidden="true"></i></summary><p>La agente habla en español colombiano y se presenta como asistente virtual desde el primer saludo; además avisa que la llamada puede grabarse. Compruébalo tú mismo: <a href="#probar">pruébala con tu propio número</a>.</p></details>
-      <details class="qa"><summary>¿Funciona con mi pauta y mi sitio web?<i aria-hidden="true"></i></summary><p>Sí. El formulario de Machea se enlaza o se incrusta en tus anuncios y en tu sitio; cada lead que llega recibe la llamada y entra al panel con su origen.</p></details>
+      <details class="qa"><summary><svg class="ico qa-ico" aria-hidden="true"><use href="#i-phone"/></svg>¿Quién llama a mis leads?<i aria-hidden="true"></i></summary><p>Manuela, una agente de voz con IA. Llama a cada lead apenas llega dentro del horario permitido, valida su interés y su capacidad de pago, y le deja a tu asesor la ficha con el resultado.</p></details>
+      <details class="qa"><summary><svg class="ico qa-ico" aria-hidden="true"><use href="#i-bot"/></svg>¿El lead sabe que habla con una IA?<i aria-hidden="true"></i></summary><p>Sí. Manuela habla en español colombiano, se presenta como asistente virtual desde el primer saludo y avisa que la llamada puede grabarse. Compruébalo tú: <a href="/experiencia/index.html?marca=machea">pruébala con tu propio número</a>.</p></details>
+      <details class="qa"><summary><svg class="ico qa-ico" aria-hidden="true"><use href="#i-clock"/></svg>¿A qué horas llama?<i aria-hidden="true"></i></summary><p>Solo en el horario que permite la Ley 2300 de 2023: lunes a viernes de 7:00 a. m. a 7:00 p. m. y sábados de 8:00 a. m. a 3:00 p. m., sin domingos ni festivos. Si un lead llega fuera de ese horario, lo llama cuando abre.</p></details>
+      <details class="qa"><summary><svg class="ico qa-ico" aria-hidden="true"><use href="#i-user-check"/></svg>¿La IA reemplaza a mis asesores?<i aria-hidden="true"></i></summary><p>No. La agente hace el primer contacto y el filtro, y tu asesor recibe la ficha. La visita, la negociación y el cierre siguen siendo de tu equipo.</p></details>
+      <details class="qa"><summary><svg class="ico qa-ico" aria-hidden="true"><use href="#i-building"/></svg>¿Tengo que cambiar mi sitio web?<i aria-hidden="true"></i></summary><p>No. El formulario de Machea se enlaza o se incrusta en tus anuncios y en tu sitio.</p></details>
+      <details class="qa"><summary><svg class="ico qa-ico" aria-hidden="true"><use href="#i-zap"/></svg>¿Quién hace la implementación y cuánto tarda?<i aria-hidden="true"></i></summary><p>La hacemos nosotros. Subes tus proyectos desde Excel o CSV y tu marca; Machea arma tu catálogo y tu formulario, y probamos las llamadas contigo. Nuestra meta es que tu equipo opere en menos de 14 días.</p></details>
+      <details class="qa"><summary><svg class="ico qa-ico" aria-hidden="true"><use href="#i-chart"/></svg>¿Cuánto cuesta Machea?<i aria-hidden="true"></i></summary><p>Hay tres planes mensuales según los leads que recibes, con IVA incluido. Los precios están en la <a href="/precios.html">página de precios</a>.</p></details>
+      <details class="qa"><summary><svg class="ico qa-ico" aria-hidden="true"><use href="#i-lock"/></svg>¿Qué pasa con los datos de mis leads?<i aria-hidden="true"></i></summary><p>Se guardan con la autorización del lead. Con tu empresa, el tratamiento de datos se acuerda por contrato y Machea actúa como encargado.</p></details>
     </div>
   </div>
 </section>
 
-<!-- ================= CIERRE ================= -->
-<section class="final on-dark" aria-labelledby="h-final">
-  <div class="wrap">
-    <h2 id="h-final">Convierte tu pauta en <span class="acc">conversaciones listas para cerrar</span></h2>
-    <p>Perfilamos, contactamos con IA y entregamos a tus asesores solo a quienes están listos para comprar.</p>
-    <div class="ctas">
-      <a class="btn btn-white btn-lg" href="/acceso/#crear" data-trial-cta>Empezar prueba gratis</a>
-      <a class="btn btn-line btn-lg" href="#agendar" data-agendar>Agendar demo</a>
+<!-- ================= CIERRE (titular de machea.co + botones) ================= -->
+<section class="final" id="cierre" aria-labelledby="h-final">
+  <div class="final-fijo">
+  <div class="final-cielo" aria-hidden="true"></div>
+  <div class="final-3d" id="final3d" aria-hidden="true"></div>
+  <div class="final-sky" aria-hidden="true"></div>
+  <div class="wrap final-in">
+    <h2 class="h-final" id="h-final">Convierte tu pauta en conversaciones <span class="rojo">listas para cerrar.</span></h2>
+    <p>Machea perfila a tus leads, los contacta con IA y le entrega a tu asesor solo los que están listos para comprar.</p>
+    <div class="ctas final-ctas">
+      <a class="btn btn-coral btn-lg" href="/acceso/#crear">Empezar prueba gratis</a>
+      <a class="btn btn-claro btn-lg" href="/experiencia/index.html?marca=machea"><svg class="ico" aria-hidden="true"><use href="#i-play"/></svg>Ver la demo</a>
     </div>
   </div>
-  <img class="final-sky" src="/ilustraciones/ciudad-cierre.svg" alt="" width="1440" height="260" loading="lazy" decoding="async">
+  </div>
 </section>
 </main>
-<div class="barra-cta" id="barraCta" aria-hidden="true"><a class="btn btn-coral" href="/acceso/#crear" data-trial-cta>Empezar gratis</a><a class="btn btn-line" href="/experiencia/index.html?marca=machea">Demo</a></div>
-
+<div class="barra-cta" id="barraCta" aria-hidden="true"><a class="btn btn-coral" href="/acceso/#crear">Empezar prueba gratis</a><a class="btn btn-claro" href="/experiencia/index.html?marca=machea">Ver la demo</a></div>
 
 <footer class="footer">
   <div class="wrap">
     <div class="cols">
       <div class="col col-brand">
         <a class="brand" href="#inicio" aria-label="Machea, volver al inicio"><svg viewBox="0 0 155.6 33.7" aria-hidden="true"><use href="#logo-lockup"/></svg></a>
-        <p class="f-contact">Escríbenos<a href="mailto:machea.co@gmail.com">machea.co@gmail.com</a></p>
+        <p class="f-contact">Escríbenos<a href="mailto:equipo@machea.co">equipo@machea.co</a></p>
         <div class="social">
           <a href="https://www.instagram.com/machea.col" target="_blank" rel="noopener" aria-label="Instagram de Machea (se abre en una pestaña nueva)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.4" cy="6.6" r=".9" fill="currentColor" stroke="none"/></svg></a>
           <a href="https://www.tiktok.com/@machea.ia" target="_blank" rel="noopener" aria-label="TikTok de Machea (se abre en una pestaña nueva)"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.6 3c.3 2.3 1.7 3.9 4 4.1v3.2c-1.5 0-2.9-.5-4-1.3v6.1a5.6 5.6 0 1 1-5.6-5.6c.3 0 .6 0 .9.1v3.3a2.4 2.4 0 1 0 1.5 2.2V3h3.2z"/></svg></a>
@@ -580,14 +808,14 @@
       <nav class="col" aria-label="Producto">
         <h2>Producto</h2>
         <a href="#como-funciona">Cómo funciona</a>
-        <a href="/experiencia/index.html?marca=machea">Probar Machea</a>
+        <a href="/experiencia/index.html?marca=machea">Ver la demo</a>
         <a href="#marca">Demo con tu marca</a>
-        <a href="#precios">Precios</a>
+        <a href="/precios.html">Precios</a>
         <a href="#faq">Preguntas frecuentes</a>
       </nav>
       <nav class="col" aria-label="Cuenta y legal">
         <h2>Conversemos</h2>
-        <a href="#agendar" data-agendar>Agendar demo</a>
+        <a href="/acceso/#crear">Empezar prueba gratis</a>
         <a href="/acceso/">Iniciar sesión</a>
         <a href="/privacidad/">Política de privacidad</a>
       </nav>
@@ -618,6 +846,10 @@
   </div>
 </dialog>
 
-<script type="module" src="/src/landing/landing.js"></script>
+
+<script src="/landing-v2/reveal.js?v=1" defer></script>
+<script src="/landing-v2/flujo.js?v=1" defer></script>
+<script src="/landing-v2/flujo-vivo.js?v=1" defer></script>
+<script type="module" src="/landing-v2/main.js?v=1"></script>
 </body>
 </html>

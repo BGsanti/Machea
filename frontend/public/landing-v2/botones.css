@@ -1,0 +1,83 @@
+/* Animación de botones. Para volver atrás: quitar el <link> a este archivo. */
+@layer zip{
+  body .btn:not(#_){position:relative!important;isolation:isolate;overflow:hidden!important;animation:none!important;
+    transition:transform .16s ease-out,background-color .3s ease-in-out,border-color .3s ease-in-out,--brillo .3s ease-in-out!important}
+
+  /* Destello: cruza en 0,6 s y se repite cada 6,6 s */
+  body .btn:not(#_)::before{content:""!important;display:block!important;position:absolute!important;inset:-1px!important;width:auto!important;z-index:-1!important;pointer-events:none;transform:none!important;
+    --luz:255,255,255;--a:.28;
+    background:linear-gradient(95deg,transparent calc(50% - 22px),rgba(var(--luz),calc(var(--a)*.4)) calc(50% - 11px),rgba(var(--luz),var(--a)) 50%,rgba(var(--luz),calc(var(--a)*.4)) calc(50% + 9px),transparent calc(50% + 22px))!important;
+    translate:calc(-50% - 27px) 0;animation:destello 6.6s cubic-bezier(.76,0,.24,1) 1.7s infinite!important}
+  /* En botones claros una luz blanca no se ve */
+  body .btn.btn-claro:not(#_)::before,body .btn.btn-line:not(#_)::before{--luz:255,98,89;--a:.26;animation-delay:2.3s!important} /* sale cuando termina el del botón naranja (1,7 s + 0,6 s) */
+
+  /* Brillo suave al pasar el mouse */
+  body .btn:not(#_)::after{content:""!important;display:block!important;position:absolute!important;inset:1px!important;width:auto!important;height:auto!important;z-index:-1!important;pointer-events:none;border-radius:inherit!important;
+    background:rgba(255,255,255,.6)!important;mix-blend-mode:overlay;opacity:0;transform:none!important;transition:opacity .3s ease-in-out!important}
+
+
+  /* Forma y tamaños (todos los botones, para que hagan juego) */
+  body .btn:not(#_){font-size:19px!important;font-weight:500!important;letter-spacing:.2px!important;line-height:28.5px!important;padding:14px 32px!important;min-height:0!important;height:auto!important;border-radius:14px!important}
+  body .btn.nav-probar:not(#_),body :is(header,nav) .btn:not(#_){font-size:14px!important;letter-spacing:-.13px!important;line-height:20px!important;padding:6px 16px!important;border-radius:10px!important}
+  @media (max-width:639px){body .btn:not(#_){font-size:16px!important;line-height:24px!important;padding:10px 20px!important;border-radius:10px!important}}
+
+  /* Relieve del botón principal, en el coral de la marca */
+  body .btn:is(.btn-coral,.btn-tinta):not(#_){--brillo:0;color:#fff!important;border:0!important;background-color:#ff4a24!important;
+    background-image:linear-gradient(rgb(255 255 255 / var(--brillo)),rgb(255 255 255 / var(--brillo))),
+      radial-gradient(101.79% 101.79% at 65.61% 81.79%,rgba(255,255,255,.4) 0,rgba(255,255,255,0) 100%),
+      radial-gradient(114.65% 114.65% at 9.73% 17.27%,#ff5522 0,#e62e0c 100%)!important;
+    background-blend-mode:overlay,overlay,normal!important;background-position:0 0!important;background-size:auto!important;
+    box-shadow:20px 20px 24px rgba(255,120,80,.42),inset -3px -3px 4px rgba(255,205,180,.4),inset 4px 4px 4px rgba(170,20,10,.1)!important}
+  /* Borde de luz (arriba más claro) */
+  body .btn:is(.btn-coral,.btn-tinta):not(#_)::after{inset:-1px 1px 1px -1px!important;z-index:2!important;padding:3px;border-radius:inherit!important;
+    background:linear-gradient(176.87deg,rgba(255,255,255,.5) 8.56%,rgba(255,255,255,0) 85.04%)!important;mix-blend-mode:normal;opacity:.45!important;filter:blur(1px);
+    -webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#fff 0 0) content-box exclude,linear-gradient(#fff 0 0)}
+
+  /* Lo que acompaña a los botones usa la misma forma */
+  body .nav-login:not(#_){border-radius:10px!important;height:32px!important;min-height:0!important;padding:0 16px!important;font-size:14px!important;display:inline-flex!important;align-items:center}
+  body .hero .ctas:not(#_){border-radius:22px!important}
+  @media (max-width:639px){body .nav-login:not(#_){height:44px!important}}
+
+  /* Barra: distribución a lo ancho (medidas: márgenes 50, enlaces juntos, botones de 49) */
+  body .nav-act .nav-login:not(.nav-demo):not(#_){order:1!important;background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important;height:40px!important;font-size:15px!important;font-weight:400!important}
+  body .nav-act .nav-login:not(.nav-demo):not(#_)::before{content:"";width:1px;height:26px;margin-right:14px;background:currentColor;opacity:.25}
+  body .nav-act .nav-login:not(.nav-demo):not(#_):hover{color:#e62e0c!important}
+  body .nav-act .nav-demo:not(#_){order:2!important;background:#fff!important;border:0!important;border-radius:10px!important;box-shadow:none!important;height:49px!important;padding:0 16px!important;font-size:15px!important;font-weight:600!important;transition:transform .16s ease-out,background-color .3s ease-in-out!important}
+  body .nav-act .nav-demo:not(#_):hover{background:#fff1ec!important;transform:scale(1.03)}
+  body .nav-act .nav-demo:not(#_):active{transform:scale(.97)}
+  body .nav-act .btn:not(#_){order:3!important;font-size:15px!important;font-weight:700!important;line-height:22px!important;padding:0 18px!important;height:49px!important;border-radius:10px!important;white-space:nowrap}
+  @media (min-width:960px){
+    body .nav .nav-in:not(#_){width:100%!important;max-width:none!important;margin:0!important;padding-inline:50px!important;min-height:74px;display:flex!important;align-items:center;justify-content:flex-start!important;gap:22px!important}
+    body .nav .nav-links:not(#_){margin:0!important;gap:0!important}
+    body .nav .nav-links:not(#_) a{padding:0 7px!important;height:32px!important;min-height:0!important;display:inline-flex!important;align-items:center;font-size:16px!important;font-weight:400!important;border-radius:8px!important;white-space:nowrap}
+    body .nav .nav-act:not(#_){margin:0 0 0 auto!important;gap:14px!important;align-items:center}
+  }
+  /* Pantallas medianas: lo mismo, más compacto para que quepa */
+  @media (min-width:960px) and (max-width:1199px){
+    body .nav .nav-in:not(#_){padding-inline:20px!important;gap:12px!important}
+    body .nav .brand:not(#_) svg{width:96px!important;height:auto!important}
+    body .nav .nav-links:not(#_) a{padding:0 4px!important;font-size:14px!important}
+    body .nav .nav-act:not(#_){gap:8px!important}
+    body .nav-act .nav-login:not(.nav-demo):not(#_){font-size:14px!important}
+    body .nav-act .nav-login:not(.nav-demo):not(#_)::before{display:none}
+    body .nav-act .nav-demo:not(#_),body .nav-act .btn:not(#_){font-size:14px!important;padding:0 12px!important;height:44px!important}
+  }
+
+  /* Ver la demo (con play): borde, icono y letra en naranja */
+  body .btn.btn-claro:has(use[href="#i-play"]):not(#_){border:2px solid #ff4a24!important;color:#e62e0c!important}
+  body .btn.btn-claro:has(use[href="#i-play"]):not(#_) .ico{color:#ff4a24!important}
+
+  @media (hover:hover){
+    body .btn:not(#_):hover{transform:scale(1.03)!important}
+    body .btn:not(#_):hover::after{opacity:.4}
+    body .btn:is(.btn-coral,.btn-tinta):not(#_):hover{--brillo:.24}
+  }
+  body .btn:not(#_):active{transform:scale(.97)!important}
+
+  @media (prefers-reduced-motion:reduce){
+    body .btn:not(#_)::before{display:none!important}
+    body .btn:not(#_):hover,body .btn:not(#_):active{transform:none!important}
+  }
+}
+@keyframes destello{0%{translate:calc(-50% - 27px) 0}9.09%,100%{translate:calc(50% + 27px) 0}}
+@property --brillo{syntax:"<number>";inherits:false;initial-value:0}
