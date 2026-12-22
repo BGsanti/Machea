@@ -37,6 +37,10 @@
       "destination": "https://machea-api.onrender.com/api/clave/:ruta*"
     },
     {
+      "source": "/api/marca/leer",
+      "destination": "https://machea-api.onrender.com/api/marca/leer"
+    },
+    {
       "source": "/crm",
       "destination": "https://machea2.vercel.app/crm"
     },

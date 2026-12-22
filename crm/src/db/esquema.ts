@@ -705,6 +705,10 @@ export const configuracion = crm.table("configuracion", {
   logoTipo: text(),
   /** Va en la dirección pública del catálogo, /c/<slug>; único entre todas las empresas. */
   catalogoSlug: text().unique(),
+  /** Lo que la empresa contó en su bienvenida (sitio, CRM que usa hoy, lo que más le complica): src/crm/onboarding/datos.ts. */
+  onboarding: jsonb().$type<Record<string, unknown>>(),
+  /** Cuándo terminó (o saltó) la bienvenida. Null: todavía no la hace y el CRM se la muestra al entrar. */
+  onboardingEn: timestamp({ withTimezone: true, mode: "date" }),
   /** El formulario que sale en la página de cada proyecto (/p/<slug>), de la plantilla «apartamento». */
   formularioProyectoId: uuid().references(() => formularios.id, { onDelete: "set null" }),
   /** Lo que la empresa cambió de las preguntas del formulario de match (src/crm/quiz/preguntas.ts). Null: las de siempre. */
