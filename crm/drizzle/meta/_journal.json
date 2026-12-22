@@ -71,6 +71,13 @@
       "when": 1797875249114,
       "tag": "0009_prueba_gratis",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1797955490756,
+      "tag": "0010_bienvenida",
+      "breakpoints": true
     }
   ]
 }

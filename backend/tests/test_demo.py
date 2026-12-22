@@ -394,5 +394,46 @@ class TestLlamadaConMarca(BaseApi):
                                          headers={"cf-connecting-ip": "6.6.6.3"}).status_code, 200)
 
 
+class TestLeerMarca(unittest.TestCase):
+    """/api/marca/leer: link del sitio -> nombre y colores, para precargar el onboarding del CRM."""
+
+    def setUp(self):
+        limites.reiniciar() if hasattr(limites, "reiniciar") else None
+        self.c = TestClient(m.app)
+        self.marca = {"nombre": "Casa Linda", "primario": "#179ba7", "acento": "#f5a623", "host": "casalinda.test",
+                      "logo_id": None, "logo_origen": None, "fondo_logo": "claro", "detectado": True, "color_elegido": False}
+
+    def test_devuelve_nombre_y_colores(self):
+        with mock.patch.object(demo, "extraer_marca", return_value=self.marca):
+            r = self.c.post("/api/marca/leer", json={"sitio": "casalinda.test"}, headers={"cf-connecting-ip": "7.7.7.1"})
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(r.json()["marca"], {"nombre": "Casa Linda", "primario": "#179ba7", "acento": "#f5a623",
+                                              "host": "casalinda.test", "detectado": True})
+
+    def test_sitio_vacio_es_400(self):
+        r = self.c.post("/api/marca/leer", json={"sitio": "  "}, headers={"cf-connecting-ip": "7.7.7.2"})
+        self.assertEqual(r.status_code, 400)
+
+    def test_red_interna_es_400(self):
+        with mock.patch("socket.getaddrinfo", dns({"interno.test": PRIVADA})):
+            r = self.c.post("/api/marca/leer", json={"sitio": "http://interno.test/"}, headers={"cf-connecting-ip": "7.7.7.3"})
+        self.assertEqual(r.status_code, 400)
+
+    def test_senuelo_no_lee_nada(self):
+        with mock.patch.object(demo, "extraer_marca") as extraer:
+            r = self.c.post("/api/marca/leer", json={"sitio": "casalinda.test", "website": "x"}, headers={"cf-connecting-ip": "7.7.7.4"})
+        self.assertEqual(r.json(), {"ok": True, "marca": None})
+        extraer.assert_not_called()
+
+    def test_tope_por_conexion(self):
+        with mock.patch.dict(os.environ, {"MARCA_LECTURAS_POR_IP_HORA": "2"}), \
+             mock.patch.object(demo, "extraer_marca", return_value=self.marca):
+            for _ in range(2):
+                self.assertEqual(self.c.post("/api/marca/leer", json={"sitio": "casalinda.test"},
+                                             headers={"cf-connecting-ip": "7.7.7.5"}).status_code, 200)
+            r = self.c.post("/api/marca/leer", json={"sitio": "casalinda.test"}, headers={"cf-connecting-ip": "7.7.7.5"})
+        self.assertEqual(r.status_code, 429)
+
+
 if __name__ == "__main__":
     unittest.main()

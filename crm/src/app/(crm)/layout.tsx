@@ -1,3 +1,4 @@
+import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { urlMachea } from "@/auth/machea";
 import { soloVeLoSuyo } from "@/auth/permisos";
@@ -41,6 +42,8 @@ export default async function LayoutCrm({ children }: { children: React.ReactNod
   const medidor = await medidorRespuesta(soloVeLoSuyo(usuario.rol) ? usuario.id : null, config.slaMinutos).catch(() => null);
   // La prueba gratis de los pilotos (30 leads, 25 días). Sin prueba, o si la consulta falla, no sale la tarjeta.
   const prueba = await estadoDePrueba(usuario.empresaId).catch(() => null);
+  // La bienvenida: el dueño de una cuenta de prueba nueva la ve una sola vez (o la salta). El resto del equipo, no.
+  if (prueba?.enPrueba && !config.onboardingEn && usuario.rol === "admin") redirect("/bienvenida");
   const enMachea = modoAuth() === "machea";
   return (
     <div className="flex h-screen overflow-hidden">

@@ -409,6 +409,41 @@ def solicitar_demo(payload: SolicitudDemo, request: Request, tareas: BackgroundT
     }
 
 
+class LeerMarca(BaseModel):
+    sitio: str
+    website: Optional[str] = None            # señuelo anti-bots
+
+
+@router.post("/api/marca/leer")
+def leer_marca(payload: LeerMarca, request: Request):
+    """Link del sitio -> nombre y colores de la marca. Lo usa el onboarding del CRM para precargar la empresa.
+
+    Solo lee: no crea nada ni envía correos. Usa la misma descarga blindada (api/ssrf.py) que la demo con marca y
+    sus propios topes por conexión, para que no sirva de proxy ni se abuse.
+    """
+    if payload.website:
+        return {"ok": True, "marca": None}
+    if not (payload.sitio or "").strip():
+        raise HTTPException(400, "Pega el link de tu sitio web.")
+    ip = ip_del_cliente(request)
+    _tope(f"marca-ip:{ip}", entero_env("MARCA_LECTURAS_POR_IP_HORA", 20), HORA,
+          "Hemos leído varios sitios desde esta conexión. Intenta de nuevo en {m} minutos.")
+    _tope("marca-global", 120, HORA, "Hay muchas lecturas ahora. Intenta de nuevo en {m} minutos.")
+    try:
+        marca = extraer_marca(payload.sitio)
+    except ssrf.UrlNoPermitida as exc:
+        raise HTTPException(400, f"No pudimos usar ese link: {exc}") from exc
+    except ValueError as exc:
+        raise HTTPException(400, "Ese link no parece válido. Pega la dirección de tu sitio web.") from exc
+    return {
+        "ok": True,
+        "marca": {
+            "nombre": marca["nombre"], "primario": marca["primario"], "acento": marca["acento"],
+            "host": marca["host"], "detectado": marca["detectado"],
+        },
+    }
+
+
 @router.get("/api/marca/logo")
 def logo_de_marca(request: Request, d: str = Query(..., max_length=2000)):
     _tope(f"logo-ip:{ip_del_cliente(request)}", 120, HORA, "Demasiadas solicitudes. Intenta en {m} minutos.")
