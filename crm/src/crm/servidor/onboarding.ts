@@ -5,6 +5,7 @@ import { requerirUsuario } from "@/auth/sesion";
 import { bd } from "@/db/cliente";
 import { configuracion, empresas } from "@/db/esquema";
 import { validarBienvenida, type RespuestasBienvenida } from "../onboarding/datos";
+import { pedirAgentes } from "./agentes";
 import { obtenerConfiguracion } from "./consultas";
 
 export interface ResultadoBienvenida {
@@ -34,6 +35,8 @@ export async function completarBienvenida(respuestas: RespuestasBienvenida): Pro
     })
     .where(eq(configuracion.empresaId, usuario.empresaId));
   await db.update(empresas).set({ nombre: datos.nombre }).where(eq(empresas.id, usuario.empresaId));
+  // Sus agentes de voz y de texto en Dapta, ya con su nombre y su sitio. No espera resultado: si falla, la empresa entra igual.
+  await pedirAgentes({ cuentaId: usuario.empresaId, nombre: datos.nombre, sitio: datos.sitio });
   return { ok: true, nombre: datos.nombre };
 }
 
