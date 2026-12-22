@@ -1,0 +1,13 @@
+/* Portada: mensaje más arriba y video debajo de los botones. Para volver atrás: quitar el <link>.
+   Va en la capa "zip" porque las reglas que hay que superar están ahí. */
+@layer zip{
+  html body section.hero#inicio{--hero-pt:100px!important;--ocaso:clamp(120px,20vh,200px)!important;padding-top:var(--hero-pt)!important;padding-bottom:var(--ocaso)!important;min-height:0!important;margin-bottom:0!important}
+  html body #inicio .hero-in{flex:0 0 auto!important;padding-bottom:0!important}
+  html body #inicio .hero-copy{padding-top:0!important}
+  html body #inicio .hero-demo{position:relative!important;z-index:2!important;margin-top:28px!important}
+  html body #inicio .hero-demo .hero-video{max-width:960px!important}
+  html body #inicio .hero-demo .video-frame{border-radius:18px!important}
+  @media (max-width:959px){html body section.hero#inicio{--hero-pt:90px!important}}
+  /* Edificios quietos: sin acercamiento al bajar */
+  html body #inicio .hero-foto,html body #inicio .hero-foto img{transform:none!important}
+}
