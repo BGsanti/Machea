@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { puede } from "@/auth/permisos";
 import { ejemplosPermitidos } from "@/auth/servidor";
 import { requerirUsuario } from "@/auth/sesion";
+import { leerAlta } from "@/crm/alta/pasos";
+import { PuestaEnMarcha } from "@/crm/alta/puesta-en-marcha";
 import { monedas } from "@/crm/opciones";
 import { PERFILES } from "@/crm/perfiles";
 import { consumoDelMes } from "@/crm/servidor/consumo";
@@ -18,6 +20,7 @@ export default async function Configuracion() {
   const usuario = await requerirUsuario();
   const [config, usuarios, interna] = await Promise.all([obtenerConfiguracion(), listaUsuarios(), empresaEsInterna()]);
   const admin = puede(usuario.rol, "configurar");
+  const alta = leerAlta(config.onboarding);
   const consumo = admin ? await consumoDelMes() : null;
 
   return (
@@ -38,6 +41,7 @@ export default async function Configuracion() {
               .map((p) => ({ valor: p.id, etiqueta: p.etiqueta, descripcion: p.descripcion }))}
           />
         </Tarjeta>
+        {Object.keys(alta).length ? <PuestaEnMarcha alta={alta} admin={admin} /> : null}
         <Tarjeta titulo="Equipo" icono={<Icono nombre="Users" className="size-4 text-slate-500" />}>
           <div className="flex flex-wrap items-center justify-between gap-3">
             <p className="text-sm text-slate-600">

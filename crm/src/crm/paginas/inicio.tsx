@@ -23,6 +23,8 @@ import { PaginaMiDia } from "./mi-dia";
 import { AvisoLeadsAtascados } from "./leads-atascados";
 import { PanelGerente } from "./panel-gerente";
 import { PrimerosPasos, type PasoInicial } from "./inicio-cliente";
+import { leerAlta, resumenAlta } from "../alta/pasos";
+import { PuestaEnMarcha } from "../alta/puesta-en-marcha";
 
 export async function PaginaInicio({ usuario, app, parametros = {} }: { usuario: Usuario; app: string; parametros?: Record<string, string | string[] | undefined> }) {
   // Un asesor ve «Mi día»: solo lo suyo. El gerente, el dueño y quien solo consulta ven el panel del equipo.
@@ -36,6 +38,9 @@ export async function PaginaInicio({ usuario, app, parametros = {} }: { usuario:
   const [prefs, config, vistos] = await Promise.all([obtenerPreferencias(usuario.id), obtenerConfiguracion(), recientes(usuario.id, 8)]);
 
   const perfil = perfilDe(config.perfil);
+  // La puesta en marcha (agentes, número, WhatsApp, plantillas) se muestra hasta que todo esté listo.
+  const altaGuardada = leerAlta(config.onboarding);
+  const alta = Object.keys(altaGuardada).length && !resumenAlta(altaGuardada).completa ? altaGuardada : null;
   const [[conLeads], [conLlamadas], [conEventos], [conTareas], [conFormularios], tareasHoy, citas] = await Promise.all([
     db.select({ n: count() }).from(candidatos).where(eq(candidatos.empresaId, empresaId)),
     db.select({ n: count() }).from(tareas).where(and(eq(tareas.empresaId, empresaId), eq(tareas.tipo, "llamada"))),
@@ -97,6 +102,8 @@ export async function PaginaInicio({ usuario, app, parametros = {} }: { usuario:
       {/* Una cuenta nueva (sin ningún lead) ve primero qué hacer, no una pared de ceros: la guía va arriba y el panel del
           equipo aparece cuando llega el primer lead. Con leads, el panel va primero y la guía queda debajo. */}
       {cuentaNueva ? null : <PanelGerente r={resumen} dias={dias} />}
+
+      {alta && usuario.rol === "admin" ? <PuestaEnMarcha alta={alta} admin /> : null}
 
       {completos ? null : <PrimerosPasos pasos={pasos} esAdmin={usuario.rol === "admin"} sinLeads={cuentaNueva} oculto={primerosPasosOcultos} />}
 

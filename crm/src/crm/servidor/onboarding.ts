@@ -5,6 +5,7 @@ import { requerirUsuario } from "@/auth/sesion";
 import { bd } from "@/db/cliente";
 import { configuracion, empresas } from "@/db/esquema";
 import { validarBienvenida, type RespuestasBienvenida } from "../onboarding/datos";
+import { altaInicial, leerAlta } from "../alta/pasos";
 import { pedirAgentes } from "./agentes";
 import { obtenerConfiguracion } from "./consultas";
 
@@ -22,32 +23,35 @@ export async function completarBienvenida(respuestas: RespuestasBienvenida): Pro
   const v = validarBienvenida(respuestas);
   if (!v.ok) return { ok: false, error: v.error };
   const { datos } = v;
-  await obtenerConfiguracion(); // crea la fila de configuración si todavía no existe
+  const previa = await obtenerConfiguracion(); // crea la fila de configuración si todavía no existe
   const db = await bd();
+  // Sus agentes de voz y de texto en Dapta, ya con su nombre y su sitio. No espera resultado: si falla, la empresa entra igual.
+  const agentesPedidos = await pedirAgentes({ cuentaId: usuario.empresaId, nombre: datos.nombre, sitio: datos.sitio });
+  // El estado de alta (agentes, número, WhatsApp, plantillas): si ya lo tenía de antes, no se reinicia al volver a guardar.
+  const altaPrevia = leerAlta(previa.onboarding);
+  const alta = Object.keys(altaPrevia).length ? altaPrevia : altaInicial(new Date(), agentesPedidos ? "pedidos" : "fallaron");
   await db
     .update(configuracion)
     .set({
       nombreEmpresa: datos.nombre,
       marcaColores: datos.colores,
-      onboarding: { sitio: datos.sitio, sistema: datos.sistema, sistemaOtro: datos.sistemaOtro, dolores: datos.dolores, omitido: false },
+      onboarding: { sitio: datos.sitio, sistema: datos.sistema, sistemaOtro: datos.sistemaOtro, dolores: datos.dolores, omitido: false, alta },
       onboardingEn: new Date(),
       actualizadoEn: new Date(),
     })
     .where(eq(configuracion.empresaId, usuario.empresaId));
   await db.update(empresas).set({ nombre: datos.nombre }).where(eq(empresas.id, usuario.empresaId));
-  // Sus agentes de voz y de texto en Dapta, ya con su nombre y su sitio. No espera resultado: si falla, la empresa entra igual.
-  await pedirAgentes({ cuentaId: usuario.empresaId, nombre: datos.nombre, sitio: datos.sitio });
   return { ok: true, nombre: datos.nombre };
 }
 
 /** «Hacerlo después»: la bienvenida deja de interrumpir; se puede completar más tarde desde Configuración. */
 export async function omitirBienvenida(): Promise<ResultadoBienvenida> {
   const usuario = await requerirUsuario();
-  await obtenerConfiguracion();
+  const previa = await obtenerConfiguracion();
   const db = await bd();
   await db
     .update(configuracion)
-    .set({ onboarding: { omitido: true }, onboardingEn: new Date(), actualizadoEn: new Date() })
+    .set({ onboarding: { ...(previa.onboarding ?? {}), omitido: true }, onboardingEn: new Date(), actualizadoEn: new Date() })
     .where(eq(configuracion.empresaId, usuario.empresaId));
   return { ok: true };
 }
