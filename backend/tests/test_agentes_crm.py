@@ -30,8 +30,12 @@ class Enganche(unittest.TestCase):
     def setUp(self):
         self.guardado = {k: os.environ.pop(k, None) for k in ENV}
         self.altas = []
+        self.avisos = []
+        self.resultado = {"voz": {"estado": "creado"}, "texto": {"estado": "ya_existia"}}
         self.original = agentes.aprovisionar_todo
-        agentes.aprovisionar_todo = lambda perfil, cliente=None: self.altas.append(perfil) or {}
+        self.original_aviso = agentes_crm._avisar_al_crm
+        agentes.aprovisionar_todo = lambda perfil, cliente=None: self.altas.append(perfil) or self.resultado
+        agentes_crm._avisar_al_crm = lambda cuenta, estado, nota="", abrir=None: self.avisos.append((cuenta, estado, nota)) or True
         agentes_crm.configurar_cuentas(Cuentas({CUENTA: {"id": CUENTA, "estado": "aprobada", "tipo": "constructora"}}))
         app = FastAPI()
         app.include_router(agentes_crm.router)
@@ -39,6 +43,7 @@ class Enganche(unittest.TestCase):
 
     def tearDown(self):
         agentes.aprovisionar_todo = self.original
+        agentes_crm._avisar_al_crm = self.original_aviso
         agentes_crm.configurar_cuentas(None)
         for k, v in self.guardado.items():
             os.environ.pop(k, None)
@@ -82,6 +87,33 @@ class Enganche(unittest.TestCase):
         p = self.altas[0]
         self.assertEqual((p.cuenta_id, p.nombre, p.tipo, p.sitio), (CUENTA, "Constructora Aurora", "constructora", "aurora.co"))
 
+    def test_al_terminar_avisa_al_crm_que_los_agentes_estan_listos(self):
+        self.encender()
+        self.pedir()
+        self.assertEqual(self.avisos, [(CUENTA, "listo", "")])
+
+    def test_si_un_agente_falla_avisa_error_sin_datos_internos(self):
+        self.encender()
+        self.resultado = {"voz": {"estado": "creado"}, "texto": {"estado": "error", "detalle": "token abc123"}}
+        self.pedir()
+        cuenta, estado, nota = self.avisos[0]
+        self.assertEqual((cuenta, estado), (CUENTA, "error"))
+        self.assertIn("texto", nota)
+        self.assertNotIn("abc123", nota)
+
+    def test_si_el_alta_lanza_o_no_devuelve_nada_avisa_error(self):
+        self.encender()
+        self.resultado = {}
+        self.pedir()
+        agentes.aprovisionar_todo = lambda perfil, cliente=None: (_ for _ in ()).throw(RuntimeError("boom"))
+        self.pedir()
+        self.assertEqual([a[1] for a in self.avisos], ["error", "error"])
+
+    def test_con_los_agentes_apagados_no_avisa(self):
+        os.environ["AGENTES_CRM_SECRET"] = SECRETO
+        self.pedir()
+        self.assertEqual(self.avisos, [])
+
     def test_cuenta_inexistente_pendiente_o_de_equipo_es_404(self):
         self.encender()
         otra = "99999999-2222-3333-4444-555555555555"
@@ -108,6 +140,51 @@ class Enganche(unittest.TestCase):
 
         agentes_crm.configurar_cuentas(Rota())
         self.assertEqual(self.pedir().status_code, 503)
+
+
+class AvisoAlCrm(unittest.TestCase):
+    """El aviso en sí, sin red: se le pasa un «abrir» falso."""
+
+    def setUp(self):
+        self.guardado = {k: os.environ.pop(k, None) for k in ENV + ["CRM_URL"]}
+
+    def tearDown(self):
+        for k, v in self.guardado.items():
+            os.environ.pop(k, None)
+            if v is not None:
+                os.environ[k] = v
+
+    def test_sin_secreto_no_llama(self):
+        llamadas = []
+        self.assertFalse(agentes_crm._avisar_al_crm(CUENTA, "listo", abrir=lambda *a, **k: llamadas.append(a)))
+        self.assertEqual(llamadas, [])
+
+    def test_manda_el_paso_agentes_con_el_secreto_a_la_ruta_del_crm(self):
+        os.environ["AGENTES_CRM_SECRET"] = SECRETO
+        visto = {}
+
+        class Resp:
+            status = 200
+            def __enter__(self): return self
+            def __exit__(self, *a): return False
+
+        def abrir(pedido, timeout):
+            visto["url"], visto["cuerpo"], visto["secreto"] = pedido.full_url, pedido.data, pedido.get_header("X-machea-secreto")
+            return Resp()
+
+        self.assertTrue(agentes_crm._avisar_al_crm(CUENTA, "listo", abrir=abrir))
+        self.assertEqual(visto["url"], "https://www.machea.co/crm/api/alta")
+        self.assertEqual(visto["secreto"], SECRETO)
+        self.assertIn(b'"paso": "agentes"', visto["cuerpo"])
+        self.assertIn(b'"estado": "listo"', visto["cuerpo"])
+
+    def test_una_caida_de_red_no_lanza(self):
+        os.environ["AGENTES_CRM_SECRET"] = SECRETO
+
+        def abrir(*a, **k):
+            raise OSError("sin red")
+
+        self.assertFalse(agentes_crm._avisar_al_crm(CUENTA, "listo", abrir=abrir))
 
 
 if __name__ == "__main__":

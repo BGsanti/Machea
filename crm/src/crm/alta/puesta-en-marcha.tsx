@@ -65,7 +65,7 @@ function Fila({ paso, alta, admin, destacado }: { paso: PasoAlta; alta: Alta; ad
           {et.texto}
         </span>
       </div>
-      {registro.estado === "error" && registro.nota ? <p className="mt-2 pl-11 text-sm text-red-700">{registro.nota}</p> : null}
+      {registro.estado === "error" && registro.nota ? <p className="mt-2 ml-11 w-fit max-w-full rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700">{registro.nota}</p> : null}
       {paso === "numero" && registro.valor && registro.estado !== "cliente" ? (
         <p className="mt-2 pl-11 text-sm text-slate-600">
           Número: <span className="font-medium text-slate-800">{formatoNumeroCo(registro.valor)}</span>
@@ -117,15 +117,15 @@ function FormularioNumero() {
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? "alta-numero-error" : undefined}
         />
-        {error ? (
-          <p id="alta-numero-error" role="alert" className="mt-1 max-w-sm text-xs text-red-700">
-            {error}
-          </p>
-        ) : null}
       </div>
       <Boton type="submit" variante="primario" icono="PhoneCall" cargando={ocupado} disabled={!texto.trim()}>
         Enviar número
       </Boton>
+      {error ? (
+        <p id="alta-numero-error" role="alert" className="animate-bajar w-full rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700">
+          {error}
+        </p>
+      ) : null}
     </form>
   );
 }
@@ -152,7 +152,7 @@ function BotonHecho({ paso }: { paso: PasoAlta }) {
         Ya lo hice
       </Boton>
       {error ? (
-        <p role="alert" className="mt-1 text-xs text-red-700">
+        <p role="alert" className="animate-bajar mt-2 w-fit rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700">
           {error}
         </p>
       ) : null}

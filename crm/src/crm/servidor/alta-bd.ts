@@ -28,3 +28,10 @@ export async function cambiarPasoDeEmpresa(empresaId: string, paso: PasoAlta, es
   const alta = await altaDe(empresaId);
   return guardarAlta(empresaId, conPaso(alta, paso, estado, new Date(), nota));
 }
+
+/** El nombre de la empresa, para los avisos al equipo. Vacío si no se encuentra. */
+export async function nombreDeLaEmpresa(empresaId: string): Promise<string> {
+  const db = await bd();
+  const [f] = await db.select({ nombre: configuracion.nombreEmpresa }).from(configuracion).where(eq(configuracion.empresaId, empresaId)).limit(1);
+  return f?.nombre ?? "";
+}

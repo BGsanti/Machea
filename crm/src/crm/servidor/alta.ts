@@ -2,8 +2,9 @@
 
 import { revalidatePath } from "next/cache";
 import { requerirUsuario } from "@/auth/sesion";
-import { conParteDeLaEmpresa, esPaso, normalizarNumeroCo } from "../alta/pasos";
-import { altaDe, guardarAlta } from "./alta-bd";
+import { conParteDeLaEmpresa, DEFINICION, esPaso, normalizarNumeroCo } from "../alta/pasos";
+import { altaDe, guardarAlta, nombreDeLaEmpresa } from "./alta-bd";
+import { avisarAlEquipo, textoAviso } from "./alta-aviso";
 
 export interface ResultadoAlta {
   ok: boolean;
@@ -19,6 +20,7 @@ export async function avisarParteHecha(paso: string): Promise<ResultadoAlta> {
   const nueva = conParteDeLaEmpresa(alta, paso, new Date());
   if (!nueva) return { ok: false, error: "Este paso ya no necesita nada de tu parte." };
   await guardarAlta(usuario.empresaId, nueva);
+  await avisarAlEquipo(textoAviso(await nombreDeLaEmpresa(usuario.empresaId), DEFINICION[paso].titulo));
   revalidatePath("/", "layout");
   return { ok: true };
 }
@@ -33,6 +35,7 @@ export async function enviarNumero(texto: string): Promise<ResultadoAlta> {
   const nueva = conParteDeLaEmpresa(alta, "numero", new Date(), numero);
   if (!nueva) return { ok: false, error: "Tu número ya está en revisión o verificado." };
   await guardarAlta(usuario.empresaId, nueva);
+  await avisarAlEquipo(textoAviso(await nombreDeLaEmpresa(usuario.empresaId), DEFINICION.numero.titulo, numero));
   revalidatePath("/", "layout");
   return { ok: true };
 }

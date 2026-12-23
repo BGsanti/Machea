@@ -11,10 +11,12 @@ mismo en Render y en el CRM. Sin él el endpoint responde 503. La creación en s
 
 import hashlib
 import hmac
+import json
 import logging
 import os
 import re
-from typing import Any, Dict, Optional
+import urllib.request
+from typing import Any, Dict, Optional, Tuple
 
 from fastapi import APIRouter, BackgroundTasks, Header, HTTPException
 from pydantic import BaseModel, Field
@@ -50,11 +52,50 @@ def _iguales(a: str, b: str) -> bool:
     return hmac.compare_digest(hashlib.sha256(a.encode()).digest(), hashlib.sha256(b.encode()).digest())
 
 
+_BIEN = ("creado", "ya_existia")
+
+
+def _crm_url() -> str:
+    return (os.environ.get("CRM_URL") or "https://www.machea.co/crm").rstrip("/")
+
+
+def _veredicto(resultados: Dict[str, Dict[str, Any]]) -> Tuple[str, str]:
+    """('listo', '') si la voz y el texto quedaron; ('error', motivo) si alguno falló. Sin datos internos en el motivo."""
+    mal = [canal for canal, res in resultados.items() if (res or {}).get("estado") not in _BIEN]
+    if not mal:
+        return "listo", ""
+    return "error", "No se pudo crear el agente de " + " y ".join(mal) + ". Machea lo revisa."
+
+
+def _avisar_al_crm(cuenta_id: str, estado: str, nota: str = "", abrir=urllib.request.urlopen) -> bool:
+    """Le dice al CRM cómo terminó el alta (paso «agentes» del estado de alta de la empresa). Nunca lanza."""
+    secreto = _secreto()
+    if not secreto:
+        return False
+    cuerpo = {"empresaId": cuenta_id, "paso": "agentes", "estado": estado}
+    if nota:
+        cuerpo["nota"] = nota
+    pedido = urllib.request.Request(_crm_url() + "/api/alta", data=json.dumps(cuerpo).encode(), method="POST",
+                                    headers={"content-type": "application/json", "x-machea-secreto": secreto})
+    try:
+        with abrir(pedido, timeout=8) as r:
+            return 200 <= getattr(r, "status", 200) < 300
+    except Exception as exc:
+        logger.error("agentes: no se pudo avisar al CRM del alta de %s: %s", cuenta_id[:8], type(exc).__name__)
+        return False
+
+
 def _crear(perfil: agentes.PerfilEmpresa) -> None:
     try:
-        agentes.aprovisionar_todo(perfil)
+        resultados = agentes.aprovisionar_todo(perfil)
     except Exception as exc:                          # nunca debe quedar una tarea de fondo sin avisar
         logger.error("agentes: falló el alta de %s: %s", perfil.cuenta_id[:8], type(exc).__name__)
+        resultados = {}
+    if not resultados:
+        _avisar_al_crm(perfil.cuenta_id, "error", "No se pudieron crear los agentes. Machea lo revisa.")
+        return
+    estado, nota = _veredicto(resultados)
+    _avisar_al_crm(perfil.cuenta_id, estado, nota)
 
 
 @router.post("/api/agentes/aprovisionar", status_code=202)
