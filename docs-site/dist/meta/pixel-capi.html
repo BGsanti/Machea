@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="es" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pixel y API de Conversiones · Documentación de Machea</title>
+<meta name="description" content="Cómo le contamos a Meta qué leads se convirtieron para que optimice los anuncios.">
+<meta name="robots" content="noindex,nofollow">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="../assets/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../assets/docs.css">
+<script>try{var t=localStorage.getItem('machea-docs-tema');if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
+</head>
+<body>
+<header class="top">
+  <button class="burger" aria-label="Abrir el menú" aria-expanded="false">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+  </button>
+  <a class="brand" href="../index.html"><img src="../assets/favicon.svg" alt="" width="26" height="26"><b>machea</b><span>Docs</span></a>
+  <button class="buscar" type="button" aria-label="Buscar en la documentación">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+    <span>Buscar…</span><kbd>/</kbd>
+  </button>
+  <a class="ext" href="https://www.machea.co" rel="noopener">machea.co</a>
+  <button class="tema" type="button" aria-label="Cambiar entre tema claro y oscuro">
+    <svg class="i-luna" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+    <svg class="i-sol" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+  </button>
+</header>
+<div class="capa" hidden></div>
+<div class="layout">
+  <nav class="lado" aria-label="Documentación"><div class="sec"><p>Primeros pasos</p><ul><li><a href="../index.html">Introducción</a></li><li><a href="../arquitectura.html">Arquitectura y señales</a></li></ul></div><div class="sec"><p>WhatsApp</p><ul><li><a href="../whatsapp/que-es.html">WhatsApp Business Platform</a></li><li><a href="../whatsapp/conectar-empresa.html">Conectar el WhatsApp de una empresa</a></li><li><a href="../whatsapp/webhooks.html">Recibir mensajes (webhooks)</a></li><li><a href="../whatsapp/enviar-mensajes.html">Enviar mensajes y plantillas</a></li><li><a href="../whatsapp/costos-y-reglas.html">Costos y reglas</a></li></ul></div><div class="sec"><p>Meta</p><ul><li><a href="../meta/lead-ads.html">Lead Ads</a></li><li><a class="on" aria-current="page" href="../meta/pixel-capi.html">Pixel y API de Conversiones</a></li><li><a href="../meta/instagram-messenger.html">Instagram y Messenger</a></li></ul></div><div class="sec"><p>Señales de captación</p><ul><li><a href="../senales/formulario-match.html">Formulario de match</a></li><li><a href="../senales/landing-demo.html">Landing y demo con marca</a></li></ul></div><div class="sec"><p>Agentes</p><ul><li><a href="../agentes/webhooks-dapta.html">Webhooks de Dapta</a></li><li><a href="../agentes/alta-agentes.html">Alta de agentes y estado de alta</a></li></ul></div><div class="sec"><p>Referencia</p><ul><li><a href="../referencia/endpoints.html">Endpoints</a></li><li><a href="../referencia/variables.html">Variables de entorno</a></li><li><a href="../referencia/seguridad.html">Seguridad y datos personales</a></li><li><a href="../referencia/estado.html">Estado y pendientes</a></li></ul></div></nav>
+  <main class="art" id="contenido">
+    <article>
+      <h1 id="pixel-y-api-de-conversiones">Pixel y API de Conversiones</h1>
+<p><span class="badge plan">Planeado</span></p>
+<p>Meta optimiza los anuncios de una empresa según los eventos que recibe: <code>Lead</code> (dejó sus datos), <code>Schedule</code> (agendó una visita), <code>Purchase</code> (compró). Para que esa señal sea confiable y no se pierda por bloqueadores de anuncios, se envía <strong>dos veces</strong>: desde el navegador (<strong>Pixel</strong>) y desde el servidor (<strong>API de Conversiones</strong>, <em>CAPI</em>), y Meta las une.</p>
+<div class="admonition note">
+<p class="admonition-title">Por qué importa para Machea</p>
+<p>Lo que hace Machea (perfilar y agendar) produce información valiosa que el anunciante no tiene: <strong>quién es un lead caliente y quién agendó</strong>. Enviarla de vuelta a Meta le enseña al algoritmo a buscar más gente como esa. Es uno de los argumentos de venta más fuertes del producto.</p>
+</div>
+<h2 id="las-dos-mitades">Las dos mitades</h2>
+<table>
+<thead>
+<tr>
+<th></th>
+<th><strong>Pixel</strong> (navegador)</th>
+<th><strong>API de Conversiones</strong> (servidor)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Dónde corre</td>
+<td>En la página de la empresa</td>
+<td>En nuestro backend o CRM</td>
+</tr>
+<tr>
+<td>Qué dispara</td>
+<td>Evento al enviar el formulario</td>
+<td>Evento al crear el lead y al cambiar su etapa</td>
+</tr>
+<tr>
+<td>Se bloquea con adblock</td>
+<td>Sí</td>
+<td>No</td>
+</tr>
+<tr>
+<td>Datos</td>
+<td>Cookies <code>_fbp</code> y <code>_fbc</code></td>
+<td>Teléfono y correo <strong>con hash</strong></td>
+</tr>
+</tbody>
+</table>
+<h2 id="pixel-en-el-formulario">Pixel: en el formulario</h2>
+<p>En el formulario o la landing de la empresa, al enviarse con éxito:</p>
+<div class="codehilite"><pre><span></span><code><span class="c1">// eventID único por envío: es lo que permite deduplicar con el servidor</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">eventID</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">crypto</span><span class="p">.</span><span class="nx">randomUUID</span><span class="p">();</span>
+<span class="nx">fbq</span><span class="p">(</span><span class="s1">'track'</span><span class="p">,</span><span class="w"> </span><span class="s1">'Lead'</span><span class="p">,</span><span class="w"> </span><span class="p">{},</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">eventID</span><span class="w"> </span><span class="p">});</span>
+<span class="c1">// ...y se manda el mismo eventID junto con el lead al CRM</span>
+<span class="nx">fetch</span><span class="p">(</span><span class="s1">'/crm/api/quiz/'</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="nx">slug</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="s1">'/leads'</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">method</span><span class="o">:</span><span class="w"> </span><span class="s1">'POST'</span><span class="p">,</span><span class="w"> </span><span class="nx">body</span><span class="o">:</span><span class="w"> </span><span class="nb">JSON</span><span class="p">.</span><span class="nx">stringify</span><span class="p">({</span><span class="w"> </span><span class="p">...</span><span class="nx">datos</span><span class="p">,</span><span class="w"> </span><span class="nx">eventId</span><span class="o">:</span><span class="w"> </span><span class="nx">eventID</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">});</span>
+</code></pre></div>
+
+<h2 id="api-de-conversiones-desde-el-servidor">API de Conversiones: desde el servidor</h2>
+<div class="codehilite"><pre><span></span><code>POST https://graph.facebook.com/v{VERSION}/{PIXEL_ID}/events?access_token={TOKEN}
+</code></pre></div>
+
+<div class="codehilite"><pre><span></span><code><span class="p">{</span>
+<span class="w">  </span><span class="nt">"data"</span><span class="p">:</span><span class="w"> </span><span class="p">[{</span>
+<span class="w">    </span><span class="nt">"event_name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Lead"</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"event_time"</span><span class="p">:</span><span class="w"> </span><span class="mi">1798000000</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"event_id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"6f1c…"</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"action_source"</span><span class="p">:</span><span class="w"> </span><span class="s2">"website"</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"event_source_url"</span><span class="p">:</span><span class="w"> </span><span class="s2">"https://www.machea.co/experiencia/?f=mi-inmobiliaria"</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"user_data"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">"ph"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"&lt;sha256 del teléfono normalizado&gt;"</span><span class="p">],</span>
+<span class="w">      </span><span class="nt">"em"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"&lt;sha256 del correo en minúsculas&gt;"</span><span class="p">],</span>
+<span class="w">      </span><span class="nt">"fbc"</span><span class="p">:</span><span class="w"> </span><span class="s2">"fb.1.1798000000.AbC…"</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"fbp"</span><span class="p">:</span><span class="w"> </span><span class="s2">"fb.1.1798000000.1234567890"</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"client_ip_address"</span><span class="p">:</span><span class="w"> </span><span class="s2">"…"</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"client_user_agent"</span><span class="p">:</span><span class="w"> </span><span class="s2">"…"</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">  </span><span class="p">}]</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<p>Reglas que dicta Meta:</p>
+<ul>
+<li><strong>Deduplicación:</strong> Meta une un evento del Pixel y uno del servidor si traen el mismo <code>event_id</code> <strong>y</strong> el mismo <code>event_name</code>, dentro de las 48 horas.</li>
+<li><strong>Hash:</strong> teléfono, correo y demás datos personales se envían con <strong>SHA-256</strong>, ya normalizados (correo en minúsculas y sin espacios; teléfono solo dígitos con código de país). Nunca se envían en claro.</li>
+<li><strong>Antigüedad:</strong> <code>event_time</code> puede ser de hasta 7 días atrás. Si alguno supera ese plazo, la solicitud entera falla.</li>
+<li><strong>Prueba:</strong> los eventos aparecen en el Administrador de eventos → <strong>Probar eventos</strong>.</li>
+</ul>
+<div class="codehilite"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">hashlib</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">sha256</span><span class="p">(</span><span class="n">valor</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+    <span class="k">return</span> <span class="n">hashlib</span><span class="o">.</span><span class="n">sha256</span><span class="p">(</span><span class="n">valor</span><span class="o">.</span><span class="n">encode</span><span class="p">())</span><span class="o">.</span><span class="n">hexdigest</span><span class="p">()</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">usuario_meta</span><span class="p">(</span><span class="n">lead</span><span class="p">):</span>
+    <span class="n">telefono</span> <span class="o">=</span> <span class="s2">""</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">c</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">lead</span><span class="o">.</span><span class="n">telefono</span> <span class="k">if</span> <span class="n">c</span><span class="o">.</span><span class="n">isdigit</span><span class="p">())</span>        <span class="c1"># 573001234567</span>
+    <span class="k">return</span> <span class="p">{</span><span class="s2">"ph"</span><span class="p">:</span> <span class="p">[</span><span class="n">sha256</span><span class="p">(</span><span class="n">telefono</span><span class="p">)],</span> <span class="s2">"em"</span><span class="p">:</span> <span class="p">[</span><span class="n">sha256</span><span class="p">(</span><span class="n">lead</span><span class="o">.</span><span class="n">correo</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span><span class="o">.</span><span class="n">lower</span><span class="p">())]</span> <span class="k">if</span> <span class="n">lead</span><span class="o">.</span><span class="n">correo</span> <span class="k">else</span> <span class="p">[]}</span>
+</code></pre></div>
+
+<h2 id="que-eventos-enviaremos">Qué eventos enviaremos</h2>
+<table>
+<thead>
+<tr>
+<th>Momento en el CRM</th>
+<th>Evento a Meta</th>
+<th>Por qué</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Se crea el lead</td>
+<td><code>Lead</code></td>
+<td>El básico</td>
+</tr>
+<tr>
+<td>Manuela lo califica caliente</td>
+<td><code>Lead</code> con valor alto (o evento personalizado <code>LeadCaliente</code>)</td>
+<td>Para que Meta busque más así</td>
+</tr>
+<tr>
+<td>Se agenda una visita</td>
+<td><code>Schedule</code></td>
+<td>Intención fuerte</td>
+</tr>
+<tr>
+<td>Se cierra la venta</td>
+<td><code>Purchase</code> con el valor</td>
+<td>Optimizar por ventas reales</td>
+</tr>
+</tbody>
+</table>
+<h2 id="atribucion-capturar-de-donde-viene-el-lead">Atribución: capturar de dónde viene el lead</h2>
+<p>Para unir un lead con su anuncio, el formulario debe guardar lo que trae la URL y las cookies cuando la persona llega:</p>
+<ul>
+<li><code>utm_source</code>, <code>utm_medium</code>, <code>utm_campaign</code>, <code>utm_content</code> (la landing de Machea ya lee los <code>utm_*</code>).</li>
+<li><code>fbclid</code>, el identificador del clic de Facebook; con él se arma la cookie <code>_fbc</code>.</li>
+<li>Las cookies <code>_fbp</code> y <code>_fbc</code>.</li>
+</ul>
+<p>Todo se guarda como <code>atribucion</code> del lead (ver <a href="../arquitectura.html">el contrato del lead</a>).</p>
+<h2 id="configuracion-por-empresa">Configuración por empresa</h2>
+<p>Cada empresa tiene su propio Pixel y su propio token de la API de Conversiones. Se guardan en su configuración, cifrados:</p>
+<table>
+<thead>
+<tr>
+<th>Campo</th>
+<th>Dónde se obtiene</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ID del Pixel (dataset)</td>
+<td>Administrador de eventos de la empresa</td>
+</tr>
+<tr>
+<td>Token de acceso de CAPI</td>
+<td>Administrador de eventos → Configuración → Generar token</td>
+</tr>
+</tbody>
+</table>
+<h2 id="fuente-oficial">Fuente oficial</h2>
+<ul>
+<li><a href="https://developers.facebook.com/documentation/ads-commerce/conversions-api/deduplicate-pixel-and-server-events">Deduplicar eventos del Pixel y de CAPI</a></li>
+<li><a href="https://developers.facebook.com/documentation/ads-commerce/conversions-api/parameters/server-event">Parámetros del evento de servidor</a></li>
+<li><a href="https://developers.facebook.com/documentation/ads-commerce/conversions-api/guides/end-to-end-implementation">Implementación de principio a fin</a></li>
+</ul>
+    </article>
+    <nav class="pager" aria-label="Páginas vecinas"><a class="ant" href="../meta/lead-ads.html"><span>← Anterior</span><b>Lead Ads</b></a><a class="sig" href="../meta/instagram-messenger.html"><span>Siguiente →</span><b>Instagram y Messenger</b></a></nav>
+    <footer class="pie">Documentación interna de Machea · Actualizada el 23/12/2026 · <a href="../referencia/estado.html">Estado y pendientes</a></footer>
+  </main>
+  <aside class="der" aria-label="En esta página"><p class="toc-t">En esta página</p><ul><li><a href="#las-dos-mitades">Las dos mitades</a></li><li><a href="#pixel-en-el-formulario">Pixel: en el formulario</a></li><li><a href="#api-de-conversiones-desde-el-servidor">API de Conversiones: desde el servidor</a></li><li><a href="#que-eventos-enviaremos">Qué eventos enviaremos</a></li><li><a href="#atribucion-capturar-de-donde-viene-el-lead">Atribución: capturar de dónde viene el lead</a></li><li><a href="#configuracion-por-empresa">Configuración por empresa</a></li><li><a href="#fuente-oficial">Fuente oficial</a></li></ul></aside>
+</div>
+<div class="modal" role="dialog" aria-modal="true" aria-label="Buscar" hidden>
+  <div class="caja">
+    <input type="search" placeholder="Buscar en la documentación…" aria-label="Buscar" autocomplete="off">
+    <ul class="res"></ul>
+    <p class="ayuda">↑↓ para moverte · Enter para abrir · Esc para cerrar</p>
+  </div>
+</div>
+<script>window.__BASE__="../";</script>
+<script src="../assets/search-index.js"></script>
+<script src="../assets/docs.js"></script>
+</body>
+</html>

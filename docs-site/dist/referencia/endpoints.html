@@ -1,0 +1,455 @@
+<!doctype html>
+<html lang="es" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Referencia de endpoints · Documentación de Machea</title>
+<meta name="description" content="Todos los endpoints de Machea, existentes y planeados, con su autenticación.">
+<meta name="robots" content="noindex,nofollow">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="../assets/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../assets/docs.css">
+<script>try{var t=localStorage.getItem('machea-docs-tema');if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
+</head>
+<body>
+<header class="top">
+  <button class="burger" aria-label="Abrir el menú" aria-expanded="false">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+  </button>
+  <a class="brand" href="../index.html"><img src="../assets/favicon.svg" alt="" width="26" height="26"><b>machea</b><span>Docs</span></a>
+  <button class="buscar" type="button" aria-label="Buscar en la documentación">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+    <span>Buscar…</span><kbd>/</kbd>
+  </button>
+  <a class="ext" href="https://www.machea.co" rel="noopener">machea.co</a>
+  <button class="tema" type="button" aria-label="Cambiar entre tema claro y oscuro">
+    <svg class="i-luna" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+    <svg class="i-sol" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+  </button>
+</header>
+<div class="capa" hidden></div>
+<div class="layout">
+  <nav class="lado" aria-label="Documentación"><div class="sec"><p>Primeros pasos</p><ul><li><a href="../index.html">Introducción</a></li><li><a href="../arquitectura.html">Arquitectura y señales</a></li></ul></div><div class="sec"><p>WhatsApp</p><ul><li><a href="../whatsapp/que-es.html">WhatsApp Business Platform</a></li><li><a href="../whatsapp/conectar-empresa.html">Conectar el WhatsApp de una empresa</a></li><li><a href="../whatsapp/webhooks.html">Recibir mensajes (webhooks)</a></li><li><a href="../whatsapp/enviar-mensajes.html">Enviar mensajes y plantillas</a></li><li><a href="../whatsapp/costos-y-reglas.html">Costos y reglas</a></li></ul></div><div class="sec"><p>Meta</p><ul><li><a href="../meta/lead-ads.html">Lead Ads</a></li><li><a href="../meta/pixel-capi.html">Pixel y API de Conversiones</a></li><li><a href="../meta/instagram-messenger.html">Instagram y Messenger</a></li></ul></div><div class="sec"><p>Señales de captación</p><ul><li><a href="../senales/formulario-match.html">Formulario de match</a></li><li><a href="../senales/landing-demo.html">Landing y demo con marca</a></li></ul></div><div class="sec"><p>Agentes</p><ul><li><a href="../agentes/webhooks-dapta.html">Webhooks de Dapta</a></li><li><a href="../agentes/alta-agentes.html">Alta de agentes y estado de alta</a></li></ul></div><div class="sec"><p>Referencia</p><ul><li><a class="on" aria-current="page" href="../referencia/endpoints.html">Endpoints</a></li><li><a href="../referencia/variables.html">Variables de entorno</a></li><li><a href="../referencia/seguridad.html">Seguridad y datos personales</a></li><li><a href="../referencia/estado.html">Estado y pendientes</a></li></ul></div></nav>
+  <main class="art" id="contenido">
+    <article>
+      <h1 id="referencia-de-endpoints">Referencia de endpoints</h1>
+<p>Hay dos servicios con dominios distintos:</p>
+<table>
+<thead>
+<tr>
+<th>Servicio</th>
+<th>Base URL</th>
+<th>Dónde corre</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Backend (API)</strong></td>
+<td><code>https://machea-api.onrender.com</code></td>
+<td>Render</td>
+</tr>
+<tr>
+<td><strong>CRM y quiz</strong></td>
+<td><code>https://www.machea.co/crm</code></td>
+<td>Vercel</td>
+</tr>
+</tbody>
+</table>
+<h2 id="backend-api">Backend (API)</h2>
+<h3 id="publicos">Públicos</h3>
+<table>
+<thead>
+<tr>
+<th>Método</th>
+<th>Ruta</th>
+<th>Para qué</th>
+<th>Auth</th>
+<th>Estado</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>GET</td>
+<td><code>/api/health</code></td>
+<td>¿Está vivo?</td>
+<td>Ninguna</td>
+<td><span class="badge ok">Hoy</span></td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/api/demo/solicitar</code></td>
+<td>Pedir una demo con la marca de la empresa</td>
+<td>Señuelo + topes</td>
+<td><span class="badge ok">Hoy</span></td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/api/marca/leer</code></td>
+<td>Leer nombre y colores de un sitio</td>
+<td>Señuelo + topes</td>
+<td><span class="badge ok">Hoy</span></td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/api/llamar</code></td>
+<td>Pedir una llamada de Manuela</td>
+<td>Topes + horario legal</td>
+<td><span class="badge ok">Hoy</span></td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/api/llamar/resultado</code></td>
+<td>Resultado de una llamada pedida</td>
+<td>—</td>
+<td><span class="badge ok">Hoy</span></td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/api/recomendar</code></td>
+<td>Recomendar proyectos según el perfil</td>
+<td>—</td>
+<td><span class="badge ok">Hoy</span></td>
+</tr>
+</tbody>
+</table>
+<h3 id="webhooks-entrantes">Webhooks entrantes</h3>
+<table>
+<thead>
+<tr>
+<th>Método</th>
+<th>Ruta</th>
+<th>Quién llama</th>
+<th>Auth</th>
+<th>Estado</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>POST</td>
+<td><code>/webhooks/dapta/resultado</code></td>
+<td>Manuela (voz)</td>
+<td><code>?k=</code> = <code>MANUELA_WEBHOOK_SECRET</code></td>
+<td><span class="badge ok">Hoy</span></td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/webhooks/dapta/texto?agente=</code></td>
+<td>Agentes de texto</td>
+<td><code>?k=</code> = <code>TEXTO_WEBHOOK_SECRET</code></td>
+<td><span class="badge ok">Hoy</span></td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/webhooks/dapta/captacion</code></td>
+<td>Camila (voz B2B)</td>
+<td><code>?k=</code> = <code>CAPTACION_WEBHOOK_SECRET</code></td>
+<td><span class="badge ok">Hoy</span></td>
+</tr>
+<tr>
+<td>GET/POST</td>
+<td><code>/webhooks/meta/whatsapp</code></td>
+<td>Meta (WhatsApp)</td>
+<td><code>hub.verify_token</code> + firma</td>
+<td><span class="badge plan">Planeado</span></td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/webhooks/meta/leadgen</code></td>
+<td>Meta (Lead Ads)</td>
+<td>Firma</td>
+<td><span class="badge plan">Planeado</span></td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/webhooks/meta/mensajes</code></td>
+<td>Meta (Instagram, Messenger)</td>
+<td>Firma</td>
+<td><span class="badge plan">Planeado</span></td>
+</tr>
+</tbody>
+</table>
+<h3 id="internos-servicio-a-servicio">Internos (servicio a servicio)</h3>
+<table>
+<thead>
+<tr>
+<th>Método</th>
+<th>Ruta</th>
+<th>Para qué</th>
+<th>Auth</th>
+<th>Estado</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>POST</td>
+<td><code>/api/agentes/aprovisionar</code></td>
+<td>Crear los agentes de una empresa</td>
+<td><code>X-Machea-Secreto</code></td>
+<td><span class="badge ok">Hoy</span></td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/api/captacion/importar</code>, <code>/llamar</code>, <code>/cola</code></td>
+<td>Operar la captación B2B de Camila</td>
+<td>Sesión del panel o <code>X-Captacion-Key</code></td>
+<td><span class="badge ok">Hoy</span></td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/api/captacion/prospectos</code>, <code>/citas</code>, <code>/resumen</code></td>
+<td>Consultar la captación</td>
+<td>Sesión del panel o <code>X-Captacion-Key</code></td>
+<td><span class="badge ok">Hoy</span></td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/api/captacion/demo</code></td>
+<td>Demo de Camila para un prospecto</td>
+<td>Señuelo + topes; apagada por defecto</td>
+<td><span class="badge ok">Hoy</span></td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/api/programados/cola</code></td>
+<td>Procesar los contactos aplazados fuera de horario</td>
+<td>Sesión del panel o <code>X-Captacion-Key</code></td>
+<td><span class="badge ok">Hoy</span></td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/api/servicio/recomendar</code>, <code>/llamar</code></td>
+<td>Versión del servicio para integraciones</td>
+<td>Clave de servicio</td>
+<td><span class="badge ok">Hoy</span></td>
+</tr>
+</tbody>
+</table>
+<h3 id="cuentas-y-administracion">Cuentas y administración</h3>
+<table>
+<thead>
+<tr>
+<th>Método</th>
+<th>Ruta</th>
+<th>Para qué</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>POST</td>
+<td><code>/api/cuentas</code></td>
+<td>Registrar una empresa</td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/api/cuentas/confirmar</code></td>
+<td>Confirmar el correo</td>
+</tr>
+<tr>
+<td>POST/GET/DELETE</td>
+<td><code>/api/sesion</code></td>
+<td>Iniciar, consultar y cerrar sesión</td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/api/clave/recuperar</code> y <code>/api/clave</code></td>
+<td>Recuperar la clave</td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/api/admin/login</code>, <code>/api/admin/logout</code></td>
+<td>Entrar al panel de administración</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/api/admin/estado</code></td>
+<td>Estado general del sistema</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/api/admin/cuentas</code>; POST <code>/{id}/aprobar</code> y <code>/rechazar</code></td>
+<td>Aprobar o rechazar empresas</td>
+</tr>
+</tbody>
+</table>
+<div class="admonition note">
+<p class="admonition-title">Fuente de verdad</p>
+<p>La lista exacta sale del código: cada módulo de <code>backend/api/</code> declara su prefijo (<code>APIRouter(prefix=…)</code>). Si una ruta cambia, se actualiza aquí en el mismo PR.</p>
+</div>
+<h2 id="crm-y-quiz">CRM y quiz</h2>
+<table>
+<thead>
+<tr>
+<th>Método</th>
+<th>Ruta</th>
+<th>Para qué</th>
+<th>Auth</th>
+<th>Estado</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>GET</td>
+<td><code>/crm/api/quiz/{slug}/formulario.js</code></td>
+<td>Formulario de la empresa como script</td>
+<td>Pública</td>
+<td><span class="badge ok">Hoy</span></td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/crm/api/quiz/{slug}/recomendar</code></td>
+<td>Matches para unas respuestas</td>
+<td>Mismo origen + topes</td>
+<td><span class="badge ok">Hoy</span></td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/crm/api/quiz/{slug}/leads</code></td>
+<td>Guardar el lead de la empresa</td>
+<td>Mismo origen + topes + autorización</td>
+<td><span class="badge ok">Hoy</span></td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/crm/api/quiz/{slug}/llamar</code></td>
+<td>Pedir que Manuela llame a esa persona</td>
+<td>Mismo origen + topes</td>
+<td><span class="badge ok">Hoy</span></td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/crm/api/alta</code></td>
+<td>Cambiar un paso del estado de alta</td>
+<td><code>x-machea-secreto</code></td>
+<td><span class="badge ok">Hoy</span></td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/crm/api/cron/bandeja</code></td>
+<td>Procesar la bandeja de leads de todas las empresas</td>
+<td><code>Authorization: Bearer CRON_SECRET</code></td>
+<td><span class="badge ok">Hoy</span></td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/crm/api/salud</code></td>
+<td>Chequeo de salud para el monitor</td>
+<td>Opcional <code>x-salud-clave</code></td>
+<td><span class="badge ok">Hoy</span></td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/crm/api/grabacion/{llamada}</code></td>
+<td>Escuchar la grabación de una llamada</td>
+<td>Sesión</td>
+<td><span class="badge ok">Hoy</span></td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/crm/api/catalogo/plantilla</code></td>
+<td>Descargar la plantilla del catálogo de proyectos</td>
+<td>Sesión</td>
+<td><span class="badge ok">Hoy</span></td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/crm/api/marca/{slug}/logo</code></td>
+<td>Logo de la empresa</td>
+<td>Pública</td>
+<td><span class="badge ok">Hoy</span></td>
+</tr>
+</tbody>
+</table>
+<h3 id="integraciones-planeadas-del-crm">Integraciones planeadas del CRM</h3>
+<table>
+<thead>
+<tr>
+<th>Método</th>
+<th>Ruta</th>
+<th>Para qué</th>
+<th>Estado</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>POST</td>
+<td><code>/crm/api/meta/conectar</code></td>
+<td>Terminar el flujo de Embedded Signup</td>
+<td><span class="badge plan">Planeado</span></td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/crm/api/integraciones/meta</code></td>
+<td>Guardar la página y el pixel de la empresa</td>
+<td><span class="badge plan">Planeado</span></td>
+</tr>
+</tbody>
+</table>
+<h2 id="codigos-de-respuesta-comunes">Códigos de respuesta comunes</h2>
+<table>
+<thead>
+<tr>
+<th>Código</th>
+<th>Significa</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>200</code>, <code>202</code></td>
+<td>Aplicado o aceptado</td>
+</tr>
+<tr>
+<td><code>400</code></td>
+<td>Datos inválidos</td>
+</tr>
+<tr>
+<td><code>401</code></td>
+<td>Falta la clave o es incorrecta</td>
+</tr>
+<tr>
+<td><code>403</code></td>
+<td>Origen no permitido, o formulario de demostración</td>
+</tr>
+<tr>
+<td><code>404</code></td>
+<td>No existe — o la ruta está apagada por falta de su secreto</td>
+</tr>
+<tr>
+<td><code>413</code></td>
+<td>Cuerpo demasiado grande</td>
+</tr>
+<tr>
+<td><code>422</code></td>
+<td>Datos con forma inválida</td>
+</tr>
+<tr>
+<td><code>429</code></td>
+<td>Demasiados pedidos: reintentar más tarde</td>
+</tr>
+<tr>
+<td><code>503</code></td>
+<td>Falta una variable de configuración o una conexión</td>
+</tr>
+</tbody>
+</table>
+<div class="admonition note">
+<p class="admonition-title">El <code>404</code> que significa «apagado»</p>
+<p>Varios webhooks responden <code>404</code> cuando su secreto no está configurado, para no revelar que existen. Si un webhook «no existe» en producción, revisa primero su variable en Render.</p>
+</div>
+    </article>
+    <nav class="pager" aria-label="Páginas vecinas"><a class="ant" href="../agentes/alta-agentes.html"><span>← Anterior</span><b>Alta de agentes y estado de alta</b></a><a class="sig" href="../referencia/variables.html"><span>Siguiente →</span><b>Variables de entorno</b></a></nav>
+    <footer class="pie">Documentación interna de Machea · Actualizada el 23/12/2026 · <a href="../referencia/estado.html">Estado y pendientes</a></footer>
+  </main>
+  <aside class="der" aria-label="En esta página"><p class="toc-t">En esta página</p><ul><li><a href="#backend-api">Backend (API)</a><ul><li><a href="#publicos">Públicos</a></li><li><a href="#webhooks-entrantes">Webhooks entrantes</a></li><li><a href="#internos-servicio-a-servicio">Internos (servicio a servicio)</a></li><li><a href="#cuentas-y-administracion">Cuentas y administración</a></li></ul></li><li><a href="#crm-y-quiz">CRM y quiz</a><ul><li><a href="#integraciones-planeadas-del-crm">Integraciones planeadas del CRM</a></li></ul></li><li><a href="#codigos-de-respuesta-comunes">Códigos de respuesta comunes</a></li></ul></aside>
+</div>
+<div class="modal" role="dialog" aria-modal="true" aria-label="Buscar" hidden>
+  <div class="caja">
+    <input type="search" placeholder="Buscar en la documentación…" aria-label="Buscar" autocomplete="off">
+    <ul class="res"></ul>
+    <p class="ayuda">↑↓ para moverte · Enter para abrir · Esc para cerrar</p>
+  </div>
+</div>
+<script>window.__BASE__="../";</script>
+<script src="../assets/search-index.js"></script>
+<script src="../assets/docs.js"></script>
+</body>
+</html>

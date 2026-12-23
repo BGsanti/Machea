@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="es" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Alta de agentes y estado de alta · Documentación de Machea</title>
+<meta name="description" content="Cómo se crean automáticamente los agentes de cada empresa y cómo se ve el avance dentro del CRM.">
+<meta name="robots" content="noindex,nofollow">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="../assets/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../assets/docs.css">
+<script>try{var t=localStorage.getItem('machea-docs-tema');if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
+</head>
+<body>
+<header class="top">
+  <button class="burger" aria-label="Abrir el menú" aria-expanded="false">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+  </button>
+  <a class="brand" href="../index.html"><img src="../assets/favicon.svg" alt="" width="26" height="26"><b>machea</b><span>Docs</span></a>
+  <button class="buscar" type="button" aria-label="Buscar en la documentación">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+    <span>Buscar…</span><kbd>/</kbd>
+  </button>
+  <a class="ext" href="https://www.machea.co" rel="noopener">machea.co</a>
+  <button class="tema" type="button" aria-label="Cambiar entre tema claro y oscuro">
+    <svg class="i-luna" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+    <svg class="i-sol" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+  </button>
+</header>
+<div class="capa" hidden></div>
+<div class="layout">
+  <nav class="lado" aria-label="Documentación"><div class="sec"><p>Primeros pasos</p><ul><li><a href="../index.html">Introducción</a></li><li><a href="../arquitectura.html">Arquitectura y señales</a></li></ul></div><div class="sec"><p>WhatsApp</p><ul><li><a href="../whatsapp/que-es.html">WhatsApp Business Platform</a></li><li><a href="../whatsapp/conectar-empresa.html">Conectar el WhatsApp de una empresa</a></li><li><a href="../whatsapp/webhooks.html">Recibir mensajes (webhooks)</a></li><li><a href="../whatsapp/enviar-mensajes.html">Enviar mensajes y plantillas</a></li><li><a href="../whatsapp/costos-y-reglas.html">Costos y reglas</a></li></ul></div><div class="sec"><p>Meta</p><ul><li><a href="../meta/lead-ads.html">Lead Ads</a></li><li><a href="../meta/pixel-capi.html">Pixel y API de Conversiones</a></li><li><a href="../meta/instagram-messenger.html">Instagram y Messenger</a></li></ul></div><div class="sec"><p>Señales de captación</p><ul><li><a href="../senales/formulario-match.html">Formulario de match</a></li><li><a href="../senales/landing-demo.html">Landing y demo con marca</a></li></ul></div><div class="sec"><p>Agentes</p><ul><li><a href="../agentes/webhooks-dapta.html">Webhooks de Dapta</a></li><li><a class="on" aria-current="page" href="../agentes/alta-agentes.html">Alta de agentes y estado de alta</a></li></ul></div><div class="sec"><p>Referencia</p><ul><li><a href="../referencia/endpoints.html">Endpoints</a></li><li><a href="../referencia/variables.html">Variables de entorno</a></li><li><a href="../referencia/seguridad.html">Seguridad y datos personales</a></li><li><a href="../referencia/estado.html">Estado y pendientes</a></li></ul></div></nav>
+  <main class="art" id="contenido">
+    <article>
+      <h1 id="alta-de-agentes-y-estado-de-alta">Alta de agentes y estado de alta</h1>
+<p><span class="badge ok">Existe hoy</span> (los agentes automáticos están <strong>apagados</strong> hasta probarlos con una cuenta real)</p>
+<p>Cuando una empresa termina su bienvenida en el CRM, Machea le crea <strong>dos agentes propios</strong>: uno de voz y uno de texto (WhatsApp), a partir de una plantilla única para todas las empresas. Esta página explica cómo funciona y cómo se muestra el avance.</p>
+<h2 id="el-recorrido-completo">El recorrido completo</h2>
+<div class="codehilite"><pre><span></span><code>Empresa termina la bienvenida (CRM)
+   │  completarBienvenida
+   ▼
+POST /api/agentes/aprovisionar   (backend, secreto compartido)        202 en_curso
+   │
+   ├─► crea agente de VOZ   (Dapta, facturable)
+   ├─► crea agente de TEXTO (Dapta)
+   └─► anota ambos en acceso.agentes_cliente
+   │
+   ▼
+POST /crm/api/alta   {empresaId, paso: "agentes", estado: "listo" | "error"}
+   │
+   ▼
+La tarjeta «Puesta en marcha» de la empresa muestra el avance
+</code></pre></div>
+
+<h2 id="1-el-pedido-desde-el-crm">1. El pedido desde el CRM</h2>
+<div class="codehilite"><pre><span></span><code>POST https://machea-api.onrender.com/api/agentes/aprovisionar
+X-Machea-Secreto: &lt;AGENTES_CRM_SECRET&gt;
+</code></pre></div>
+
+<div class="codehilite"><pre><span></span><code><span class="p">{</span><span class="w"> </span><span class="nt">"cuentaId"</span><span class="p">:</span><span class="w"> </span><span class="s2">"uuid-de-la-empresa"</span><span class="p">,</span><span class="w"> </span><span class="nt">"nombre"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Mi Inmobiliaria"</span><span class="p">,</span><span class="w"> </span><span class="nt">"sitio"</span><span class="p">:</span><span class="w"> </span><span class="s2">"mi-inmobiliaria.com"</span><span class="w"> </span><span class="p">}</span>
+</code></pre></div>
+
+<table>
+<thead>
+<tr>
+<th>Código</th>
+<th>Significa</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>202</code> + <code>en_curso</code></td>
+<td>Aceptado; los agentes se crean en segundo plano</td>
+</tr>
+<tr>
+<td><code>202</code> + <code>apagado</code></td>
+<td><code>AGENTES_AUTO</code> está apagado: no se creó nada</td>
+</tr>
+<tr>
+<td><code>401</code></td>
+<td>Secreto incorrecto</td>
+</tr>
+<tr>
+<td><code>404</code></td>
+<td>La empresa no existe o todavía no está aprobada</td>
+</tr>
+<tr>
+<td><code>422</code></td>
+<td><code>cuentaId</code> no es un UUID</td>
+</tr>
+<tr>
+<td><code>503</code></td>
+<td>Sin <code>AGENTES_CRM_SECRET</code> o sin conexión a la base</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Es idempotente.</strong> Antes de crear, se mira en <code>acceso.agentes_cliente</code> y luego se busca en Dapta un agente con el mismo nombre (<code>Manuela — &lt;empresa&gt; (&lt;id&gt;)</code>). Repetir el pedido no crea un segundo agente.</p>
+<div class="admonition warning">
+<p class="admonition-title">Cada agente de voz es un recurso facturable</p>
+<p>Crear un agente en Dapta cuesta. Por eso la creación está tras tres compuertas: un secreto compartido, que la empresa esté <strong>aprobada</strong>, y el interruptor <code>AGENTES_AUTO=true</code>. Se prueba siempre con una cuenta de prueba y se <strong>borra</strong> el agente creado.</p>
+</div>
+<h2 id="2-la-plantilla-unica">2. La plantilla única</h2>
+<p>Hay una plantilla por canal, para todas las empresas:</p>
+<ul>
+<li><code>backend/dapta/plantilla-manuela-empresa.md</code> (voz)</li>
+<li><code>backend/dapta/plantilla-manuela-texto-empresa.md</code> (texto)</li>
+</ul>
+<p>Solo cambian tres datos por empresa: <strong>nombre</strong>, <strong>tipo</strong> (inmobiliaria o constructora) y <strong>ciudad</strong>, más el horario de los asesores. Los textos <code>[[EMPRESA]]</code>, <code>[[TIPO]]</code>, <code>[[CIUDAD]]</code> y <code>[[HORARIO_ASESORES]]</code> se reemplazan al crear el agente; las <code>{{variables}}</code> de cada llamada se dejan para el flow.</p>
+<p>La plantilla del repositorio es la <strong>fuente de verdad</strong>, no Dapta. Eso es lo que permite, más adelante, llevar los mismos agentes a un runtime propio sin reescribirlos.</p>
+<h2 id="3-el-aviso-de-vuelta-al-crm">3. El aviso de vuelta al CRM</h2>
+<p>Al terminar, el backend llama al CRM:</p>
+<div class="codehilite"><pre><span></span><code>POST https://www.machea.co/crm/api/alta
+x-machea-secreto: &lt;AGENTES_CRM_SECRET&gt;
+</code></pre></div>
+
+<div class="codehilite"><pre><span></span><code><span class="p">{</span><span class="w"> </span><span class="nt">"empresaId"</span><span class="p">:</span><span class="w"> </span><span class="s2">"uuid"</span><span class="p">,</span><span class="w"> </span><span class="nt">"paso"</span><span class="p">:</span><span class="w"> </span><span class="s2">"agentes"</span><span class="p">,</span><span class="w"> </span><span class="nt">"estado"</span><span class="p">:</span><span class="w"> </span><span class="s2">"listo"</span><span class="w"> </span><span class="p">}</span>
+</code></pre></div>
+
+<p>Si falló un canal, el estado es <code>error</code> y la <code>nota</code> dice cuál («No se pudo crear el agente de voz… Machea lo revisa»), <strong>sin datos internos de Dapta</strong>. Si el propio aviso falla, queda en el registro del servidor y el paso sigue en «lo estamos resolviendo»; se corrige a mano con la misma llamada.</p>
+<h2 id="4-el-estado-de-alta-en-el-crm">4. El estado de alta en el CRM</h2>
+<p>La tarjeta <strong>Puesta en marcha de tu cuenta</strong> aparece en Inicio hasta completarla y también en Configuración. Tiene cuatro pasos, guardados en <code>configuracion.onboarding.alta</code>:</p>
+<table>
+<thead>
+<tr>
+<th>Paso</th>
+<th>Lo hace</th>
+<th>Se automatiza hoy</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>agentes</code></td>
+<td>Machea</td>
+<td><strong>Sí</strong>: se crean al terminar la bienvenida</td>
+</tr>
+<tr>
+<td><code>numero</code></td>
+<td>La empresa</td>
+<td>No: escribe su número colombiano y Machea lo verifica con una llamada</td>
+</tr>
+<tr>
+<td><code>whatsapp</code></td>
+<td>La empresa</td>
+<td>No: se conecta en una llamada de unos 15 minutos</td>
+</tr>
+<tr>
+<td><code>plantillas</code></td>
+<td>Machea</td>
+<td>No: Meta aprueba cada mensaje (horas o días)</td>
+</tr>
+</tbody>
+</table>
+<p>Estados posibles de cada paso: <code>pendiente</code>, <code>cliente</code> (le toca a la empresa), <code>revision</code> (Machea lo está revisando), <code>listo</code>, <code>error</code>.</p>
+<div class="admonition note">
+<p class="admonition-title">Quién puede qué</p>
+<p>La empresa solo puede dejar un paso en <strong>revisión</strong>. <strong>Solo Machea lo pasa a <code>listo</code></strong>, con <code>POST /crm/api/alta</code>. Así nadie se marca a sí mismo como listo.</p>
+</div>
+<h3 id="cambiar-un-paso-equipo-de-machea">Cambiar un paso (equipo de Machea)</h3>
+<div class="codehilite"><pre><span></span><code>POST https://www.machea.co/crm/api/alta
+x-machea-secreto: &lt;AGENTES_CRM_SECRET&gt;
+</code></pre></div>
+
+<div class="codehilite"><pre><span></span><code><span class="p">{</span><span class="w"> </span><span class="nt">"empresaId"</span><span class="p">:</span><span class="w"> </span><span class="s2">"uuid"</span><span class="p">,</span><span class="w"> </span><span class="nt">"paso"</span><span class="p">:</span><span class="w"> </span><span class="s2">"numero"</span><span class="p">,</span><span class="w"> </span><span class="nt">"estado"</span><span class="p">:</span><span class="w"> </span><span class="s2">"listo"</span><span class="p">,</span><span class="w"> </span><span class="nt">"nota"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Número verificado el 13-ene"</span><span class="w"> </span><span class="p">}</span>
+</code></pre></div>
+
+<table>
+<thead>
+<tr>
+<th>Código</th>
+<th>Significa</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>200</code></td>
+<td>Aplicado</td>
+</tr>
+<tr>
+<td><code>401</code></td>
+<td>Secreto incorrecto</td>
+</tr>
+<tr>
+<td><code>404</code></td>
+<td>Esa empresa no existe</td>
+</tr>
+<tr>
+<td><code>422</code></td>
+<td>Paso o estado inválido</td>
+</tr>
+<tr>
+<td><code>503</code></td>
+<td>No hay secreto configurado en el CRM</td>
+</tr>
+</tbody>
+</table>
+<h2 id="5-aviso-al-equipo">5. Aviso al equipo</h2>
+<p>Cuando una empresa envía su número o marca un paso, el CRM puede avisar al equipo de Machea por un webhook (por ejemplo, un canal de chat). Se activa con <code>ALTA_AVISO_URL</code> (debe ser <strong>https</strong>). Envía <code>POST {"text": "…"}</code> con un tope de 500 caracteres y 3 segundos de espera, y <strong>nunca</strong> rompe la acción de la empresa si falla.</p>
+<h2 id="para-encenderlo-en-produccion">Para encenderlo en producción</h2>
+<ol>
+<li>Poner el <strong>mismo</strong> <code>AGENTES_CRM_SECRET</code> (24 o más caracteres) en <strong>Render</strong> y en <strong>Vercel</strong> (proyecto <code>machea2</code>).</li>
+<li>Opcional: <code>ALTA_AVISO_URL</code> en Vercel y <code>CRM_URL</code> en Render.</li>
+<li>Redesplegar Render.</li>
+<li>Probar con <strong>una cuenta de prueba</strong> y borrar los agentes creados en Dapta.</li>
+<li>Solo si salió bien: <code>AGENTES_AUTO=true</code>.</li>
+</ol>
+<h2 id="lo-que-sigue-pendiente">Lo que sigue pendiente</h2>
+<ul>
+<li>Que el <em>flow</em> de llamadas reciba el <code>agent_id</code> de la empresa y llame con <strong>su</strong> agente (hoy llama siempre con la misma Manuela).</li>
+<li>Reintentar el aviso al CRM si falla (hoy se intenta una vez).</li>
+<li>Botón de <strong>reintentar</strong> en el panel de administración.</li>
+<li>Una llamada web de prueba automática y activar el agente solo si pasa.</li>
+<li>Llevar los agentes a un runtime propio (capa <code>AgentRuntime</code>) para no depender de Dapta.</li>
+</ul>
+    </article>
+    <nav class="pager" aria-label="Páginas vecinas"><a class="ant" href="../agentes/webhooks-dapta.html"><span>← Anterior</span><b>Webhooks de Dapta</b></a><a class="sig" href="../referencia/endpoints.html"><span>Siguiente →</span><b>Endpoints</b></a></nav>
+    <footer class="pie">Documentación interna de Machea · Actualizada el 23/12/2026 · <a href="../referencia/estado.html">Estado y pendientes</a></footer>
+  </main>
+  <aside class="der" aria-label="En esta página"><p class="toc-t">En esta página</p><ul><li><a href="#el-recorrido-completo">El recorrido completo</a></li><li><a href="#1-el-pedido-desde-el-crm">1. El pedido desde el CRM</a></li><li><a href="#2-la-plantilla-unica">2. La plantilla única</a></li><li><a href="#3-el-aviso-de-vuelta-al-crm">3. El aviso de vuelta al CRM</a></li><li><a href="#4-el-estado-de-alta-en-el-crm">4. El estado de alta en el CRM</a><ul><li><a href="#cambiar-un-paso-equipo-de-machea">Cambiar un paso (equipo de Machea)</a></li></ul></li><li><a href="#5-aviso-al-equipo">5. Aviso al equipo</a></li><li><a href="#para-encenderlo-en-produccion">Para encenderlo en producción</a></li><li><a href="#lo-que-sigue-pendiente">Lo que sigue pendiente</a></li></ul></aside>
+</div>
+<div class="modal" role="dialog" aria-modal="true" aria-label="Buscar" hidden>
+  <div class="caja">
+    <input type="search" placeholder="Buscar en la documentación…" aria-label="Buscar" autocomplete="off">
+    <ul class="res"></ul>
+    <p class="ayuda">↑↓ para moverte · Enter para abrir · Esc para cerrar</p>
+  </div>
+</div>
+<script>window.__BASE__="../";</script>
+<script src="../assets/search-index.js"></script>
+<script src="../assets/docs.js"></script>
+</body>
+</html>
