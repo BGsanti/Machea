@@ -40,7 +40,7 @@ function mensajeError(e: unknown): EstadoAccion {
 export async function guardarRegistro(objeto: string, id: string | null, formData: FormData): Promise<EstadoAccion> {
   const usuario = await requerirUsuario();
   const def = defObjeto(objeto);
-  const resultado = validarFormulario(def, formData);
+  const resultado = validarFormulario(def, formData, !id);
   if (!resultado.ok) return { ok: false, mensaje: "Revise los campos marcados.", errores: resultado.errores };
   try {
     const registroId = id ?? (await repo.crear(objeto, resultado.datos, usuario.id));

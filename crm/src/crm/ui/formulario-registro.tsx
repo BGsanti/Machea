@@ -50,6 +50,7 @@ export function FormularioRegistro({
   const fila: Partial<FilaConNombres> = registro ?? valoresIniciales ?? {};
   const editando = Boolean(registro);
   const titulo = editando ? `Modificar ${def.etiqueta.toLowerCase()}` : `${def.genero === "f" ? "Nueva" : "Nuevo"} ${def.etiqueta.toLowerCase()}`;
+  const secciones = !editando && def.seccionesAlta ? def.seccionesAlta : def.secciones;
 
   const fijar = (campo: string, valor: string) => {
     const el = formulario.current?.elements.namedItem(campo);
@@ -163,7 +164,7 @@ export function FormularioRegistro({
           <span className="text-rose-600">*</span> = Información obligatoria
         </p>
         {mensaje ? <div className="rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">{mensaje}</div> : null}
-        {def.secciones.map((seccion) => (
+        {secciones.map((seccion) => (
           <fieldset key={seccion.titulo}>
             <legend className="mb-3 w-full rounded bg-slate-100 px-3 py-1.5 text-sm font-semibold text-slate-700">{seccion.titulo}</legend>
             <div className="grid gap-4 sm:grid-cols-2">

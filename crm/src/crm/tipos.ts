@@ -118,6 +118,8 @@ export interface DefObjeto {
   camposNombre: string[];
   campos: Campo[];
   secciones: Seccion[];
+  /** Si está presente, el formulario de alta rápida usa esto en vez de `secciones` (los demás campos se llenan después, editando el registro). */
+  seccionesAlta?: Seccion[];
   columnas: string[];
   vistas: VistaLista[];
   vistaPorDefecto: string;

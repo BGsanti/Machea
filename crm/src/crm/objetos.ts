@@ -176,6 +176,9 @@ const candidatos: DefObjeto = {
     { titulo: "Segmento", campos: ["numeroEmpleados", "ingresosAnuales", "origen", "sector"] },
     { titulo: "Conversión", campos: ["convertido", "convertidoEn", "cuentaConvertidaId", "contactoConvertidoId", "oportunidadConvertidaId"] },
   ],
+  // Alta rápida: solo lo que hace falta para no perder el lead. El resto (dirección, segmento, empresa...) se
+  // completa después editándolo, si hace falta.
+  seccionesAlta: [{ titulo: "Nuevo lead", campos: [{ grupo: "Nombre completo", campos: ["nombre", "apellidos"] }, "telefono", "interes", "origen"] }],
   columnas: ["nombre", "telefono", "valoracion", "estado", "origen", "email", "creadoEn", "propietarioId"],
   vistas: [
     { id: "abiertos", etiqueta: "Todos los leads abiertos", condiciones: [{ campo: "convertido", operador: "falso" }] },

@@ -415,6 +415,10 @@ export async function crear(objeto: string, datos: Record<string, unknown>, usua
   const empresaId = await empresaActual();
   // Prueba gratis: pasados los 30 leads o los 25 días no entra ningún lead más (la empresa sin prueba no se topa).
   if (objeto === "candidatos") await exigirCupoDeLeads(empresaId);
+  // El alta rápida no pide «Empresa»: en vivienda la persona es el cliente, igual que en la ingesta de Machea.
+  if (objeto === "candidatos" && !valores.compania) {
+    valores.compania = [valores.nombre, valores.apellidos].filter(Boolean).join(" ") || "Persona natural";
+  }
   valores.empresaId = empresaId;
   if (cols.propietarioId && !valores.propietarioId) valores.propietarioId = usuarioId;
   // Lo que crea un asesor es suyo: no puede dejárselo a otra persona (quien reparte lo reasigna después).

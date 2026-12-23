@@ -25,9 +25,10 @@ export function telefonoValido(texto: string): boolean {
   return digitos >= 7 && digitos <= 15;
 }
 
-/** Campos que aparecen en el formulario de un objeto, en orden. */
-export function camposFormulario(def: DefObjeto): Campo[] {
-  const nombres = def.secciones.flatMap((s) => s.campos.flatMap((c) => (typeof c === "string" ? [c] : c.campos)));
+/** Campos que aparecen en el formulario de un objeto, en orden. Con `alta`, son los del alta rápida si el objeto la define. */
+export function camposFormulario(def: DefObjeto, alta = false): Campo[] {
+  const secciones = alta && def.seccionesAlta ? def.seccionesAlta : def.secciones;
+  const nombres = secciones.flatMap((s) => s.campos.flatMap((c) => (typeof c === "string" ? [c] : c.campos)));
   return nombres
     .map((n) => def.campos.find((c) => c.nombre === n))
     .filter((c): c is Campo => Boolean(c && !c.soloLectura && c.tipo !== "autonumero"));
@@ -118,13 +119,13 @@ export function convertirValor(
   }
 }
 
-export function validarFormulario(def: DefObjeto, formData: FormData): ResultadoValidacion {
+export function validarFormulario(def: DefObjeto, formData: FormData, alta = false): ResultadoValidacion {
   const leer: Lector = (n) => {
     const v = formData.get(n);
     return typeof v === "string" ? v : "";
   };
   const leerTodos: LectorMultiple = (n) => formData.getAll(n).filter((v): v is string => typeof v === "string");
-  return validarCampos(camposFormulario(def), leer, leerTodos);
+  return validarCampos(camposFormulario(def, alta), leer, leerTodos);
 }
 
 export function validarCampos(campos: Campo[], leer: Lector, leerTodos: LectorMultiple): ResultadoValidacion {
