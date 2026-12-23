@@ -123,7 +123,7 @@ export function Bienvenida({ nombreInicial, persona, dias, leads }: { nombreInic
 
   return (
     <main className="relative min-h-screen overflow-hidden text-white" style={fondo}>
-      <div className="mx-auto flex min-h-screen max-w-xl flex-col px-5 pt-6 pb-10">
+      <div className="mx-auto flex min-h-screen max-w-xl flex-col px-5 pt-6 pb-0">
         <header className="flex items-center justify-between">
           <button
             type="button"
@@ -256,11 +256,14 @@ export function Bienvenida({ nombreInicial, persona, dias, leads }: { nombreInic
           ) : null}
         </div>
 
-        {error ? <p role="alert" className="mb-3 text-sm text-rose-300">{error}</p> : null}
-        <button type="button" onClick={siguiente} disabled={!puedeSeguir || pendiente} className="flex h-13 w-full items-center justify-center gap-2 rounded-full text-base font-semibold text-white shadow-lg transition hover:brightness-110 active:scale-[0.985] disabled:opacity-40" style={{ background: `linear-gradient(180deg, ${matiz(color, 0.12)}, ${matiz(color, -0.18)})`, boxShadow: `0 14px 34px -12px ${color}` }}>
-          {pendiente ? <Loader2 className="size-5 animate-spin" aria-label="Guardando" /> : paso === PASOS.length - 1 ? "Terminar" : "Continuar"}
-          {!pendiente && paso < PASOS.length - 1 ? <ArrowRight className="size-4" aria-hidden /> : null}
-        </button>
+        {/* Pegado al borde de abajo: en pantallas bajas (laptops) la lista de sistemas es larga y el botón quedaba fuera de la vista. */}
+        <div className="sticky bottom-0 -mx-5 px-5 pt-6 pb-4" style={{ background: "linear-gradient(180deg, transparent 0%, #0a1119 55%)" }}>
+          {error ? <p role="alert" className="mb-3 text-sm text-rose-300">{error}</p> : null}
+          <button type="button" onClick={siguiente} disabled={!puedeSeguir || pendiente} className="flex h-13 w-full items-center justify-center gap-2 rounded-full text-base font-semibold text-white shadow-lg transition hover:brightness-110 active:scale-[0.985] disabled:opacity-40" style={{ background: `linear-gradient(180deg, ${matiz(color, 0.12)}, ${matiz(color, -0.18)})`, boxShadow: `0 14px 34px -12px ${color}` }}>
+            {pendiente ? <Loader2 className="size-5 animate-spin" aria-label="Guardando" /> : paso === PASOS.length - 1 ? "Terminar" : "Continuar"}
+            {!pendiente && paso < PASOS.length - 1 ? <ArrowRight className="size-4" aria-hidden /> : null}
+          </button>
+        </div>
       </div>
     </main>
   );
