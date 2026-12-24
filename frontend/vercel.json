@@ -1,6 +1,28 @@
 {
   "redirects": [
     {
+      "source": "/",
+      "has": [
+        {
+          "type": "host",
+          "value": "webinar.machea.co"
+        }
+      ],
+      "destination": "/webinar/",
+      "permanent": false
+    },
+    {
+      "source": "/presentacion",
+      "has": [
+        {
+          "type": "host",
+          "value": "webinar.machea.co"
+        }
+      ],
+      "destination": "/webinar/presentacion/",
+      "permanent": false
+    },
+    {
       "source": "/crm/",
       "destination": "/crm",
       "permanent": false
@@ -380,6 +402,15 @@
         {
           "key": "Cache-Control",
           "value": "no-store"
+        }
+      ]
+    },
+    {
+      "source": "/webinar/presentacion/(.*)",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
         }
       ]
     },

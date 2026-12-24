@@ -770,6 +770,12 @@ def cola(maximo: int = 3, _s=Depends(exigir_acceso)):
     r = procesar_cola(max(1, min(maximo, 10)))
     # El mismo cron mueve las llamadas y mensajes que se pidieron fuera de horario (api/programados.py).
     r["programados"] = programados.procesar()
+    # Y los recordatorios del webinar. Se importa aquí porque api/webinar.py usa este módulo.
+    from api import webinar
+    try:
+        r["webinar"] = webinar.procesar()
+    except Exception as exc:                                  # p. ej. falta la migración: no frena las llamadas
+        logger.warning("webinar: recordatorios sin enviar: %s", type(exc).__name__)
     return r
 
 
