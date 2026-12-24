@@ -88,8 +88,8 @@ function leerCookie(req, nombre) {
 
 // Solo rutas internas de /docs: nada de //otro-sitio ni de esquemas.
 export function destinoSeguro(valor) {
-  if (typeof valor !== 'string') return '/docs/';
-  if (!/^\/docs(\/[A-Za-z0-9._\-/]*)?$/.test(valor) || valor.includes('..') || valor.includes('//')) return '/docs/';
+  if (typeof valor !== 'string') return '/docs/index.html';
+  if (!/^\/docs(\/[A-Za-z0-9._\-/]*)?$/.test(valor) || valor.includes('..') || valor.includes('//')) return '/docs/index.html';
   return valor;
 }
 
@@ -188,7 +188,7 @@ button{margin-top:16px;width:100%;padding:12px;border:0;border-radius:10px;backg
 button:hover{background:#ff7a72}.error{background:#2a1416;border:1px solid #5b2327;color:#ffb4ae;padding:10px 12px;border-radius:10px;font-size:13px;margin-bottom:16px}
 .marca{font-weight:700;font-size:15px;margin-bottom:18px;color:#ff6259}`;
 
-export function paginaAcceso({ error = '', siguiente = '/docs/' } = {}) {
+export function paginaAcceso({ error = '', siguiente = '/docs/index.html' } = {}) {
   return `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow"><title>Documentación · Machea</title><style>${ESTILO}</style></head><body>
 <main class="caja"><div class="marca">machea · docs</div><h1>Documentación interna</h1>
@@ -223,7 +223,7 @@ export default async function handler(req, res) {
   if (r === 'entrar') {
     if (metodo !== 'POST') {
       res.statusCode = 303;
-      res.setHeader('Location', '/docs/');
+      res.setHeader('Location', '/docs/index.html');
       return res.end();
     }
     const ip = ipDe(req);
@@ -254,7 +254,7 @@ export default async function handler(req, res) {
     cabecerasBase(res);
     res.setHeader('Set-Cookie', cookieSesion('', 0));
     res.statusCode = 303;
-    res.setHeader('Location', '/docs/');
+    res.setHeader('Location', '/docs/index.html');
     return res.end();
   }
 
@@ -265,7 +265,8 @@ export default async function handler(req, res) {
 
   // Todo lo demás exige sesión: sin ella, nunca se lee un archivo.
   if (!sesionValida(leerCookie(req, COOKIE), clave)) {
-    const pedida = '/docs/' + r.replace(/^\/+/, '');
+    const limpia = r.replace(/^\/+/, '');
+    const pedida = limpia && !limpia.endsWith('/') ? `/docs/${limpia}` : '/docs/index.html';
     return pagina(res, 401, paginaAcceso({ siguiente: pedida }));
   }
 

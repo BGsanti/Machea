@@ -119,9 +119,9 @@ describe('utilidades', () => {
     for (const v of ['', 'a', 'a.b.c', '1.', '.x', null, undefined, '99999999999999.x']) assert.equal(sesionValida(v, CLAVE), false);
   });
   it('destinoSeguro solo admite rutas de /docs', () => {
-    assert.equal(destinoSeguro('https://malo.com'), '/docs/');
-    assert.equal(destinoSeguro('//malo.com'), '/docs/');
-    assert.equal(destinoSeguro('/docs/../x'), '/docs/');
+    assert.equal(destinoSeguro('https://malo.com'), '/docs/index.html');
+    assert.equal(destinoSeguro('//malo.com'), '/docs/index.html');
+    assert.equal(destinoSeguro('/docs/../x'), '/docs/index.html');
     assert.equal(destinoSeguro('/docs/whatsapp/webhooks.html'), '/docs/whatsapp/webhooks.html');
   });
   it('rutaDeArchivo', () => {
