@@ -138,7 +138,7 @@ function EnlacesCanal({ canal, urlFormulario, alCerrar }: { canal: CanalDelPanel
             valor={parametros}
           />
         ) : null}
-        {urlFormulario ? <CopiarFila titulo="Enlace a tu formulario" ayuda="El lead que lo llene queda en este canal, sin preguntarle nada." valor={completa(parametros ? urlFormulario : conCodigo(urlFormulario, canal.codigo))} /> : null}
+        {urlFormulario ? <CopiarFila titulo="Enlace a tu formulario" ayuda={parametros ? "Úsalo como página de destino del anuncio, junto con los parámetros de arriba." : "El lead que lo llene queda en este canal, sin preguntarle nada."} valor={completa(parametros ? urlFormulario : conCodigo(urlFormulario, canal.codigo))} /> : null}
         {!parametros && corto ? (
           <CopiarFila titulo="Enlace corto (para un QR, un volante o la biografía)" ayuda={canal.whatsapp ? "Cuenta los clics y abre WhatsApp con el código en el mensaje." : "Cuenta los clics y abre tu catálogo."} valor={completa(`${RAIZ}/r/${canal.codigo}`)} />
         ) : null}

@@ -1,6 +1,6 @@
 "use server";
 
-import { and, count, eq } from "drizzle-orm";
+import { and, count, eq, isNull } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { requerirPermiso } from "@/auth/sesion";
 import { bd } from "@/db/cliente";
@@ -70,7 +70,9 @@ export async function borrarCanal(id: string): Promise<EstadoAccion> {
     const db = await bd();
     const [t] = await db.select({ n: count() }).from(candidatos).where(and(eq(candidatos.empresaId, u.empresaId), eq(candidatos.canalId, id)));
     if (t?.n) return falla(`No se puede borrar: ${t.n} ${t.n === 1 ? "lead llegó" : "leads llegaron"} por aquí. Apágalo.`);
-    await db.delete(canales).where(and(eq(canales.id, id), eq(canales.empresaId, u.empresaId)));
+    // Los del catálogo vuelven a crearse solos: esos se apagan.
+    const [r] = await db.delete(canales).where(and(eq(canales.id, id), eq(canales.empresaId, u.empresaId), isNull(canales.clave))).returning({ id: canales.id });
+    if (!r) return falla("Este canal viene con Machea: apágalo si no lo usas.");
     return { ok: true, mensaje: "Canal borrado." };
   });
 }

@@ -3,7 +3,7 @@ import { bd } from "@/db/cliente";
 import { canales, candidatos, clicsCanal, configuracion, toquesLead } from "@/db/esquema";
 import { fechaLocal } from "../fechas";
 import type { Atribucion } from "../meta/tipos";
-import { clasificar, hostDe, type Clasificacion } from "./clasificar";
+import { clasificar, claveDeOrigen, hostDe, type Clasificacion } from "./clasificar";
 import { CANALES_CONOCIDOS, canalConocido, esCodigoCanal } from "./tipos";
 
 /**
@@ -28,12 +28,27 @@ const BASE = ["meta_ads", "google_ads", "metrocuadrado", "fincaraiz", "ciencuadr
 
 export async function asegurarCanalesBase(empresaId: string): Promise<void> {
   const db = await bd();
-  const [ya] = await db.select({ id: canales.id }).from(canales).where(eq(canales.empresaId, empresaId)).limit(1);
-  if (ya) return;
-  await db
+  const nuevos = await db
     .insert(canales)
     .values(CANALES_CONOCIDOS.filter((c) => BASE.includes(c.clave)).map((c) => ({ empresaId, nombre: c.nombre, tipo: c.tipo, clave: c.clave })))
-    .onConflictDoNothing();
+    .onConflictDoNothing()
+    .returning({ id: canales.id });
+  // La primera vez de la empresa: a los leads de antes se les pone el canal que ya se podía saber.
+  if (nuevos.length) await ubicarLeadsDeAntes(empresaId);
+}
+
+/** Leads anteriores a Canales: por lo que trajo su visita o por el origen que alguien les puso. Lo dudoso queda sin canal. */
+async function ubicarLeadsDeAntes(empresaId: string): Promise<void> {
+  const db = await bd();
+  const pendientes = and(eq(candidatos.empresaId, empresaId), isNull(candidatos.canalId));
+  const conVisita = await db.select({ id: candidatos.id, atribucion: candidatos.atribucion, creadoEn: candidatos.creadoEn }).from(candidatos).where(and(pendientes, isNotNull(candidatos.atribucion))).orderBy(desc(candidatos.creadoEn)).limit(1000);
+  for (const l of conVisita) await registrarToque(empresaId, l.id, { entrada: "sitio", atribucion: l.atribucion as Atribucion, cuando: l.creadoEn });
+  const origenes = await db.selectDistinct({ origen: candidatos.origen }).from(candidatos).where(pendientes);
+  for (const { origen } of origenes) {
+    const sabido = origen ? claveDeOrigen(origen) : null;
+    const canalId = sabido ? await asegurarCanal(empresaId, sabido.clave) : null;
+    if (sabido && canalId) await db.update(candidatos).set({ canalId, canalMotivo: sabido.motivo }).where(and(pendientes, eq(candidatos.origen, origen!)));
+  }
 }
 
 /** El canal del catálogo en esta empresa; si es la primera vez que llega alguien por ahí, se crea. */
@@ -79,6 +94,8 @@ export interface DatosToque {
   atribucion?: Atribucion | null;
   /** Ya se sabe el canal (un aviso de Metrocuadrado): no hay nada que clasificar. */
   canal?: { clave: string; motivo: string } | null;
+  /** Cuándo llegó, si no es ahora. */
+  cuando?: Date;
 }
 
 async function resolver(empresaId: string, c: Clasificacion): Promise<{ canalId: string | null; motivo: string }> {
@@ -117,6 +134,7 @@ export async function registrarToque(empresaId: string, candidatoId: string, d: 
       conjuntoExternoId: c.conjuntoId,
       anuncioExternoId: c.anuncioId,
       atribucion: Object.keys(a).length ? (a as Record<string, string>) : null,
+      ...(d.cuando ? { creadoEn: d.cuando } : {}),
     });
     const deEste = and(eq(candidatos.id, candidatoId), eq(candidatos.empresaId, empresaId));
     if (r.canalId) {

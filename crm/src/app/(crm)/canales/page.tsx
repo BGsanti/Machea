@@ -8,12 +8,12 @@ import { gastosRecientes, senalMeta } from "@/crm/canales/panel";
 import { scriptDeGmail } from "@/crm/canales/portal";
 import { CANALES_CONOCIDOS, esTipoCanal, PERIODOS_CANALES } from "@/crm/canales/tipos";
 import { BotonNuevoCanal, Inversion, ListaCanales, PegarAviso } from "@/crm/canales/ui/administrar";
+import { dinero } from "@/crm/canales/dinero";
 import { RendimientoCampanas, RendimientoCanales, type NombresCanal } from "@/crm/canales/ui/rendimiento";
 import { ScriptPortales } from "@/crm/canales/ui/script-portales";
 import { marcaDeLaEmpresa } from "@/crm/catalogo/datos";
 import { urlDelMatch } from "@/crm/catalogo/ui/publico";
 import { fechaLocal } from "@/crm/fechas";
-import { formatoMonedaCorto } from "@/crm/formato";
 import { conexionVisible } from "@/crm/meta/conexion";
 import { claveDeCaptacion } from "@/crm/quiz/captacion";
 import { obtenerConfiguracion } from "@/crm/servidor/consultas";
@@ -22,6 +22,8 @@ import { EnlaceBoton } from "@/ui/boton";
 import { Icono } from "@/ui/icono";
 
 export const metadata: Metadata = { title: "Canales" };
+
+const N = new Intl.NumberFormat("es-CO");
 
 const PASOS_META = [
   ["Lead", "Llegaron"],
@@ -52,10 +54,10 @@ export default async function PaginaCanales({ searchParams }: { searchParams: Pr
   const identificados = t.leads ? Math.round(((t.leads - informe.sinIdentificar) / t.leads) * 100) : null;
   const nombres: NombresCanal = Object.fromEntries(canales.map((c) => [c.id, { nombre: c.nombre, tipo: esTipoCanal(c.tipo) ? c.tipo : "otro" }]));
   const cifras = [
-    ["Leads", String(t.leads), null],
-    ["Sabemos de dónde vienen", identificados === null ? "—" : `${identificados}%`, informe.sinIdentificar ? `${informe.sinIdentificar} sin identificar` : null],
-    ["Con cita", String(t.citas), t.leads ? `${Math.round((t.citas / t.leads) * 100)}% de los leads` : null],
-    ["Costo por cita", t.gasto !== null && t.citas ? formatoMonedaCorto(Math.round(t.gasto / t.citas), config.moneda) : "—", t.gasto === null ? "Anota tu inversión abajo" : null],
+    ["Leads", N.format(t.leads), null],
+    ["Sabemos de dónde vienen", identificados === null ? "—" : identificados === 0 && t.leads > informe.sinIdentificar ? "<1%" : `${identificados}%`, informe.sinIdentificar ? `${N.format(informe.sinIdentificar)} sin identificar` : null],
+    ["Con cita", N.format(t.citas), t.leads ? `${Math.round((t.citas / t.leads) * 100)}% de los leads` : null],
+    ["Costo por cita", informe.costoPorCita === null ? "—" : dinero(informe.costoPorCita, config.moneda), t.gasto === null ? "Anota tu inversión abajo" : informe.costoPorCita === null ? "Aún sin citas de lo pagado" : "Solo canales con inversión"],
   ] as const;
 
   return (

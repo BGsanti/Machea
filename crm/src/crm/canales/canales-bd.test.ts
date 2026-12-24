@@ -205,17 +205,43 @@ test("el informe cuenta por canal y campaña, reparte la inversión por días y 
   const hace = (d: number) => new Date(Date.now() - d * 24 * 3_600_000).toLocaleDateString("en-CA", { timeZone: "America/Bogota" });
   // 20 días de inversión que terminan hoy: en el informe de 7 días caen 7.
   await db.insert(m.e.gastosCanal).values({ empresaId: A, canalId: meta!.id, campana: "Lanzamiento", desde: hace(19), hasta: hace(0), valor: 2_000_000 });
+  const gratis = await leadDe(A, "3125550003");
+  await db.insert(m.e.eventos).values({ empresaId: A, asunto: "Visita", inicio: new Date(), fin: new Date(), quienObjeto: "candidatos", quienId: gratis.id });
   const i = await m.conEmpresa(A, () => m.informe.informeDeCanales(7));
   assert.equal(i.total.leads, 10);
   assert.equal(i.sinIdentificar, 2);
   assert.equal(i.total.gasto, 700_000);
   const f = i.porCanal.find((c) => c.canalId === meta!.id)!;
   assert.equal(f.citas, 1);
+  assert.equal(i.total.citas, 2, "una cita vino de otro canal, sin inversión");
+  assert.equal(i.costoPorCita, 700_000, "solo cuentan las citas de los canales pagados");
   const camp = i.campanas.find((c) => c.nivel === "campana" && c.campana === "Lanzamiento")!;
   assert.equal(camp.leads, 4);
   assert.equal(camp.gasto, 700_000);
   assert.ok(i.campanas.some((c) => c.nivel === "anuncio" && c.anuncio === "Video sala"));
   assert.ok(!JSON.stringify(i).includes("Campaña de B"));
+});
+
+test("los leads de antes de Canales se ubican una vez, con su fecha, y lo dudoso queda sin canal", async () => {
+  const C = "c3c3c3c3-c3c3-4c3c-8c3c-c3c3c3c3c3c3";
+  const db = await m.bd();
+  await db.insert(m.e.empresas).values({ id: C, nombre: "Vieja" });
+  const antes = new Date("2026-11-02T15:00:00Z");
+  const base = { empresaId: C, apellidos: "X", compania: "", creadoEn: antes };
+  await db.insert(m.e.candidatos).values([
+    { ...base, nombre: "Pauta", origen: "formulario_empresa", atribucion: { ...ANUNCIO } },
+    { ...base, nombre: "Referido", origen: "boca_a_boca" },
+    { ...base, nombre: "Duda", origen: "web" },
+  ]);
+  await m.datos.asegurarCanalesBase(C);
+  await m.datos.asegurarCanalesBase(C);
+  const filas = await db.select().from(m.e.candidatos).where(m.o.eq(m.e.candidatos.empresaId, C));
+  const de = (n: string) => filas.find((f) => f.nombre === n)!;
+  assert.equal(await nombreCanal(de("Pauta").canalId), "Meta Ads (Facebook e Instagram)");
+  assert.equal(await nombreCanal(de("Referido").canalId), "Referidos");
+  assert.equal(de("Duda").canalId, null);
+  const toques = await m.datos.toquesDe(C, de("Pauta").id);
+  assert.deepEqual(toques.map((t) => t.creadoEn.toISOString()), [antes.toISOString()]);
 });
 
 test("elegir el canal a mano: queda dicho, y no se acepta el de otra empresa", async () => {

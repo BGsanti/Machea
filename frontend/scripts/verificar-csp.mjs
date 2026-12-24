@@ -38,6 +38,7 @@ for (const [ruta, archivo] of [["/", "../dist/index.html"], ["/experiencia/", ".
 // Lo que otro proyecto sirve a través de un rewrite (el CRM en /crm) trae su propia política: la de la landing la
 // REEMPLAZARÍA (Vercel deja ganar las cabeceras de este vercel.json) y bloquearía sus scripts en línea.
 for (const r of vercel.rewrites ?? []) {
+  if (r.destination.startsWith("/")) continue; // una función de este mismo proyecto (/docs), no otro sitio
   if (new URL(r.destination).hostname === "machea-api.onrender.com") continue;
   const ruta = r.source.replace(/:\w+\*?/g, "x");
   if (cspDe(ruta)) {

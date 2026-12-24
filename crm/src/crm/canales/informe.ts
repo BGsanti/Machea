@@ -32,6 +32,8 @@ export interface InformeCanales {
   dias: number;
   total: Embudo;
   sinIdentificar: number;
+  /** Lo invertido entre las citas de los canales donde se invirtió. null si no hay inversión o todavía no hay citas. */
+  costoPorCita: number | null;
   porCanal: FilaCanal[];
   campanas: FilaCampana[];
 }
@@ -120,11 +122,15 @@ export async function informeDeCanales(dias: number): Promise<InformeCanales> {
     }
   }
   const porLeads = <T extends Embudo>(a: T, b: T) => b.leads - a.leads || b.citas - a.citas || (b.gasto ?? 0) - (a.gasto ?? 0);
+  // Las citas que llegaron gratis no abaratan las pagadas: solo cuentan los canales con inversión anotada.
+  const citasPagadas = [...canales.values()].filter((c) => c.gasto).reduce((s, c) => s + c.citas, 0);
   return {
     dias,
     total,
     sinIdentificar: canales.get(null)?.leads ?? 0,
-    porCanal: [...canales.values()].sort(porLeads),
+    costoPorCita: total.gasto && citasPagadas ? total.gasto / citasPagadas : null,
+    // Lo que no se sabe va al final: no es un canal con el que se pueda hacer algo.
+    porCanal: [...canales.values()].sort((a, b) => Number(a.canalId === null) - Number(b.canalId === null) || porLeads(a, b)),
     campanas: [...niveles.values()].sort(porLeads),
   };
 }

@@ -3,26 +3,26 @@
 import clsx from "clsx";
 import Link from "next/link";
 import { useState } from "react";
-import { formatoMonedaCorto } from "@/crm/formato";
 import { BarraValor } from "@/crm/ui/graficos-panel";
 import { EstadoVacio } from "@/ui/basicos";
 import { Icono } from "@/ui/icono";
+import { dinero } from "../dinero";
 import type { Embudo, FilaCampana, FilaCanal } from "../informe";
 import { TIPOS_CANAL, type TipoCanal } from "../tipos";
 
 const N = new Intl.NumberFormat("es-CO");
 const pct = (a: number, b: number) => (b > 0 ? `${Math.round((a / b) * 100)}%` : "—");
-const plata = (gasto: number | null, entre: number, moneda: string) => (gasto === null || !entre ? "—" : formatoMonedaCorto(Math.round(gasto / entre), moneda));
+const plata = (gasto: number | null, entre: number, moneda: string) => (gasto === null || !entre ? "—" : dinero(gasto / entre, moneda));
 
-const CABEZA = "px-3 py-2 text-right text-xs font-medium whitespace-nowrap text-slate-500";
-const CELDA = "px-3 py-2.5 text-right text-sm tabular-nums whitespace-nowrap text-slate-700";
+const CABEZA = "px-2 py-2 text-right text-xs font-medium whitespace-nowrap text-slate-500";
+const CELDA = "px-2 py-2.5 text-right text-sm tabular-nums whitespace-nowrap text-slate-700";
 
 function Cifras({ f, moneda, max }: { f: Embudo; moneda: string; max: number }) {
   return (
     <>
       <td className={CELDA}>
         <span className="font-semibold text-slate-900">{N.format(f.leads)}</span>
-        <BarraValor valor={f.leads} max={max} className="mt-1 ml-auto w-16" />
+        <BarraValor valor={f.leads} max={max} className="mt-1 ml-auto w-12" />
       </td>
       <td className={CELDA}>
         {N.format(f.calificados)} <span className="text-xs text-slate-400">{pct(f.calificados, f.leads)}</span>
@@ -31,7 +31,7 @@ function Cifras({ f, moneda, max }: { f: Embudo; moneda: string; max: number }) 
         {N.format(f.citas)} <span className="text-xs text-slate-400">{pct(f.citas, f.leads)}</span>
       </td>
       <td className={CELDA}>{N.format(f.ventas)}</td>
-      <td className={CELDA}>{f.gasto === null ? "—" : formatoMonedaCorto(Math.round(f.gasto), moneda)}</td>
+      <td className={CELDA}>{f.gasto === null ? "—" : dinero(f.gasto, moneda)}</td>
       <td className={CELDA}>{plata(f.gasto, f.leads, moneda)}</td>
       <td className={CELDA}>{plata(f.gasto, f.citas, moneda)}</td>
     </>
@@ -41,7 +41,7 @@ function Cifras({ f, moneda, max }: { f: Embudo; moneda: string; max: number }) 
 function Tabla({ primera, children }: { primera: string; children: React.ReactNode }) {
   return (
     <div className="desplazable -mx-4 overflow-x-auto px-4">
-      <table className="w-full min-w-[44rem]">
+      <table className="w-full min-w-[40rem]">
         <thead>
           <tr className="border-b border-slate-200">
             <th className="py-2 pr-3 text-left text-xs font-medium text-slate-500">{primera}</th>
@@ -50,8 +50,8 @@ function Tabla({ primera, children }: { primera: string; children: React.ReactNo
             <th className={CABEZA}>Con cita</th>
             <th className={CABEZA}>Ventas</th>
             <th className={CABEZA}>Inversión</th>
-            <th className={CABEZA}>Costo por lead</th>
-            <th className={CABEZA}>Costo por cita</th>
+            <th className={CABEZA} title="Inversión entre leads">Por lead</th>
+            <th className={CABEZA} title="Inversión entre leads con cita">Por cita</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-slate-100">{children}</tbody>
@@ -73,7 +73,7 @@ export function RendimientoCanales({ filas, nombres, moneda }: { filas: FilaCana
         const c = f.canalId ? nombres[f.canalId] : undefined;
         return (
           <tr key={f.canalId ?? "sin"} className="transition-colors hover:bg-slate-50">
-            <td className="py-2.5 pr-3">
+            <td className="max-w-56 min-w-40 py-2.5 pr-3">
               <span className="flex items-center gap-2.5">
                 <span className={clsx("inline-flex size-7 shrink-0 items-center justify-center rounded-full", c ? "bg-marca-50 text-marca-700" : "bg-slate-100 text-slate-500")}>
                   <Icono nombre={c ? TIPOS_CANAL[c.tipo].icono : "CircleHelp"} className="size-3.5" />
@@ -139,7 +139,7 @@ export function RendimientoCampanas({ filas, nombres, moneda }: { filas: FilaCam
         <Tabla primera={NIVELES.find(([id]) => id === nivel)![1]}>
           {visibles.map((f) => (
             <tr key={JSON.stringify([f.canalId, f.campana, f.conjunto, f.anuncio])} className="transition-colors hover:bg-slate-50">
-              <td className="max-w-72 py-2.5 pr-3">
+              <td className="max-w-56 min-w-40 py-2.5 pr-3">
                 <span className="block truncate text-sm font-medium text-slate-800" title={f.anuncio ?? f.conjunto ?? f.campana}>
                   {nivel === "campana" ? f.campana : nivel === "conjunto" ? f.conjunto : f.anuncio}
                 </span>
