@@ -66,7 +66,7 @@
     });
   }
   var despierto = false;
-  form.addEventListener('focusin', function () { if (!despierto && API) { despierto = true; fetch(API + '/health', { mode: 'no-cors' }).catch(function () {}); } });
+  form.addEventListener('focusin', function () { if (!despierto && API) { despierto = true; fetch(API + '/api/health', { mode: 'no-cors' }).catch(function () {}); } });
   form.addEventListener('submit', function (ev) {
     ev.preventDefault(); var b = $('#enviar'), d = leer(); if (!d || b.disabled) return;
     var antes = b.textContent; b.disabled = true; b.textContent = 'Guardando…';
