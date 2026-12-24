@@ -374,6 +374,43 @@ class ClienteMCP(Base):
         self.assertEqual([n for n, _ in llamadas], ["preview_create_text_agent", "commit_create_text_agent"])
         self.assertEqual(llamadas[1][1], {"preview_token": "tok"})
 
+    def _creacion(self, difieren, commit_ok=True, es_error=False):
+        """Dapta crea el agente de voz pero dice `success: false` porque algo quedó distinto de lo pedido."""
+        llamadas = []
+
+        def manejador(req):
+            c = json.loads(req.content or b"{}")
+            if c.get("method") != "tools/call":
+                return httpx.Response(200, json={"result": {}})
+            nombre = c["params"]["name"]
+            llamadas.append((nombre, c["params"]["arguments"]))
+            sal = {"create_voice_agent": {"success": False, "verified": False, "persisted": False, "agent_id": "v-1",
+                                          "requested_vs_persisted_diff": {d: {} for d in difieren}},
+                   "preview_update_voice_agent": {"preview_token": "tok"},
+                   "commit_update_voice_agent": {"success": commit_ok, "verified": commit_ok}}.get(nombre, {"agents": []})
+            return httpx.Response(200, json={"result": {"structuredContent": sal,
+                                                        "isError": es_error and nombre == "create_voice_agent"}})
+
+        self.encender()
+        return agentes.aprovisionar(perfil(), self._cliente(manejador)), llamadas
+
+    def test_apaga_el_buzon_que_dapta_enciende_y_no_crea_otro(self):
+        for es_error in (False, True):
+            r, llamadas = self._creacion(["enable_voicemail_detection"], es_error=es_error)
+            self.assertEqual((r["estado"], r["agente_id"], r.get("detalle")), ("creado", "v-1", None))
+            self.assertEqual([n for n, _ in llamadas].count("create_voice_agent"), 1)
+            self.assertIn(("preview_update_voice_agent", {"agent_id": "v-1", "enable_voicemail_detection": False}), llamadas)
+
+    def test_si_no_se_pudo_apagar_el_buzon_queda_creado_con_aviso(self):
+        r, _ = self._creacion(["enable_voicemail_detection"], commit_ok=False)
+        self.assertEqual(r["estado"], "creado")
+        self.assertIn("revisarlo", r["detalle"])
+
+    def test_si_quedo_mal_algo_importante_sigue_siendo_error(self):
+        r, llamadas = self._creacion(["enable_voicemail_detection", "dapta_webhook"])
+        self.assertEqual(r["estado"], "error")
+        self.assertNotIn("commit_update_voice_agent", [n for n, _ in llamadas])
+
     def test_sin_clave_no_se_construye(self):
         with self.assertRaises(agentes.ErrorDapta):
             agentes.ClienteDaptaMCP("")

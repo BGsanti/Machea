@@ -22,7 +22,7 @@ Migración `20261217120000_agentes_cliente.sql` en Supabase, y en Render: `AGENT
 
 **Reintentar.** Si los agentes fallan, el dueño de la cuenta ve «Volver a intentar» en la tarjeta de puesta en marcha (cada 10 minutos como máximo; de inmediato si el pedido no llegó a salir). Repetir no duplica: hay un candado por cuenta y canal, y se busca en Dapta por la marca de la cuenta aunque el agente haya cambiado de nombre.
 
-**Con qué agente se llama.** El CRM manda `empresa_id` y el backend agrega el `agente_id` de esa empresa al pedido del flow; nadie lo elige desde el navegador. Sin agente propio, llama la Manuela de siempre. El flow de Dapta necesita el código de `backend/dapta/flow-manuela-validar-lead.js` y `agent_id = {{validar_lead.agente}}` en el nodo de la llamada (**pendiente de aplicar**).
+**Con qué agente se llama.** El CRM manda `empresa_id` y el backend agrega el `agente_id` de esa empresa al pedido del flow; nadie lo elige desde el navegador. Sin agente propio, llama la Manuela de siempre. El flow de Dapta necesita el código de `backend/dapta/flow-manuela-validar-lead.js` y `agent_id = {{validar_lead.agente}}` en el nodo de la llamada (aplicado y releído el 2026-12-24; falta verlo en una llamada real).
 
 **Mensajes de WhatsApp.** La tarjeta muestra los tres mensajes ya escritos con el nombre de la empresa (`crm/src/crm/alta/mensajes.ts`), listos para copiar. Crearlos y enviarlos a aprobación de Meta se hace a mano en Dapta.
 
@@ -39,7 +39,7 @@ Tarjeta «Puesta en marcha de tu cuenta» en Inicio (hasta completarla) y en Con
 La empresa solo puede dejar un paso en «revisión»; **solo Machea lo pasa a `listo`**, con `POST /crm/api/alta` `{empresaId, paso, estado, nota?}` y el secreto. Cuando la empresa envía su número o marca un paso, el CRM avisa al equipo en el webhook `ALTA_AVISO_URL` (opcional, https). Para el WhatsApp propio por empresa sin depender de Dapta ver las tareas de ClickUp «WhatsApp propio por empresa» (Meta Tech Provider vía Twilio); requiere que Machea esté constituida.
 
 ## Lo que falta
-- Aplicar el cambio del flow `Machea - Disparador de llamadas` en Dapta (ver «Con qué agente se llama»).
+- Hacer una llamada real con el agente propio de una empresa: el flow ya lo elige, pero no se ha probado llamando.
 - Botón «reintentar» en /admin (el del CRM ya existe).
 - La línea de WhatsApp, las plantillas de Meta y el número de teléfono: dashboard de Dapta/Meta, no se pueden automatizar por MCP.
 - Prueba automática tras crear (llamada web de prueba) y activar solo si pasa.
@@ -48,3 +48,9 @@ La empresa solo puede dejar un paso en «revisión»; **solo Machea lo pasa a `l
 
 ## Estado de Dapta al diseñar esto (2026-12-17)
 Workspace **Machea** (`c61858f2…`, el correcto; el otro, «Ecom Lumens», es de otro negocio). Tiene Manuela y Camila (voz), Manuela Texto y Camila Texto, dos flows de llamadas, un número de EE. UU. (+14432930308) y **ninguna línea de WhatsApp activa** (el canal de Camila Texto está `inactive`). Las únicas plantillas de WhatsApp aprobadas son de Lumens.
+
+## Prueba contra el Dapta real (2026-12-24)
+
+Se creó una pareja con la configuración que arma `agentes.py` para la empresa ficticia «Prueba Machea», desde el conector y sin webhook: voz `884fdb76-9ff4-489c-a5e5-ef9a57cab28a` y texto `07c6f67e-3afe-460f-a96d-377046605253`. El de texto se probó por chat. No se hicieron llamadas.
+
+Dapta crea el agente de voz con el detector de buzón encendido aunque se pida apagado, y responde `success: false` con el agente ya creado. `crear_agente_voz` lo apaga con una actualización. **Guardar el agente desde el panel de Dapta lo vuelve a encender y borra el webhook**: los cambios se hacen por la API.
