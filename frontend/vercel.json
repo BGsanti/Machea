@@ -13,6 +13,14 @@
   ],
   "rewrites": [
     {
+      "source": "/docs",
+      "destination": "/api/docs?r="
+    },
+    {
+      "source": "/docs/:ruta*",
+      "destination": "/api/docs?r=:ruta*"
+    },
+    {
       "source": "/api/cuentas",
       "destination": "https://machea-api.onrender.com/api/cuentas"
     },
@@ -59,7 +67,7 @@
   ],
   "headers": [
     {
-      "source": "/((?!admin|acceso|inicio|experiencia|anterior\\.html|crm|p/|c/).*)",
+      "source": "/((?!docs|admin|acceso|inicio|experiencia|anterior\\.html|crm|p/|c/).*)",
       "headers": [
         {
           "key": "X-Content-Type-Options",
@@ -398,5 +406,11 @@
         }
       ]
     }
-  ]
+  ],
+  "functions": {
+    "api/docs.js": {
+      "includeFiles": "docs-privado/**",
+      "maxDuration": 10
+    }
+  }
 }

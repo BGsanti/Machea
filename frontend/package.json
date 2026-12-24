@@ -8,6 +8,7 @@
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "test:auth": "node --test tests/auth.test.ts tests/proveedor_api.test.ts",
+    "test:docs": "node --test tests/docs_acceso.test.mjs",
     "preview": "vite preview",
     "verificar:csp": "node scripts/verificar-csp.mjs"
   },

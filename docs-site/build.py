@@ -2,7 +2,7 @@
 """Genera el sitio de documentación de Machea (HTML estático) desde docs-site/content/*.md.
 
 Uso:   pip install markdown pygments && python build.py
-Salida: docs-site/dist/ (se abre con cualquier servidor estático, o directo con index.html).
+Salida: frontend/docs-privado/ (NO está en public/: solo la sirve frontend/api/docs.js, detrás de clave).
 
 La navegación sale de nav.json. Cada página es un .md con dos líneas de cabecera (title y description).
 """
@@ -21,7 +21,7 @@ from pygments.formatters import HtmlFormatter
 
 RAIZ = Path(__file__).parent
 CONTENIDO = RAIZ / "content"
-SALIDA = RAIZ / "dist"
+SALIDA = RAIZ.parent / "frontend" / "docs-privado"
 ACTIVOS = RAIZ / "assets"
 
 
