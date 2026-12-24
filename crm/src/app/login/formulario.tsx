@@ -14,7 +14,7 @@ export function FormularioAcceso({ primeraVez }: { primeraVez: boolean }) {
         <>
           <div>
             <Etiqueta htmlFor="nombre" requerido>
-              Su nombre
+              Tu nombre
             </Etiqueta>
             <input id="nombre" name="nombre" required autoComplete="name" className={claseInput} />
           </div>

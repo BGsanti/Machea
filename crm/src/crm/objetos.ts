@@ -13,6 +13,8 @@ const sistema = [propietario, creadoEn, actualizadoEn];
 
 const recientes: VistaLista = { id: "recientes", etiqueta: "Vistos recientemente", recientes: true };
 const todos = (etiqueta: string): VistaLista => ({ id: "todos", etiqueta });
+/** Los leads se leen del más nuevo al más viejo: el que acaba de llegar es el que hay que llamar. */
+const masNuevos: VistaLista["orden"] = { campo: "creadoEn", direccion: "desc" };
 const mios = (etiqueta: string): VistaLista => ({ id: "mios", etiqueta, soloMios: true });
 
 const direccion = (prefijo: string, etiqueta: string, campos: Campo[]) => {
@@ -66,7 +68,7 @@ const cuentas: DefObjeto = {
   actividades: true,
   acciones: { nuevo: true, importar: true, cambiarPropietario: true },
   vacio: {
-    titulo: "Las cuentas muestran dónde trabajan sus contactos",
+    titulo: "Las cuentas muestran dónde trabajan tus contactos",
     texto: "Agrupe contactos, oportunidades y casos por empresa para seguir mejor cada relación.",
     boton: "Agregar una cuenta",
   },
@@ -117,7 +119,7 @@ const contactos: DefObjeto = {
   actividades: true,
   acciones: { nuevo: true, importar: true, enviarCorreo: true, agregarCampana: true, cambiarPropietario: true },
   vacio: {
-    titulo: "Los mejores vendedores empiezan por sus contactos",
+    titulo: "Los mejores vendedores empiezan por tus contactos",
     texto: "Es la forma más rápida de cerrar más acuerdos.",
     boton: "Agregar un contacto",
   },
@@ -181,10 +183,11 @@ const candidatos: DefObjeto = {
   seccionesAlta: [{ titulo: "Nuevo lead", campos: [{ grupo: "Nombre completo", campos: ["nombre", "apellidos"] }, "telefono", "interes", "origen"] }],
   columnas: ["nombre", "telefono", "valoracion", "estado", "origen", "email", "creadoEn", "propietarioId"],
   vistas: [
-    { id: "abiertos", etiqueta: "Todos los leads abiertos", condiciones: [{ campo: "convertido", operador: "falso" }] },
+    { id: "abiertos", etiqueta: "Todos los leads abiertos", orden: masNuevos, condiciones: [{ campo: "convertido", operador: "falso" }] },
     {
       id: "calientes",
       etiqueta: "Leads calientes",
+      orden: masNuevos,
       condiciones: [
         { campo: "convertido", operador: "falso" },
         { campo: "valoracion", operador: "igual", valor: "caliente" },
@@ -193,14 +196,15 @@ const candidatos: DefObjeto = {
     {
       id: "sin_contactar",
       etiqueta: "Sin contactar",
+      orden: masNuevos,
       condiciones: [
         { campo: "convertido", operador: "falso" },
         { campo: "estado", operador: "igual", valor: "nuevo" },
       ],
     },
-    { id: "mios", etiqueta: "Mis leads", soloMios: true, condiciones: [{ campo: "convertido", operador: "falso" }] },
-    { id: "convertidos", etiqueta: "Leads convertidos", condiciones: [{ campo: "convertido", operador: "verdadero" }] },
-    todos("Todos los leads"),
+    { id: "mios", etiqueta: "Mis leads", soloMios: true, orden: masNuevos, condiciones: [{ campo: "convertido", operador: "falso" }] },
+    { id: "convertidos", etiqueta: "Leads convertidos", orden: masNuevos, condiciones: [{ campo: "convertido", operador: "verdadero" }] },
+    { ...todos("Todos los leads"), orden: masNuevos },
     recientes,
   ],
   vistaPorDefecto: "abiertos",
@@ -211,8 +215,8 @@ const candidatos: DefObjeto = {
   actividades: true,
   acciones: { nuevo: true, importar: true, agregarCampana: true, enviarCorreo: true, cambiarPropietario: true },
   vacio: {
-    titulo: "Céntrese en los leads correctos",
-    texto: "Los leads son personas interesadas en comprar. Siga su progreso y vea cuáles tienen más probabilidades de cerrarse.",
+    titulo: "Céntrate en los leads correctos",
+    texto: "Los leads son personas interesadas en comprar. Sigue su progreso y mira cuáles tienen más probabilidades de cerrarse.",
     boton: "Agregar un lead",
   },
 };
@@ -266,7 +270,7 @@ const oportunidades: DefObjeto = {
   ],
   actividades: true,
   acciones: { nuevo: true, importar: true, cambiarPropietario: true },
-  vacio: { titulo: "Nada que ver aquí", texto: "Registre sus acuerdos en curso para prever ingresos y no perder ninguna venta." },
+  vacio: { titulo: "Nada que ver aquí", texto: "Registra tus acuerdos en curso para prever ingresos y no perder ninguna venta." },
 };
 
 // ---------------------------------------------------------------------------
@@ -298,7 +302,7 @@ const productos: DefObjeto = {
     { objeto: "entradas-lista-precios", campo: "productoId", titulo: "Precios", columnas: ["listaPreciosId", "precio", "activo"] },
   ],
   acciones: { nuevo: true, importar: true },
-  vacio: { titulo: "Nada que ver aquí", texto: "Cree su catálogo para agregar productos a oportunidades y facturas." },
+  vacio: { titulo: "Nada que ver aquí", texto: "Crea tu catálogo para agregar productos a oportunidades y facturas." },
 };
 
 const listasPrecios: DefObjeto = {
@@ -579,7 +583,7 @@ const casos: DefObjeto = {
   campoKanban: "estado",
   actividades: true,
   acciones: { nuevo: true, cambiarPropietario: true },
-  vacio: { titulo: "Nada que ver aquí", texto: "Registre las solicitudes de sus clientes para darles seguimiento hasta resolverlas." },
+  vacio: { titulo: "Nada que ver aquí", texto: "Registra las solicitudes de tus clientes para darles seguimiento hasta resolverlas." },
 };
 
 const textosRapidos: DefObjeto = {
@@ -592,7 +596,7 @@ const textosRapidos: DefObjeto = {
   camposNombre: ["nombre"],
   campos: [
     { nombre: "nombre", etiqueta: "Nombre del texto rápido", tipo: "texto", requerido: true },
-    { nombre: "mensaje", etiqueta: "Mensaje", tipo: "areaTexto", requerido: true, ayuda: "Puede insertar campos como {{Contacto.Nombre}}." },
+    { nombre: "mensaje", etiqueta: "Mensaje", tipo: "areaTexto", requerido: true, ayuda: "Puedes insertar campos como {{Contacto.Nombre}}." },
     { nombre: "carpetaId", etiqueta: "Carpeta", tipo: "busqueda", objetoDestino: "carpetas-texto" },
     { nombre: "categoria", etiqueta: "Categoría", tipo: "lista", opciones: op.categoriasTexto },
     { nombre: "canales", etiqueta: "Canales", tipo: "listaMultiple", opciones: op.canalesTexto.map((c) => ({ valor: c, etiqueta: c })) },
@@ -665,7 +669,7 @@ const articulos: DefObjeto = {
   camposResaltados: ["estado", "version", "publicadoEn", "visibleCliente"],
   campoRuta: "estado",
   acciones: { nuevo: true },
-  vacio: { titulo: "Su base de conocimiento está vacía", texto: "Escriba artículos con respuestas a las preguntas frecuentes de sus clientes." },
+  vacio: { titulo: "Tu base de conocimiento está vacía", texto: "Escribe artículos con respuestas a las preguntas frecuentes de tus clientes." },
 };
 
 const sesionesMensajeria: DefObjeto = {
@@ -750,7 +754,7 @@ const correosLista: DefObjeto = {
   busqueda: ["asunto"],
   camposResaltados: ["destinatarios", "estado", "enviadoEn"],
   acciones: {},
-  vacio: { titulo: "Nada que ver aquí", texto: "Seleccione contactos o leads en su lista y use «Enviar correo electrónico»." },
+  vacio: { titulo: "Nada que ver aquí", texto: "Selecciona contactos o leads en tu lista y usa «Enviar correo electrónico»." },
 };
 
 const establecimientos: DefObjeto = {
@@ -778,8 +782,8 @@ const establecimientos: DefObjeto = {
   camposResaltados: ["moneda", "estado", "listaPreciosId"],
   acciones: { nuevo: true },
   vacio: {
-    titulo: "¡Aún no tiene ningún establecimiento!",
-    texto: "Antes de empezar a vender, cree un establecimiento. Ahí se reúnen sus productos, precios y pedidos.",
+    titulo: "¡Aún no tienes ningún establecimiento!",
+    texto: "Antes de empezar a vender, crea un establecimiento. Ahí se reúnen tus productos, precios y pedidos.",
     boton: "Crear establecimiento",
   },
 };
@@ -810,7 +814,7 @@ const flujos: DefObjeto = {
   busqueda: ["nombre"],
   camposResaltados: ["objeto", "disparador", "activo"],
   acciones: { nuevo: true },
-  vacio: { titulo: "Nada que ver aquí", texto: "Automatice tareas repetitivas: cree un flujo que reaccione cuando se crean o cambian registros." },
+  vacio: { titulo: "Nada que ver aquí", texto: "Automatice tareas repetitivas: crea un flujo que reaccione cuando se crean o cambian registros." },
 };
 
 const conexiones: DefObjeto = {
@@ -914,7 +918,7 @@ const proyectos: DefObjeto = {
   campoRuta: "etapa",
   campoKanban: "etapa",
   acciones: { nuevo: true, importar: true },
-  vacio: { titulo: "Cargue sus proyectos", texto: "Los leads y los formularios pueden preguntar por un proyecto, y el asesor ve de cuál se trata." },
+  vacio: { titulo: "Carga tus proyectos", texto: "Los leads y los formularios pueden preguntar por un proyecto, y el asesor ve de cuál se trata." },
 };
 
 const inmuebles: DefObjeto = {
@@ -966,7 +970,7 @@ const inmuebles: DefObjeto = {
   campoRuta: "estado",
   campoKanban: "estado",
   acciones: { nuevo: true, importar: true, cambiarPropietario: true },
-  vacio: { titulo: "Cargue sus inmuebles", texto: "Así los leads y los formularios pueden preguntar por uno, y el asesor ve de cuál se trata." },
+  vacio: { titulo: "Carga tus inmuebles", texto: "Así los leads y los formularios pueden preguntar por uno, y el asesor ve de cuál se trata." },
 };
 
 export const objetos: Record<string, DefObjeto> = Object.fromEntries(
@@ -1000,7 +1004,8 @@ export const objetos: Record<string, DefObjeto> = Object.fromEntries(
 );
 
 export function obtenerObjeto(api: string): DefObjeto | undefined {
-  return objetos[api];
+  // hasOwn: «constructor» o «__proto__» escritos en la dirección no son objetos del CRM.
+  return Object.hasOwn(objetos, api) ? objetos[api] : undefined;
 }
 
 export function campoDe(def: DefObjeto, nombre: string): Campo | undefined {

@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Boton, clasesBoton } from "@/ui/boton";
 import { Icono, IconoObjeto } from "@/ui/icono";
+import { rangoDeHoras, repartirCarriles } from "../agenda";
 import { aHoraLocal, desdeHoraLocal, diaSemana, sumarDias, ZONA_HORARIA } from "../fechas";
 import { FormularioRegistro } from "../ui/formulario-registro";
 
@@ -24,9 +25,10 @@ export interface EventoCalendario {
 /** Lo que dice una cita en el calendario: de quién es y qué es. Una privada de otra persona solo dice «Ocupado». */
 const rotulo = (e: Pick<EventoCalendario, "asunto" | "privado" | "lead">) => (e.privado ? "Ocupado" : e.lead ? `${e.lead.nombre} · ${e.asunto}` : e.asunto);
 
-const HORA_INICIO = 7;
-const HORA_FIN = 21;
+const JORNADA: [number, number] = [7, 21];
 const ALTO_HORA = 48;
+/** Una cita: tinte suave de la marca, para que se lea el texto y no compita con «Nueva cita». */
+const CITA = "border-marca-500 bg-marca-50 text-slate-800 hover:bg-marca-100";
 const nombresDia = ["dom.", "lun.", "mar.", "mié.", "jue.", "vie.", "sáb."];
 
 /** Minutos desde la medianoche de una hora "AAAA-MM-DDTHH:mm". */
@@ -71,6 +73,23 @@ export function CalendarioCliente({
     }
     return `${base}?${p.toString()}`;
   };
+  const listaDias = Array.from({ length: dias }, (_, i) => sumarDias(desde, i));
+  // Inicio y fin de cada evento en la zona del negocio.
+  const locales = eventos.map((e) => ({ ...e, ini: aHoraLocal(new Date(e.inicio)), fin: aHoraLocal(new Date(e.fin)) }));
+  const delDia = (dia: string) =>
+    locales.filter((e) => {
+      // Un evento que termina justo a medianoche no ocupa el día siguiente.
+      const ultimoDia = e.fin.slice(11) === "00:00" && e.fin > e.ini ? sumarDias(e.fin.slice(0, 10), -1) : e.fin.slice(0, 10);
+      return e.ini.slice(0, 10) <= dia && dia <= ultimoDia;
+    });
+  // Un evento que empezó otro día arranca a medianoche; si termina otro día, ocupa hasta el final.
+  const franja = (e: (typeof locales)[number], dia: string) => {
+    const inicio = e.ini.slice(0, 10) === dia ? minutos(e.ini) : 0;
+    // Al menos media hora: una cita sin duración también se tiene que poder leer y tocar.
+    return { id: e.id, inicio, fin: Math.min(24 * 60, Math.max(inicio + 30, e.fin.slice(0, 10) === dia ? minutos(e.fin) : 24 * 60)) };
+  };
+  const conHora = (dia: string) => delDia(dia).filter((e) => !e.todoElDia);
+  const [HORA_INICIO, HORA_FIN] = vista === "semana" || vista === "dia" ? rangoDeHoras(listaDias.flatMap((d) => conHora(d).map((e) => franja(e, d))), JORNADA) : JORNADA;
   // La línea de «ahora» se mueve cada minuto; al abrir, la cuadrícula baja a la hora actual (como el Planner de ClickUp).
   useEffect(() => {
     const poner = () => setAhoraLocal(aHoraLocal(new Date()));
@@ -83,7 +102,7 @@ export function CalendarioCliente({
       const h = Number(aHoraLocal(new Date()).slice(11, 13));
       cuadricula.current?.scrollTo({ top: Math.max(0, (h - 2 - HORA_INICIO) * ALTO_HORA) });
     }
-  }, [vista, fecha]);
+  }, [vista, fecha, HORA_INICIO]);
   // Atajos: A agenda, D día, S semana, M mes, T hoy, N nuevo, ← → anterior y siguiente. No actúan al escribir en un campo.
   useEffect(() => {
     const alTeclear = (ev: KeyboardEvent) => {
@@ -110,7 +129,6 @@ export function CalendarioCliente({
     window.addEventListener("keydown", alTeclear);
     return () => window.removeEventListener("keydown", alTeclear);
   });
-  const listaDias = Array.from({ length: dias }, (_, i) => sumarDias(desde, i));
   const titulo =
     vista === "mes"
       ? formatoTitulo(fecha, { month: "long", year: "numeric" })
@@ -118,14 +136,6 @@ export function CalendarioCliente({
         ? formatoTitulo(fecha, { weekday: "long", day: "numeric", month: "long", year: "numeric" })
         : `${formatoTitulo(listaDias[0]!, { day: "numeric", month: "short" })} – ${formatoTitulo(listaDias[dias - 1]!, { day: "numeric", month: "short", year: "numeric" })}`;
 
-  // Inicio y fin de cada evento en la zona del negocio.
-  const locales = eventos.map((e) => ({ ...e, ini: aHoraLocal(new Date(e.inicio)), fin: aHoraLocal(new Date(e.fin)) }));
-  const delDia = (dia: string) =>
-    locales.filter((e) => {
-      // Un evento que termina justo a medianoche no ocupa el día siguiente.
-      const ultimoDia = e.fin.slice(11) === "00:00" && e.fin > e.ini ? sumarDias(e.fin.slice(0, 10), -1) : e.fin.slice(0, 10);
-      return e.ini.slice(0, 10) <= dia && dia <= ultimoDia;
-    });
   const crearEn = (dia: string, h: number) => setNuevo(desdeHoraLocal(`${dia}T${String(h).padStart(2, "0")}:00`));
   const ahora = new Intl.DateTimeFormat("es-CO", { timeZone: ZONA_HORARIA, timeZoneName: "short" }).formatToParts(new Date()).find((p) => p.type === "timeZoneName")?.value;
 
@@ -133,9 +143,9 @@ export function CalendarioCliente({
     <div className="flex flex-col rounded-xl border border-slate-200 bg-white shadow-sm">
       <header className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-5 py-3">
         <div className="flex items-center gap-3">
-          <IconoObjeto icono="CalendarDays" color="bg-pink-500" tamano="lg" />
+          <IconoObjeto icono="CalendarDays" color="bg-marca-500" tamano="lg" />
           <div>
-            <p className="text-xs text-slate-500">Agenda · atajos: A D S M · T hoy · N nuevo</p>
+            <p className="text-xs text-slate-500">Agenda</p>
             <h1 className="text-xl font-semibold text-slate-800 first-letter:uppercase">{titulo}</h1>
           </div>
         </div>
@@ -157,20 +167,20 @@ export function CalendarioCliente({
                 key={v}
                 href={url({ vista: v })}
                 title={`Atajo: ${v === "agenda" ? "A" : v === "dia" ? "D" : v === "semana" ? "S" : "M"}`}
-                className={clsx("px-3 py-1.5", vista === v ? "bg-marca-700 text-white" : "bg-white hover:bg-slate-50")}
+                className={clsx("px-3 py-1.5", vista === v ? "bg-marca-50 font-semibold text-marca-800" : "bg-white hover:bg-slate-50")}
               >
                 {v === "agenda" ? "Agenda" : v === "dia" ? "Día" : v === "semana" ? "Semana" : "Mes"}
               </Link>
             ))}
           </div>
-          <Link href={url({ todos: todos ? null : "1" })} className={clasesBoton(todos ? "primario" : "secundario", "sm")}>
-            <Icono nombre="Users" /> {todos ? "Todos los calendarios" : "Mis eventos"}
+          <Link href={url({ todos: todos ? null : "1" })} className={clasesBoton("secundario", "sm", todos ? "border-marca-500 bg-marca-50 text-marca-800" : undefined)}>
+            <Icono nombre="Users" /> {todos ? "Todo el equipo" : "Solo mis citas"}
           </Link>
           <button type="button" onClick={() => router.refresh()} className={clasesBoton("secundario", "sm")} aria-label="Actualizar">
             <Icono nombre="RefreshCw" />
           </button>
           <Boton variante="primario" tamano="sm" icono="Plus" onClick={() => crearEn(fecha, Math.min(Math.max(Number(aHoraLocal(new Date()).slice(11, 13)) + 1, HORA_INICIO), HORA_FIN - 1))}>
-            Nuevo evento
+            Nueva cita
           </Boton>
         </div>
       </header>
@@ -203,10 +213,10 @@ export function CalendarioCliente({
                 <ul className="min-w-0 flex-1 space-y-1.5">
                   {delDia(dia).map((e) => (
                     <li key={e.id}>
-                      <Link href={`/${app}/o/eventos/${e.id}`} className="flex items-center gap-3 rounded-lg border-l-4 border-pink-500 bg-pink-50 px-3 py-2 text-sm text-pink-950 hover:bg-pink-100">
+                      <Link href={`/${app}/o/eventos/${e.id}`} className={clsx("flex items-center gap-3 rounded-lg border-l-4 px-3 py-2 text-sm transition-colors", CITA)}>
                         <span className="w-24 shrink-0 text-xs font-medium tabular-nums">{e.todoElDia ? "Todo el día" : `${hora(e.ini)} – ${hora(e.fin)}`}</span>
                         <span className="min-w-0 flex-1 truncate font-medium">{rotulo(e)}</span>
-                        {e.ubicacion && !e.privado ? <span className="hidden truncate text-xs text-pink-800 sm:inline">{e.ubicacion}</span> : null}
+                        {e.ubicacion && !e.privado ? <span className="hidden truncate text-xs text-slate-600 sm:inline">{e.ubicacion}</span> : null}
                       </Link>
                     </li>
                   ))}
@@ -239,13 +249,19 @@ export function CalendarioCliente({
                 <ul className="mt-1 space-y-0.5">
                   {delDiaLista.slice(0, 3).map((e) => (
                     <li key={e.id}>
-                      <Link href={`/${app}/o/eventos/${e.id}`} title={rotulo(e)} className="block truncate rounded bg-pink-100 px-1.5 py-0.5 text-[11px] text-pink-900 hover:bg-pink-200">
+                      <Link href={`/${app}/o/eventos/${e.id}`} title={rotulo(e)} className="block truncate rounded bg-marca-50 px-1.5 py-0.5 text-[11px] text-slate-800 hover:bg-marca-100">
                         {e.todoElDia ? "" : `${hora(e.ini)} `}
                         {rotulo(e)}
                       </Link>
                     </li>
                   ))}
-                  {delDiaLista.length > 3 ? <li className="px-1 text-[11px] text-slate-500">+{delDiaLista.length - 3} más</li> : null}
+                  {delDiaLista.length > 3 ? (
+                    <li>
+                      <Link href={url({ vista: "dia", fecha: dia })} className="block rounded px-1.5 py-0.5 text-[11px] font-medium text-slate-600 hover:bg-slate-100">
+                        +{delDiaLista.length - 3} más
+                      </Link>
+                    </li>
+                  ) : null}
                 </ul>
               </div>
             );
@@ -266,7 +282,7 @@ export function CalendarioCliente({
                     .filter((e) => e.todoElDia)
                     .map((e) => (
                       <li key={e.id}>
-                        <Link href={`/${app}/o/eventos/${e.id}`} title={rotulo(e)} className="block truncate rounded bg-pink-500 px-1.5 py-0.5 text-[11px] text-white">
+                        <Link href={`/${app}/o/eventos/${e.id}`} title={rotulo(e)} className="block truncate rounded bg-marca-100 px-1.5 py-0.5 text-[11px] font-medium text-slate-800">
                           {rotulo(e)}
                         </Link>
                       </li>
@@ -301,30 +317,35 @@ export function CalendarioCliente({
                     <span className="block h-px bg-red-500" />
                   </div>
                 ) : null}
-                {delDia(dia)
-                  .filter((e) => !e.todoElDia)
-                  .map((e) => {
-                    // Un evento que empezó otro día arranca al inicio de la cuadrícula.
-                    const inicioMin = e.ini.slice(0, 10) === dia ? minutos(e.ini) : 0;
-                    const finMin = e.fin.slice(0, 10) === dia ? minutos(e.fin) : 24 * 60;
-                    const arriba = Math.max(0, ((inicioMin - HORA_INICIO * 60) / 60) * ALTO_HORA);
-                    const alto = Math.max(22, ((finMin - Math.max(inicioMin, HORA_INICIO * 60)) / 60) * ALTO_HORA);
+                {(() => {
+                  const citas = conHora(dia).map((e) => ({ e, ...franja(e, dia) }));
+                  const carriles = repartirCarriles(citas);
+                  return citas.map(({ e, inicio, fin }) => {
+                    const { carril, de } = carriles.get(e.id)!;
                     return (
                       <Link
                         key={e.id}
                         href={`/${app}/o/eventos/${e.id}`}
-                        title={rotulo(e)}
-                        className="absolute inset-x-1 overflow-hidden rounded-md border-l-4 border-pink-500 bg-pink-50 px-1.5 py-1 text-[11px] text-pink-900 shadow-sm hover:bg-pink-100"
-                        style={{ top: arriba, height: Math.min(alto, (HORA_FIN - HORA_INICIO) * ALTO_HORA - arriba) }}
+                        title={`${hora(e.ini)} – ${hora(e.fin)} · ${rotulo(e)}`}
+                        className={clsx("absolute overflow-hidden rounded-md border-l-[3px] px-1.5 py-0.5 text-[11px] ring-1 ring-(--superficie) transition-shadow hover:z-10 hover:shadow-md", CITA)}
+                        style={{
+                          top: ((inicio - HORA_INICIO * 60) / 60) * ALTO_HORA + 1,
+                          height: ((fin - inicio) / 60) * ALTO_HORA - 2,
+                          left: `calc(${(carril / de) * 100}% + 2px)`,
+                          width: `calc(${100 / de}% - 4px)`,
+                        }}
                       >
                         <p className="truncate font-semibold">{rotulo(e)}</p>
-                        <p className="truncate">
-                          {hora(e.ini)} – {hora(e.fin)}
-                          {e.ubicacion && !e.privado ? ` · ${e.ubicacion}` : ""}
-                        </p>
+                        {fin - inicio > 30 ? (
+                          <p className="truncate text-slate-600">
+                            {hora(e.ini)} – {hora(e.fin)}
+                            {e.ubicacion && !e.privado ? ` · ${e.ubicacion}` : ""}
+                          </p>
+                        ) : null}
                       </Link>
                     );
-                  })}
+                  });
+                })()}
               </div>
             ))}
           </div>

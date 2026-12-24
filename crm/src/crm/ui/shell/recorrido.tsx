@@ -1,7 +1,7 @@
 "use client";
 
 import clsx from "clsx";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { enlacePermitido } from "@/auth/permisos";
@@ -27,18 +27,18 @@ export interface Paso {
  */
 export function pasosDe(rol: string, enPrueba: boolean): Paso[] {
   const nav: Paso[] = [
-    { id: "inicio", icono: "House", objetivo: "inicio", titulo: "Su día de un vistazo", texto: "Aquí ve cuántos leads llegaron, qué visitas tiene esta semana y qué llamadas quedaron pendientes para hoy." },
-    { id: "leads", icono: "UserPlus", objetivo: "leads", titulo: "Cada persona que llega", texto: "Todos los interesados en una lista: de dónde vinieron, qué respondieron y en qué punto van. Entre a uno para llamarlo, escribirle o agendar una visita." },
-    { id: "citas", icono: "CalendarDays", objetivo: "citas", titulo: "Visitas y llamadas", texto: "Las citas con sus asesores, en un calendario. Cuando un lead agenda, aparece solo y con su ficha lista." },
-    { id: "formularios", icono: "ClipboardList", objetivo: "formularios", titulo: "De dónde salen los leads", texto: "Su formulario de match y el de cada proyecto ya están publicados. Y si su sitio ya tiene uno, aquí lo conecta en dos minutos." },
-    { id: "configuracion", icono: "Settings", objetivo: "configuracion", titulo: "Su empresa y su equipo", texto: "Logo, colores, asesores y cómo se reparten los leads entre ellos." },
+    { id: "inicio", icono: "House", objetivo: "inicio", titulo: "Tu día de un vistazo", texto: "Aquí ves cuántos leads llegaron, qué visitas tienes esta semana y qué llamadas quedaron pendientes para hoy." },
+    { id: "leads", icono: "UserPlus", objetivo: "leads", titulo: "Cada persona que llega", texto: "Todos los interesados en una lista: de dónde vinieron, qué respondieron y en qué punto van. Entra a uno para llamarlo, escribirle o agendar una visita." },
+    { id: "citas", icono: "CalendarDays", objetivo: "citas", titulo: "Visitas y llamadas", texto: "Las citas con tus asesores, en un calendario. Cuando un lead agenda, aparece solo y con su ficha lista." },
+    { id: "formularios", icono: "ClipboardList", objetivo: "formularios", titulo: "De dónde salen los leads", texto: "Tu formulario de match y el de cada proyecto ya están publicados. Y si tu sitio ya tiene uno, aquí lo conectas en dos minutos." },
+    { id: "configuracion", icono: "Settings", objetivo: "configuracion", titulo: "Tu empresa y tu equipo", texto: "Logo, colores, asesores y cómo se reparten los leads entre ellos." },
   ].filter((p) => enlacePermitido(rol, p.id));
   return [
     { id: "bienvenida", icono: "Sparkles", titulo: "", texto: "" },
     ...nav,
-    { id: "buscar", icono: "Search", objetivo: "buscar", titulo: "Encuentre lo que sea", texto: "Busque un lead por su nombre o teléfono, o salte a cualquier pantalla. El atajo es Ctrl o ⌘ + K." },
-    ...(enPrueba ? [{ id: "prueba", icono: "Gauge", objetivo: "prueba", titulo: "Su prueba gratis", texto: "Aquí ve cuántos leads y cuántos días le quedan de su piloto. Cuando quiera seguir, hablamos." }] : []),
-    { id: "cuenta", icono: "User", objetivo: "cuenta", titulo: "Su cuenta", texto: "Cambie entre tema claro y oscuro, vea los atajos de teclado y cierre sesión." },
+    { id: "buscar", icono: "Search", objetivo: "buscar", titulo: "Encuentra lo que sea", texto: "Busca un lead por su nombre o teléfono, o salta a cualquier pantalla. El atajo es Ctrl o ⌘ + K." },
+    ...(enPrueba ? [{ id: "prueba", icono: "Gauge", objetivo: "prueba", titulo: "Tu prueba gratis", texto: "Aquí ves cuántos leads y cuántos días te quedan de tu piloto. Cuando quieras seguir, hablamos." }] : []),
+    { id: "cuenta", icono: "User", objetivo: "cuenta", titulo: "Tu cuenta", texto: "Cambia entre tema claro y oscuro, mira los atajos de teclado y cierra sesión." },
     { id: "final", icono: "Rocket", titulo: "", texto: "" },
   ];
 }
@@ -81,6 +81,7 @@ export function ubicarTarjeta(caja: Caja, alto: number, pantalla: { w: number; h
  */
 export function RecorridoGuiado({ rol, nombre, usuarioId, enPrueba }: { rol: string; nombre: string; usuarioId: string; enPrueba: boolean }) {
   const router = useRouter();
+  const enInicio = usePathname().startsWith("/inicio");
   const [pasos, setPasos] = useState<Paso[] | null>(null);
   const [i, setI] = useState(0);
   const [caja, setCaja] = useState<Caja | null>(null);
@@ -117,13 +118,14 @@ export function RecorridoGuiado({ rol, nombre, usuarioId, enPrueba }: { rol: str
     } catch {
       // idem
     }
-    const t = visto ? undefined : setTimeout(abrir, 1100);
+    // Solo en Inicio: en medio de otra pantalla interrumpía lo que la persona estaba haciendo.
+    const t = visto || !enInicio ? undefined : setTimeout(abrir, 1100);
     window.addEventListener(EVENTO_RECORRIDO, abrir);
     return () => {
       clearTimeout(t);
       window.removeEventListener(EVENTO_RECORRIDO, abrir);
     };
-  }, [usuarioId, abrir]);
+  }, [usuarioId, abrir, enInicio]);
 
   // Dónde está lo que se ilumina: al cambiar de paso, al cambiar el tamaño y un instante después (la barra puede estar plegándose).
   useLayoutEffect(() => {
@@ -208,10 +210,10 @@ export function RecorridoGuiado({ rol, nombre, usuarioId, enPrueba }: { rol: str
               <LogoMachea className="h-7 w-auto" />
             </span>
             <h2 id="recorrido-titulo" className="mt-5 text-xl font-semibold text-slate-900">
-              {primerNombre ? `Le damos la bienvenida, ${primerNombre}` : "Le damos la bienvenida"}
+              {primerNombre ? `Te damos la bienvenida, ${primerNombre}` : "Te damos la bienvenida"}
             </h2>
             <p className="mt-2 text-sm leading-relaxed text-slate-600">
-              En un minuto le muestro dónde está cada cosa. Son pocos pasos y puede saltarlos cuando quiera.
+              En un minuto te muestro dónde está cada cosa. Son pocos pasos y puedes saltarlos cuando quieras.
             </p>
           </>
         ) : paso.id === "final" ? (
@@ -223,7 +225,7 @@ export function RecorridoGuiado({ rol, nombre, usuarioId, enPrueba }: { rol: str
               Listo. ¿Por dónde empezamos?
             </h2>
             <p className="mt-2 text-sm leading-relaxed text-slate-600">
-              Lo más útil primero: conecte el formulario de su sitio para que los leads empiecen a llegar. Este recorrido lo vuelve a ver cuando quiera desde el botón de Ayuda.
+              Lo más útil primero: conecta el formulario de tu sitio para que los leads empiecen a llegar. Este recorrido lo vuelves a ver cuando quieras desde el botón de Ayuda.
             </p>
             <div className="mt-5 flex flex-col gap-2">
               {enlacePermitido(rol, "formularios") ? (

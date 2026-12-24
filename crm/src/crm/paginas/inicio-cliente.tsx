@@ -41,7 +41,7 @@ export function PrimerosPasos({ pasos, esAdmin, sinLeads, oculto }: { pasos: Pas
         <div>
           <h2 className="text-base font-semibold text-slate-800">Primeros pasos</h2>
           <p className="mt-0.5 text-sm text-slate-500">
-            {hechos} de {pasos.length} listos. Cada paso le deja el panel más útil.
+            {hechos} de {pasos.length} listos. Cada paso te deja el panel más útil.
           </p>
         </div>
         <button

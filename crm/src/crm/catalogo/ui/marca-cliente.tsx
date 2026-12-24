@@ -117,7 +117,7 @@ export function MarcaCliente({ inicial, fuenteInicial, nombre, urlLogo }: { inic
       <Tarjeta titulo="Colores y logo" icono={<Icono nombre="Palette" className="size-4 text-marca-700" />}>
         <div className="mb-6 rounded-xl border border-slate-200 bg-slate-50 p-4">
           <label htmlFor="sitio-web" className="mb-1 block text-xs font-medium text-slate-600">
-            ¿Tiene sitio web? Tráigalo de ahí
+            ¿Tienes sitio web? Tráelo de ahí
           </label>
           <div className="flex flex-col gap-2 sm:flex-row">
             <input
@@ -135,7 +135,7 @@ export function MarcaCliente({ inicial, fuenteInicial, nombre, urlLogo }: { inic
               Traer mi marca
             </Boton>
           </div>
-          <p className="mt-1 text-xs text-slate-500">Buscamos los colores y el logo de su sitio. Usted los revisa y los ajusta antes de guardar.</p>
+          <p className="mt-1 text-xs text-slate-500">Buscamos los colores y el logo de tu sitio. Tú los revisas y los ajustas antes de guardar.</p>
         </div>
 
         <div className="grid gap-4 sm:grid-cols-3">
@@ -193,7 +193,7 @@ export function MarcaCliente({ inicial, fuenteInicial, nombre, urlLogo }: { inic
               </option>
             ))}
           </select>
-          <p className="mt-1 text-xs text-slate-500">Las letras de su catálogo, de la página de cada proyecto y del formulario de match. Al traer su sitio buscamos la suya.</p>
+          <p className="mt-1 text-xs text-slate-500">Las letras de tu catálogo, de la página de cada proyecto y del formulario de match. Al traer tu sitio buscamos la tuya.</p>
         </div>
 
         <div className="mt-6">
@@ -231,13 +231,13 @@ export function MarcaCliente({ inicial, fuenteInicial, nombre, urlLogo }: { inic
               <img src={vistaLogo} alt="" className="h-7 max-w-28 object-contain" />
             ) : (
               <span className="text-sm font-bold" style={{ color: textoSobre(listos ? colores.secundario : "#1f2e42") }}>
-                {nombre || "Su empresa"}
+                {nombre || "Tu empresa"}
               </span>
             )}
           </div>
           <div className="space-y-3 p-4">
             <p className="text-base font-semibold" style={{ color: listos ? colores.secundario : "#1f2e42" }}>
-              Encuentre su próximo hogar
+              Encuentra su próximo hogar
             </p>
             <div className="rounded-lg border border-slate-200 bg-white p-3">
               <div className="flex items-center justify-between">

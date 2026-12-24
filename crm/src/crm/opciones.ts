@@ -51,11 +51,11 @@ export const origenesCandidato: Opcion[] = [
   { valor: "web", etiqueta: "Web" },
   { valor: "boca_a_boca", etiqueta: "Boca a boca" },
   // Leads que llegan de Machea (src/crm/servidor/ingesta.ts).
-  { valor: "formulario_marca", etiqueta: "Formulario con su marca (Machea)" },
+  { valor: "formulario_marca", etiqueta: "Formulario con tu marca (Machea)" },
   { valor: "formulario_empresa", etiqueta: "Formulario de la empresa" },
   { valor: "camila", etiqueta: "Llamada de Camila" },
   { valor: "demo_web", etiqueta: "Pidió una demo en la web" },
-  { valor: "proyecto_machea", etiqueta: "Su proyecto en Machea" },
+  { valor: "proyecto_machea", etiqueta: "Tu proyecto en Machea" },
   { valor: "otro", etiqueta: "Otro" },
 ];
 

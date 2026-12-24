@@ -51,7 +51,7 @@ export function ListaParaHoy({ calientes, tareas, hoy }: { calientes: LeadHoy[];
           <Icono nombre="CircleCheck" className="size-6" />
         </span>
         <p className="mt-3 text-sm font-medium text-slate-800">Todo al día</p>
-        <p className="mt-1 max-w-sm text-sm text-slate-500">No tiene tareas para hoy ni leads calientes sin llamar. Cuando entre uno nuevo, aparecerá aquí.</p>
+        <p className="mt-1 max-w-sm text-sm text-slate-500">No tienes tareas para hoy ni leads calientes sin llamar. Cuando entre uno nuevo, aparecerá aquí.</p>
       </div>
     );
   }

@@ -41,7 +41,7 @@ export async function guardarRegistro(objeto: string, id: string | null, formDat
   const usuario = await requerirUsuario();
   const def = defObjeto(objeto);
   const resultado = validarFormulario(def, formData, !id);
-  if (!resultado.ok) return { ok: false, mensaje: "Revise los campos marcados.", errores: resultado.errores };
+  if (!resultado.ok) return { ok: false, mensaje: "Revisa los campos marcados.", errores: resultado.errores };
   try {
     const registroId = id ?? (await repo.crear(objeto, resultado.datos, usuario.id));
     if (id) await repo.actualizar(objeto, id, resultado.datos, usuario.id);
@@ -70,7 +70,7 @@ export async function eliminarRegistros(objeto: string, ids: string[]): Promise<
 export async function cambiarPropietario(objeto: string, ids: string[], propietarioId: string): Promise<EstadoAccion> {
   const usuario = await requerirPermiso("repartir");
   defObjeto(objeto);
-  if (!propietarioId) return { ok: false, mensaje: "Elija un usuario." };
+  if (!propietarioId) return { ok: false, mensaje: "Elige un usuario." };
   try {
     for (const id of ids) await repo.actualizar(objeto, id, { propietarioId }, usuario.id);
     revalidatePath("/", "layout");

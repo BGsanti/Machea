@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import type { informes, paneles } from "@/db/esquema";
+import { confirmar } from "@/ui/confirmar";
 import { avisar } from "@/ui/avisos";
 import { claseInput, Etiqueta } from "@/ui/basicos";
 import { Boton, clasesBoton } from "@/ui/boton";
@@ -48,7 +49,7 @@ export function BuscadorAnalisis({ elementos }: { elementos: { id: string; nombr
       <input
         value={q}
         onChange={(e) => setQ(e.target.value)}
-        placeholder="Busque informes y paneles..."
+        placeholder="Busca informes y paneles..."
         className={`${claseInput} pl-9`}
         aria-label="Buscar informes y paneles"
       />
@@ -149,8 +150,8 @@ export function VistaInforme({ base, informe, resultado, moneda }: { base: strin
             icono="Trash"
             cargando={pendiente}
             aria-label="Eliminar informe"
-            onClick={() => {
-              if (!confirm("¿Eliminar este informe?")) return;
+            onClick={async () => {
+              if (!(await confirmar({ titulo: "¿Eliminar este informe?", boton: "Eliminar", peligro: true }))) return;
               iniciar(async () => {
                 const r = await eliminarInforme(informe.id);
                 avisar(r.mensaje ?? "");
@@ -331,7 +332,7 @@ export function ConstructorInforme({ base, objetos, informe }: { base: string; o
               </select>
               {campo?.tipo === "lista" ? (
                 <select value={f.valor} onChange={(e) => cambiar({ valor: e.target.value })} className={`${claseInput} w-56`} aria-label="Valor">
-                  <option value="">Elija...</option>
+                  <option value="">Elige...</option>
                   {campo.opciones?.map((o) => (
                     <option key={o.valor} value={o.valor}>
                       {o.etiqueta}
@@ -340,7 +341,7 @@ export function ConstructorInforme({ base, objetos, informe }: { base: string; o
                 </select>
               ) : campo?.tipo === "casilla" ? (
                 <select value={f.valor} onChange={(e) => cambiar({ valor: e.target.value })} className={`${claseInput} w-56`} aria-label="Valor">
-                  <option value="">Elija...</option>
+                  <option value="">Elige...</option>
                   <option value="true">Sí</option>
                   <option value="false">No</option>
                 </select>
@@ -398,8 +399,8 @@ export function VistaPanel({
             variante="fantasma"
             icono="Trash"
             aria-label="Eliminar panel"
-            onClick={() => {
-              if (!confirm("¿Eliminar este panel?")) return;
+            onClick={async () => {
+              if (!(await confirmar({ titulo: "¿Eliminar este panel?", boton: "Eliminar", peligro: true }))) return;
               iniciar(async () => {
                 await eliminarPanel(panel.id);
                 router.push(base);
@@ -409,7 +410,7 @@ export function VistaPanel({
         </div>
       </div>
       {resultados.length === 0 ? (
-        <p className="rounded-xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">Este panel no tiene informes. Modifíquelo para agregarlos.</p>
+        <p className="rounded-xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">Este panel no tiene informes. Modifícalo para agregarlos.</p>
       ) : (
         <div className="grid gap-4 lg:grid-cols-2 2xl:grid-cols-3">
           {resultados.map(({ informe, resultado }) => (

@@ -10,7 +10,7 @@ export function TarjetaMedidor({ m }: { m: MedidorRespuesta }) {
     <Link
       href="/inicio"
       className="block rounded-xl bg-white/6 p-3 transition-colors duration-150 hover:bg-white/10"
-      title={`Contactar a cada lead nuevo en menos de ${m.slaMinutos} min`}
+      title={`Contactar a cada lead nuevo en menos de ${m.slaMinutos} min. También cuenta los más viejos que siguen sin contactar.`}
     >
       <p className="text-[11px] font-semibold tracking-wide text-riel-texto uppercase">{m.alcance === "tu" ? "Tu respuesta" : "Respuesta del equipo"}</p>
       <div className="mt-2 flex items-center gap-3">
@@ -18,7 +18,7 @@ export function TarjetaMedidor({ m }: { m: MedidorRespuesta }) {
           <span className="text-xs text-white">{m.pct === null ? "—" : `${m.pct}%`}</span>
         </Anillo>
         <div className="min-w-0 text-xs leading-snug">
-          <p className={clsx("font-medium", m.pct === null ? "text-riel-texto" : "text-white")}>{m.pct === null ? "Sin leads en 7 días" : "a tiempo"}</p>
+          <p className={clsx("font-medium", m.pct === null ? "text-riel-texto" : "text-white")}>{m.pct === null ? "Sin leads en 7 días" : "a tiempo en 7 días"}</p>
           <p className="text-riel-suave">meta: {m.slaMinutos} min{m.medianaMin !== null ? ` · mediana ${duracionCorta(m.medianaMin)}` : ""}</p>
         </div>
       </div>

@@ -256,6 +256,9 @@ svg.lucide {
   --texto-base: #1e2b36;
   --superficie: #ffffff;
   --serie-marino: #1e2b36;
+  /* Las dos series de una gráfica: separables con daltonismo y con contraste sobre la superficie de cada tema. */
+  --serie-1: #e0483f;
+  --serie-2: #0f8f74;
   --rejilla: #e7e3dc;
   --realce: #f4f0e9;
 }
@@ -266,6 +269,8 @@ html[data-tema="oscuro"] {
   --texto-base: #eef0ec;
   --superficie: #17232e;
   --serie-marino: #a9b4bc;
+  --serie-1: #f0594f;
+  --serie-2: #1fa083;
   --rejilla: #243341;
   --realce: #1c2a36;
 

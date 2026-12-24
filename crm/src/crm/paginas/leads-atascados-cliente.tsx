@@ -22,7 +22,7 @@ export function BotonReintentar({ id }: { id: number }) {
             const r = await reintentarLeadAtascado(id);
             avisar(r.mensaje ?? (r.ok ? "Hecho." : "Error"), r.ok ? "exito" : "error");
           } catch {
-            avisar("No se pudo reintentar. Pruebe de nuevo en un momento.", "error");
+            avisar("No se pudo reintentar. Prueba de nuevo en un momento.", "error");
           }
           router.refresh();
         })

@@ -48,6 +48,6 @@ export async function procesarImagen(datos: Uint8Array, { maxLado }: { maxLado: 
       .toBuffer({ resolveWithObject: true });
     return { datos: new Uint8Array(data), tipo: "image/webp", ancho: info.width, alto: info.height, bytes: data.byteLength };
   } catch {
-    throw new ErrorImagen("No pudimos abrir esta imagen. Pruebe con otra o guárdela de nuevo como JPG.");
+    throw new ErrorImagen("No pudimos abrir esta imagen. Prueba con otra o guárdala de nuevo como JPG.");
   }
 }

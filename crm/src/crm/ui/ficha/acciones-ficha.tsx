@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
+import { confirmar } from "@/ui/confirmar";
 import { avisar } from "@/ui/avisos";
 import { claseInput, Etiqueta } from "@/ui/basicos";
 import { Boton, clasesBoton } from "@/ui/boton";
@@ -30,8 +31,8 @@ export function AccionesFicha({ objeto, app, fila, nombre, puedeEliminar = true,
       if (r.ok) despues?.(r.id);
     });
 
-  const eliminar = () => {
-    if (!confirm(`¿Eliminar «${nombre}»? Esta acción no se puede deshacer.`)) return;
+  const eliminar = async () => {
+    if (!(await confirmar({ titulo: `¿Eliminar «${nombre}»?`, texto: "Esta acción no se puede deshacer.", boton: "Eliminar", peligro: true }))) return;
     ejecutar(() => eliminarRegistros(objeto, [fila.id]), () => router.push(`/${app}/o/${objeto}`));
   };
 

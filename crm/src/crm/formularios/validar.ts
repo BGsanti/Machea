@@ -84,7 +84,7 @@ export function validarEnvio(
         valor = limpiar(crudo, 30);
         if (valor) {
           const t = normalizarTelefono(valor);
-          if (!t) errores[campo.id] = "Escriba un número válido, por ejemplo 312 555 1001.";
+          if (!t) errores[campo.id] = "Escribe un número válido, por ejemplo 312 555 1001.";
           else {
             valor = t.telefono;
             if (campo.mapea === "telefono") digitos = t.digitos;
@@ -94,16 +94,16 @@ export function validarEnvio(
       }
       case "correo":
         valor = limpiar(crudo, 160).toLowerCase();
-        if (valor && !EMAIL.test(valor)) errores[campo.id] = "Escriba un correo válido.";
+        if (valor && !EMAIL.test(valor)) errores[campo.id] = "Escribe un correo válido.";
         break;
       case "numero": {
         valor = limpiar(crudo, 20).replace(",", ".");
-        if (valor && !/^-?\d+(\.\d+)?$/.test(valor)) errores[campo.id] = "Escriba solo números.";
+        if (valor && !/^-?\d+(\.\d+)?$/.test(valor)) errores[campo.id] = "Escribe solo números.";
         break;
       }
       case "lista":
         valor = limpiar(crudo, 80);
-        if (valor && !(campo.opciones ?? []).includes(valor)) errores[campo.id] = "Elija una de las opciones.";
+        if (valor && !(campo.opciones ?? []).includes(valor)) errores[campo.id] = "Elige una de las opciones.";
         break;
       case "catalogo":
         valor = limpiar(crudo, 160);

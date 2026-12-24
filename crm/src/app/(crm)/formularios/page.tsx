@@ -40,7 +40,7 @@ export default async function PaginaFormularios() {
         <header className="rounded-xl border border-slate-200 bg-white px-5 py-4 shadow-sm">
           <h1 className="text-xl font-semibold text-slate-800">Formularios</h1>
           <p className="mt-0.5 text-sm text-slate-500">
-            Sus formularios salen de su catálogo: uno general para encontrar el proyecto ideal con el % de match y uno por proyecto. Suba o cambie sus proyectos y se actualizan solos.
+            Tus formularios salen de tu catálogo: uno general para encontrar el proyecto ideal con el % de match y uno por proyecto. Sube o cambia tus proyectos y se actualizan solos.
           </p>
         </header>
 
@@ -49,8 +49,8 @@ export default async function PaginaFormularios() {
             <span className="mx-auto inline-flex size-14 items-center justify-center rounded-full bg-marca-50 text-marca-700">
               <Icono nombre="FileSpreadsheet" className="size-7" />
             </span>
-            <h2 className="mt-4 text-lg font-semibold text-slate-800">Empiece subiendo sus proyectos</h2>
-            <p className="mx-auto mt-1 max-w-md text-sm text-slate-500">Cargue su catálogo en CSV, Excel o JSON y se crean su formulario general y el de cada proyecto.</p>
+            <h2 className="mt-4 text-lg font-semibold text-slate-800">Empieza subiendo tus proyectos</h2>
+            <p className="mx-auto mt-1 max-w-md text-sm text-slate-500">Carga tu catálogo en CSV, Excel o JSON y se crean tu formulario general y el de cada proyecto.</p>
             <Link href="/formularios/proyectos" className={`${clasesBoton("primario")} mt-5 inline-flex`}>
               Subir mis proyectos
             </Link>
@@ -63,7 +63,7 @@ export default async function PaginaFormularios() {
               acciones={<Insignia color={enMatch.length ? LISTO : AVISO}>{enMatch.length ? "Publicado" : "Sin proyectos para el match"}</Insignia>}
             >
               <p className="text-sm text-slate-600">
-                La persona responde unas preguntas y el modelo le muestra cuáles de sus proyectos le encajan, con el % de match. {enMatch.length}{" "}
+                La persona responde unas preguntas y el modelo le muestra cuáles de tus proyectos le encajan, con el % de match. {enMatch.length}{" "}
                 {enMatch.length === 1 ? "proyecto puntúa" : "proyectos puntúan"}.
               </p>
               <div className="mt-3 flex flex-wrap items-center gap-2">
@@ -72,7 +72,7 @@ export default async function PaginaFormularios() {
                 </a>
                 <CopiarEnlace ruta={urlDelMatch(slug)} />
                 <a href={`/c/${slug}`} target="_blank" rel="noopener" className={clasesBoton("secundario", "sm")}>
-                  <Icono nombre="Building2" className="size-3.5" /> Su catálogo
+                  <Icono nombre="Building2" className="size-3.5" /> Tu catálogo
                 </a>
                 <CopiarEnlace ruta={`/c/${slug}`} etiqueta="Copiar enlace del catálogo" />
                 <Link href="/formularios/match" className={clasesBoton("secundario", "sm")}>
@@ -95,9 +95,9 @@ export default async function PaginaFormularios() {
           </>
         )}
 
-        <Tarjeta titulo="Conecte el formulario que ya tiene en su sitio" icono={<Icono nombre="Plug" className="size-4 text-marca-700" />}>
+        <Tarjeta titulo="Conecta el formulario que ya tienes en tu sitio" icono={<Icono nombre="Plug" className="size-4 text-marca-700" />}>
           <p className="mb-3 text-sm text-slate-600">
-            ¿Su sitio ya tiene un formulario de contacto? No tiene que cambiarlo: haga que mande una copia de cada envío a su CRM y los leads llegan aquí, con su autorización guardada.
+            ¿Tu sitio ya tiene un formulario de contacto? No tienes que cambiarlo: haz que mande una copia de cada envío a tu CRM y los leads llegan aquí, con su autorización guardada.
           </p>
           {slug ? <ConectarFormulario slug={slug} clave={usuario.rol === "admin" ? claveDeCaptacion(slug) : null} /> : <ActivarConexion />}
         </Tarjeta>

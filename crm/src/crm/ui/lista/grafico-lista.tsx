@@ -18,7 +18,7 @@ export function GraficoLista({
   const [medida, setMedida] = useState<"total" | "suma">("total");
   const datos = grupos.map((g) => ({ etiqueta: g.etiqueta, valor: medida === "suma" ? g.suma : g.total }));
   return (
-    <aside className="w-80 shrink-0 border-l border-slate-200 p-4" aria-label="Gráfico de la lista">
+    <aside className="animate-aparecer w-full shrink-0 border-slate-200 p-4 max-lg:order-first max-lg:border-b lg:w-80 lg:border-l" aria-label="Gráfico de la lista">
       <p className="text-sm font-semibold text-slate-800">Por {etiqueta.toLowerCase()}</p>
       {esMoneda ? (
         <div className="mt-2 flex gap-1 text-xs">
@@ -31,7 +31,7 @@ export function GraficoLista({
         </div>
       ) : null}
       <div className="mt-3">
-        <Grafico datos={datos} tipo="anillo" esMoneda={medida === "suma"} moneda={moneda} alto={200} />
+        <Grafico datos={datos} tipo="barras" esMoneda={medida === "suma"} moneda={moneda} alto={200} />
       </div>
     </aside>
   );

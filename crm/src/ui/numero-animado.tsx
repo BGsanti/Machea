@@ -26,5 +26,5 @@ export function NumeroAnimado({ valor, duracion = 700 }: { valor: number; duraci
     return () => cancelAnimationFrame(cuadro);
   }, [valor, duracion]);
 
-  return <span className="tabular-nums">{mostrado}</span>;
+  return <span className="tabular-nums">{new Intl.NumberFormat("es-CO").format(mostrado)}</span>;
 }

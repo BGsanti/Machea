@@ -24,7 +24,7 @@ const titulos: Record<string, string> = {
   analisis: "Análisis",
   "textos-rapidos": "Textos rápidos",
   marketing: "Marketing",
-  "su-cuenta": "Su cuenta",
+  "su-cuenta": "Tu cuenta",
   automatizacion: "Automatización",
   integraciones: "Integraciones",
   supervisar: "Supervisar",

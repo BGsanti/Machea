@@ -45,12 +45,12 @@ export default async function Buscar({ searchParams }: { searchParams: Promise<R
       <div className="mx-auto max-w-5xl space-y-4">
         <div className="rounded-xl border border-slate-200 bg-white px-5 py-4 shadow-sm">
           <p className="text-xs text-slate-500">Resultados de búsqueda</p>
-          <h1 className="text-xl font-semibold text-slate-800">{q ? `«${q}»` : "Escriba algo en el buscador"}</h1>
+          <h1 className="text-xl font-semibold text-slate-800">{q ? `«${q}»` : "Escribe algo en el buscador"}</h1>
           {q ? <p className="text-sm text-slate-500">{total} resultado{total === 1 ? "" : "s"}</p> : null}
         </div>
         {q && resultados.length === 0 ? (
           <p className="rounded-xl border border-slate-200 bg-white px-5 py-10 text-center text-sm text-slate-500">
-            No se encontró nada. Pruebe con otra palabra o con parte del nombre.
+            No se encontró nada. Prueba con otra palabra o con parte del nombre.
           </p>
         ) : null}
         {resultados.map(({ objeto, datos }) => {

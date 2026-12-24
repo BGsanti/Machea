@@ -44,9 +44,9 @@ export async function guardarFormulario(id: string, nombre: string, configNueva:
     const existente = await obtenerFormulario(id);
     if (!existente) return { ok: false, mensaje: "El formulario ya no existe." };
     const nombreLimpio = String(nombre ?? "").trim().slice(0, 120);
-    if (!nombreLimpio) return { ok: false, mensaje: "Escriba el nombre del formulario." };
+    if (!nombreLimpio) return { ok: false, mensaje: "Escribe el nombre del formulario." };
     const r = esquemaConfig.safeParse(configNueva);
-    if (!r.success) return { ok: false, mensaje: r.error.issues[0]?.message ?? "Revise los datos del formulario." };
+    if (!r.success) return { ok: false, mensaje: r.error.issues[0]?.message ?? "Revisa los datos del formulario." };
     const pendientes = pendientesParaPublicar(r.data);
     if (existente.estado === "activo" && pendientes.length) return { ok: false, mensaje: pendientes[0], pendientes };
     const db = await bd();
@@ -71,7 +71,7 @@ export async function cambiarEstadoFormulario(id: string, estado: EstadoFormular
     if (!existente) return { ok: false, mensaje: "El formulario ya no existe." };
     if (estado === "activo") {
       const config = configDe(existente.config);
-      if (!config) return { ok: false, mensaje: "El formulario no es válido. Revise las preguntas." };
+      if (!config) return { ok: false, mensaje: "El formulario no es válido. Revisa las preguntas." };
       const pendientes = pendientesParaPublicar(config);
       if (pendientes.length) return { ok: false, mensaje: pendientes[0], pendientes };
     }
@@ -94,7 +94,7 @@ export async function eliminarFormulario(id: string): Promise<ResultadoFormulari
     const db = await bd();
     await db.delete(formularios).where(and(eq(formularios.id, id), eq(formularios.empresaId, usuario.empresaId)));
     revalidatePath("/formularios");
-    return { ok: true, mensaje: "Formulario eliminado. Los leads que llegaron por él se quedan en su CRM." };
+    return { ok: true, mensaje: "Formulario eliminado. Los leads que llegaron por él se quedan en tu CRM." };
   } catch (e) {
     return { ok: false, mensaje: textoDeError(e) };
   }

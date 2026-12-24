@@ -48,13 +48,13 @@ export async function PaginaLeadsAtascados({ usuario, app }: { usuario: Usuario;
         }
       >
         <p className="mt-2 max-w-3xl text-sm text-slate-600">
-          Estos leads llegaron de Machea pero no lograron entrar a su lista de leads, así que ningún asesor los ve. Toque «Reintentar» en cada uno. Si vuelve a
-          fallar, avise al equipo de Machea.
+          Estos leads llegaron de Machea pero no lograron entrar a tu lista de leads, así que ningún asesor los ve. Toca «Reintentar» en cada uno. Si vuelve a
+          fallar, avisa al equipo de Machea.
         </p>
       </CabeceraPagina>
 
       {leads.length === 0 ? (
-        <EstadoVacio titulo="No hay leads atascados" texto="Todos los leads que llegaron de Machea ya están en su lista." icono="CircleCheck" />
+        <EstadoVacio titulo="No hay leads atascados" texto="Todos los leads que llegaron de Machea ya están en tu lista." icono="CircleCheck" />
       ) : (
         <Tarjeta titulo={`${leads.length} lead${leads.length === 1 ? "" : "s"} sin entrar`} sinRelleno>
           <ul className="divide-y divide-slate-100">

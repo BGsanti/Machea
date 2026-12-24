@@ -62,7 +62,7 @@ export async function convertirCandidato(candidatoId: string, formData: FormData
   try {
     const propietarioId = c.propietarioId ?? usuario.id;
     let cuentaId = texto("modoCuenta") === "existente" ? texto("cuentaId") : "";
-    if (texto("modoCuenta") === "existente" && !cuentaId) return { ok: false, mensaje: "Elija la cuenta existente." };
+    if (texto("modoCuenta") === "existente" && !cuentaId) return { ok: false, mensaje: "Elige la cuenta existente." };
     if (!cuentaId) {
       cuentaId = await repo.crear(
         "cuentas",
@@ -215,7 +215,7 @@ export async function generarFactura(oportunidadId: string): Promise<EstadoAccio
     : o.importe
       ? [{ descripcion: o.nombre, cantidad: 1, precioUnitario: o.importe, total: o.importe }]
       : [];
-  if (items.length === 0) return { ok: false, mensaje: "Agregue productos o un importe a la oportunidad antes de facturar." };
+  if (items.length === 0) return { ok: false, mensaje: "Agrega productos o un importe a la oportunidad antes de facturar." };
 
   const config = await obtenerConfiguracion();
   const tasa = config.impuestoPorcentaje;
@@ -252,7 +252,7 @@ export async function generarFactura(oportunidadId: string): Promise<EstadoAccio
 export async function agregarACampana(objeto: string, ids: string[], campanaId: string): Promise<EstadoAccion> {
   const { empresaId } = await requerirPermiso("catalogo");
   if (!["contactos", "candidatos"].includes(objeto)) return { ok: false, mensaje: "Solo contactos y leads." };
-  if (!campanaId) return { ok: false, mensaje: "Elija una campaña." };
+  if (!campanaId) return { ok: false, mensaje: "Elige una campaña." };
   const db = await bd();
   // La campaña y las personas tienen que ser de la misma empresa.
   const [campana] = await db
@@ -293,7 +293,7 @@ export async function enviarCorreoLista(
 ): Promise<EstadoAccion> {
   const usuario = await requerirPermiso("catalogo");
   if (!["contactos", "candidatos"].includes(objeto)) return { ok: false, mensaje: "Solo contactos y leads." };
-  if (!asunto.trim() || !cuerpo.trim()) return { ok: false, mensaje: "Escriba el asunto y el mensaje." };
+  if (!asunto.trim() || !cuerpo.trim()) return { ok: false, mensaje: "Escribe el asunto y el mensaje." };
   const db = await bd();
   const tabla = objeto === "contactos" ? contactos : candidatos;
   const filas = await db
@@ -378,7 +378,7 @@ export async function cambiarEstadoArticulos(ids: string[], accion: "publicar" |
 
 export async function crearTareaRapida(asunto: string, fecha: string): Promise<EstadoAccion> {
   const usuario = await requerirUsuario();
-  if (!asunto.trim()) return { ok: false, mensaje: "Escriba la tarea." };
+  if (!asunto.trim()) return { ok: false, mensaje: "Escribe la tarea." };
   try {
     await repo.crear(
       "tareas",

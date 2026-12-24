@@ -95,7 +95,7 @@ export function ImportarCsv({ objeto, alCerrar }: { objeto: string; alCerrar: ()
         <div className="space-y-4">
           <label className="flex cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-dashed border-slate-300 px-6 py-8 text-center hover:border-marca-600 hover:bg-marca-50/40">
             <Icono nombre="Upload" className="size-8 text-slate-400" />
-            <span className="mt-2 text-sm font-medium text-slate-700">Elija un archivo CSV</span>
+            <span className="mt-2 text-sm font-medium text-slate-700">Elige un archivo CSV</span>
             <span className="text-xs text-slate-500">La primera fila debe tener los nombres de las columnas. Las búsquedas aceptan el nombre del registro.</span>
             <input type="file" accept=".csv,text/csv" className="sr-only" onChange={(e) => e.target.files?.[0] && leerArchivo(e.target.files[0])} />
           </label>

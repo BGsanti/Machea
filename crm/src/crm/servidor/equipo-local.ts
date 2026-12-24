@@ -19,7 +19,7 @@ const esquema = z.object({
 export async function aceptarInvitacionLocal(token: string, password: string): Promise<{ ok: boolean; mensaje?: string }> {
   if (modoAuth() !== "local") return { ok: false, mensaje: "Con el login de Machea, la invitación se acepta en Machea." };
   const datos = esquema.safeParse({ password });
-  if (!datos.success) return { ok: false, mensaje: datos.error.issues[0]?.message ?? "Revise la contraseña." };
+  if (!datos.success) return { ok: false, mensaje: datos.error.issues[0]?.message ?? "Revisa la contraseña." };
   const inv = await invitacionPorToken(token);
   if (!inv) return { ok: false, mensaje: "La invitación venció o ya se usó. Pídele una nueva a quien te invitó." };
   const db = await bd();

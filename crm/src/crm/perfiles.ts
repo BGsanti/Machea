@@ -128,7 +128,7 @@ export const PERFILES: Record<PerfilId, Perfil> = {
 export const PERFIL_POR_DEFECTO: PerfilId = "inmobiliaria";
 
 export function esPerfil(valor: unknown): valor is PerfilId {
-  return typeof valor === "string" && valor in PERFILES;
+  return typeof valor === "string" && Object.hasOwn(PERFILES, valor);
 }
 
 /** El perfil de un valor guardado; si no se reconoce, el de por defecto. */

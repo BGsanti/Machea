@@ -26,7 +26,7 @@ export function Tarjeta({
   sinRelleno?: boolean;
 }) {
   return (
-    <section className={clsx("rounded-xl border border-slate-200 bg-white shadow-sm", className)}>
+    <section className={clsx("min-w-0 rounded-xl border border-slate-200 bg-white shadow-sm", className)}>
       {titulo || acciones ? (
         <header className="flex items-center justify-between gap-3 border-b border-slate-100 px-4 py-3">
           <div className="flex min-w-0 items-center gap-2">

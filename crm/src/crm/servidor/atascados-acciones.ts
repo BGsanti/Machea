@@ -7,8 +7,8 @@ import { reintentarAtascado, type ResultadoReintento } from "./ingesta";
 
 const MENSAJES: Record<ResultadoReintento, EstadoAccion> = {
   hecho: { ok: true, mensaje: "Listo: el lead ya está en el CRM." },
-  fallo: { ok: false, mensaje: "Volvió a fallar. Sigue en la lista con el motivo actualizado; si se repite, avise al equipo de Machea." },
-  ocupado: { ok: false, mensaje: "Este lead ya se está procesando. Espere unos segundos y recargue." },
+  fallo: { ok: false, mensaje: "Volvió a fallar. Sigue en la lista con el motivo actualizado; si se repite, avisa al equipo de Machea." },
+  ocupado: { ok: false, mensaje: "Este lead ya se está procesando. Espera unos segundos y recarga." },
   ya_entro: { ok: true, mensaje: "Este lead ya entró al CRM." },
   no_atascado: { ok: false, mensaje: "Este lead ya no está atascado." },
 };
@@ -23,6 +23,6 @@ export async function reintentarLeadAtascado(id: number): Promise<EstadoAccion> 
     return MENSAJES[resultado];
   } catch (e) {
     console.error("[crm] reintentar lead atascado:", e);
-    return { ok: false, mensaje: "No se pudo reintentar. Pruebe de nuevo en un momento." };
+    return { ok: false, mensaje: "No se pudo reintentar. Prueba de nuevo en un momento." };
   }
 }

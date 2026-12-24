@@ -225,7 +225,7 @@ function Preguntas({ config, cambiarCampos }: { config: ConfigFormulario; cambia
   return (
     <div>
       <p className="mb-4 text-sm text-slate-600">
-        Pregunte solo lo que su asesor necesita para llamar. Cada pregunta de más hace que menos personas terminen. El <strong>nombre</strong> y el <strong>teléfono</strong> siempre van.
+        Pregunta solo lo que tu asesor necesita para llamar. Cada pregunta de más hace que menos personas terminen. El <strong>nombre</strong> y el <strong>teléfono</strong> siempre van.
       </p>
       <ol className="space-y-2">
         {campos.map((c, i) => (
@@ -293,7 +293,7 @@ function Preguntas({ config, cambiarCampos }: { config: ConfigFormulario; cambia
                     <p className="mt-1 text-xs text-slate-500">Con 4 opciones o menos se muestran como botones; con más, como lista desplegable.</p>
                   </Campo>
                 ) : null}
-                {c.tipo === "catalogo" ? <p className="text-xs text-slate-500 sm:col-span-2">Muestra los proyectos o inmuebles activos de su catálogo para que la persona elija el que le interesa.</p> : null}
+                {c.tipo === "catalogo" ? <p className="text-xs text-slate-500 sm:col-span-2">Muestra los proyectos o inmuebles activos de tu catálogo para que la persona elija el que le interesa.</p> : null}
               </div>
             ) : null}
           </li>
@@ -368,7 +368,7 @@ function Diseno({ config, setConfig }: { config: ConfigFormulario; setConfig: (f
   const marca = (cambios: Partial<ConfigFormulario["marca"]>) => setConfig((c) => ({ ...c, marca: { ...c.marca, ...cambios } }));
   return (
     <div className="space-y-5">
-      <Campo etiqueta="Color de su marca">
+      <Campo etiqueta="Color de tu marca">
         <div className="flex flex-wrap items-center gap-2">
           {COLORES.map((c) => (
             <button
@@ -393,7 +393,7 @@ function Diseno({ config, setConfig }: { config: ConfigFormulario; setConfig: (f
       </Campo>
       <Campo etiqueta="Logo (enlace https de la imagen)">
         <input className={claseInputFormulario} value={config.marca.logoUrl ?? ""} maxLength={500} onChange={(e) => marca({ logoUrl: e.target.value })} placeholder="https://su-sitio.com/logo.png" />
-        <p className="mt-1.5 text-xs text-slate-500">Pegue el enlace del logo que ya tiene en su sitio. Si lo deja vacío, se muestra el nombre. (Subir el archivo directamente viene después.)</p>
+        <p className="mt-1.5 text-xs text-slate-500">Pega el enlace del logo que ya tienes en tu sitio. Si lo dejas vacío, se muestra el nombre. (Subir el archivo directamente viene después.)</p>
       </Campo>
     </div>
   );
@@ -439,12 +439,12 @@ function Textos({ config, setConfig, pendientes }: { config: ConfigFormulario; s
             <div className="mt-2 flex items-start gap-2 rounded-lg bg-amber-50 p-3 text-xs text-amber-900">
               <Icono nombre="TriangleAlert" className="mt-0.5 size-4 shrink-0" />
               <p>
-                Es un texto base, no asesoría legal: <strong>pídale a su abogado que lo revise</strong> (Ley 1581 de 2012). Complete lo que está entre corchetes. Si usa una asistente virtual que llama, aquí se avisa que la llamada puede grabarse: deje ese aviso y dígalo también al comenzar la llamada.
+                Es un texto base, no asesoría legal: <strong>pídele a tu abogado que lo revise</strong> (Ley 1581 de 2012). Completa lo que está entre corchetes. Si usas una asistente virtual que llama, aquí se avisa que la llamada puede grabarse: deja ese aviso y dilo también al comenzar la llamada.
               </p>
             </div>
           </>
         ) : (
-          <p className="mt-3 rounded-lg bg-rose-50 p-3 text-xs text-rose-800">Sin autorización no podrá publicar el formulario: la ley exige el permiso de la persona para guardar y usar sus datos.</p>
+          <p className="mt-3 rounded-lg bg-rose-50 p-3 text-xs text-rose-800">Sin autorización no podrás publicar el formulario: la ley exige el permiso de la persona para guardar y usar sus datos.</p>
         )}
       </div>
 
@@ -497,16 +497,16 @@ function Publicar({ slug, estado, pendientes, envios, onPublicar, cargando }: { 
             <Icono nombre="ExternalLink" className="size-4" /> Abrir
           </a>
         </div>
-        <p className="mt-1 text-xs text-slate-500">Úselo en anuncios, WhatsApp, redes sociales o un código QR.</p>
+        <p className="mt-1 text-xs text-slate-500">Úsalo en anuncios, WhatsApp, redes sociales o un código QR.</p>
       </Campo>
 
-      <Campo etiqueta="Para ponerlo dentro de su sitio web">
+      <Campo etiqueta="Para ponerlo dentro de tu sitio web">
         <textarea readOnly className={clsx(claseInputFormulario, "min-h-36 font-mono text-xs")} value={codigo} onFocus={(e) => e.currentTarget.select()} aria-label="Código para incrustar" />
         <div className="mt-2 flex items-center gap-3">
           <Boton tamano="sm" icono="Code" onClick={() => void copiar(codigo, "Código copiado.")}>
             Copiar código
           </Boton>
-          <span className="text-xs text-slate-500">Péguelo donde quiera que aparezca el formulario. Se ajusta solo a la altura.</span>
+          <span className="text-xs text-slate-500">Pégalo donde quieras que aparezca el formulario. Se ajusta solo a la altura.</span>
         </div>
       </Campo>
 

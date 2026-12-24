@@ -55,7 +55,7 @@ export function ConectarFormulario({ slug, clave }: { slug: string; clave: strin
   useEffect(() => setOrigen(window.location.origin), []);
   const base = `${origen}${RAIZ}/api/captar/${slug}`;
   const script = `<script src="${base}/script.js" defer></script>`;
-  const scriptProyecto = `<script src="${base}/script.js" data-proyecto="Nombre de su proyecto" data-llamar="si" defer></script>`;
+  const scriptProyecto = `<script src="${base}/script.js" data-proyecto="Nombre de tu proyecto" data-llamar="si" defer></script>`;
   const webhook = clave ? `${base}?clave=${clave}` : `${base}?clave=PIDA_LA_CLAVE_A_UN_ADMINISTRADOR`;
   const paso = PASOS.find((p) => p.id === camino)!;
 
@@ -92,10 +92,10 @@ export function ConectarFormulario({ slug, clave }: { slug: string; clave: strin
                 <b className="text-slate-800">WordPress:</b> Apariencia → Editor (o el plugin «WPCode») → pegue el script antes de <code className="rounded bg-slate-100 px-1">&lt;/body&gt;</code>.
               </li>
               <li>
-                <b className="text-slate-800">Elementor:</b> agregue un widget «HTML» en la página del formulario y pegue el script.
+                <b className="text-slate-800">Elementor:</b> agrega un widget «HTML» en la página del formulario y pegue el script.
               </li>
               <li>
-                <b className="text-slate-800">Wix:</b> Configuración → Código personalizado → Agregar código → pegue el script y elija «Cuerpo - final».
+                <b className="text-slate-800">Wix:</b> Configuración → Código personalizado → Agregar código → pegue el script y elige «Cuerpo - final».
               </li>
               <li>
                 <b className="text-slate-800">Webflow o HTML propio:</b> pegue el script en el código de la página, antes de cerrar el cuerpo.
@@ -105,7 +105,7 @@ export function ConectarFormulario({ slug, clave }: { slug: string; clave: strin
               <summary className="cursor-pointer font-medium text-slate-700">Para un formulario de un proyecto concreto (y que lo llamen)</summary>
               <p className="mt-2">
                 Si el formulario es de un solo proyecto, dígale a Machea cuál es. Con <code className="rounded bg-white px-1">data-llamar=&quot;si&quot;</code> la persona es llamada al enviarlo, siempre dentro de
-                lo que permita la ley. El nombre debe ser idéntico al de su catálogo.
+                lo que permita la ley. El nombre debe ser idéntico al de tu catálogo.
               </p>
               <div className="mt-2">
                 <Copiable texto={scriptProyecto} etiqueta="El script" />
@@ -114,14 +114,14 @@ export function ConectarFormulario({ slug, clave }: { slug: string; clave: strin
             <p className="flex items-start gap-2 rounded-lg bg-emerald-50 px-3.5 py-2.5 text-[13px] text-emerald-900">
               <Icono nombre="ShieldCheck" className="mt-0.5 size-4 shrink-0" />
               <span>
-                Si su formulario no tiene una casilla de autorización de datos, el script agrega una obligatoria y sin marcar. Sin autorización no se guarda ni se llama a nadie.
+                Si tu formulario no tiene una casilla de autorización de datos, el script agrega una obligatoria y sin marcar. Sin autorización no se guarda ni se llama a nadie.
               </span>
             </p>
           </>
         ) : (
           <>
             <Copiable texto={webhook} etiqueta="La dirección" />
-            {!clave ? <p className="text-sm text-amber-700">La clave solo la ve un administrador de su cuenta.</p> : null}
+            {!clave ? <p className="text-sm text-amber-700">La clave solo la ve un administrador de tu cuenta.</p> : null}
             <ol className="space-y-1.5 text-sm text-slate-600">
               <li>
                 <b className="text-slate-800">Método:</b> POST. <b className="text-slate-800">Formato:</b> JSON o formulario (<code className="rounded bg-slate-100 px-1">x-www-form-urlencoded</code>).
@@ -140,7 +140,7 @@ export function ConectarFormulario({ slug, clave }: { slug: string; clave: strin
             </ol>
             <p className="flex items-start gap-2 rounded-lg bg-amber-50 px-3.5 py-2.5 text-[13px] text-amber-900">
               <Icono nombre="Info" className="mt-0.5 size-4 shrink-0" />
-              <span>La dirección lleva la clave de su empresa: trátela como una contraseña y no la publique en su sitio.</span>
+              <span>La dirección lleva la clave de tu empresa: trátala como una contraseña y no la publiques en tu sitio.</span>
             </p>
           </>
         )}
@@ -155,7 +155,7 @@ export function ActivarConexion() {
   const [pendiente, iniciar] = useTransition();
   return (
     <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between">
-      <p className="text-sm text-slate-600">Para conectar el formulario de su sitio primero se crea la dirección de su empresa en Machea. Es un clic y no publica nada.</p>
+      <p className="text-sm text-slate-600">Para conectar el formulario de tu sitio primero se crea la dirección de tu empresa en Machea. Es un clic y no publica nada.</p>
       <Boton
         variante="primario"
         icono="Plug"
@@ -164,7 +164,7 @@ export function ActivarConexion() {
           iniciar(async () => {
             const r = await activarCaptacion();
             if (r.ok) router.refresh();
-            else avisar(r.mensaje ?? "No se pudo activar. Intente de nuevo.");
+            else avisar(r.mensaje ?? "No se pudo activar. Intenta de nuevo.");
           })
         }
       >

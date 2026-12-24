@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import type { AccionFlujo, CondicionFlujo, flujos } from "@/db/esquema";
+import { confirmar } from "@/ui/confirmar";
 import { avisar } from "@/ui/avisos";
 import { claseInput, Etiqueta } from "@/ui/basicos";
 import { Boton, clasesBoton } from "@/ui/boton";
@@ -51,7 +52,7 @@ function ValorSegunCampo({ campo, valor, alCambiar }: { campo: Campo | undefined
   if (campo?.tipo === "lista")
     return (
       <select value={valor} onChange={(e) => alCambiar(e.target.value)} className={claseInput} aria-label="Valor">
-        <option value="">Elija...</option>
+        <option value="">Elige...</option>
         {campo.opciones?.map((o) => (
           <option key={o.valor} value={o.valor}>
             {o.etiqueta}
@@ -62,7 +63,7 @@ function ValorSegunCampo({ campo, valor, alCambiar }: { campo: Campo | undefined
   if (campo?.tipo === "casilla")
     return (
       <select value={valor} onChange={(e) => alCambiar(e.target.value)} className={claseInput} aria-label="Valor">
-        <option value="">Elija...</option>
+        <option value="">Elige...</option>
         <option value="true">Verdadero</option>
         <option value="false">Falso</option>
       </select>
@@ -129,8 +130,8 @@ export function EditorFlujo({
               variante="fantasma"
               icono="Trash"
               aria-label="Eliminar flujo"
-              onClick={() => {
-                if (!confirm("¿Eliminar este flujo?")) return;
+              onClick={async () => {
+                if (!(await confirmar({ titulo: "¿Eliminar este flujo?", boton: "Eliminar", peligro: true }))) return;
                 iniciar(async () => {
                   await eliminarRegistros("flujos", [flujo.id]);
                   router.push(`/${app}/o/flujos`);
@@ -284,7 +285,7 @@ export function EditorFlujo({
                   <div>
                     <Etiqueta requerido>Campo</Etiqueta>
                     <select value={a.campo} onChange={(e) => cambiarAccion(i, { ...a, campo: e.target.value, valor: "" })} className={claseInput}>
-                      <option value="">Elija un campo...</option>
+                      <option value="">Elige un campo...</option>
                       {editables.map((f) => (
                         <option key={f.nombre} value={f.nombre}>
                           {f.etiqueta}
@@ -314,7 +315,7 @@ export function EditorFlujo({
                   <Etiqueta requerido>Conexión</Etiqueta>
                   {conexiones.length ? (
                     <select value={a.conexionId} onChange={(e) => cambiarAccion(i, { ...a, conexionId: e.target.value })} className={claseInput}>
-                      <option value="">Elija una conexión...</option>
+                      <option value="">Elige una conexión...</option>
                       {conexiones.map((c) => (
                         <option key={c.id} value={c.id}>
                           {c.nombre} {c.url ? `(${c.url})` : "(sin URL)"}
@@ -325,7 +326,7 @@ export function EditorFlujo({
                     <p className="text-sm text-slate-600">
                       No hay conexiones.{" "}
                       <Link href={`/${app}/p/integraciones`} className="text-marca-700 hover:underline">
-                        Cree una en Integraciones
+                        Crea una en Integraciones
                       </Link>
                       .
                     </p>

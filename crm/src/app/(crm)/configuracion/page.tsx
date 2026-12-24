@@ -33,7 +33,7 @@ export default async function Configuracion() {
         <div className="rounded-xl border border-slate-200 bg-white px-5 py-4 shadow-sm">
           <p className="text-xs text-slate-500">Configuración</p>
           <h1 className="text-xl font-semibold text-slate-800">Empresa</h1>
-          {!admin ? <p className="mt-1 text-sm text-slate-500">Solo el dueño de la cuenta puede cambiar esta configuración.</p> : null}
+          {!admin ? <p className="mt-1 text-sm text-slate-500">Solo el dueño de la cuenta puedes cambiar esta configuración.</p> : null}
         </div>
         <Tarjeta titulo="Empresa" icono={<Icono nombre="Building" className="size-4 text-slate-500" />}>
           <FormularioEmpresa

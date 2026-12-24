@@ -78,37 +78,37 @@ export function convertirValor(
 
   switch (campo.tipo) {
     case "email":
-      if (!esquemaEmail.safeParse(bruto).success) return { error: "Escriba un correo electrónico válido." };
+      if (!esquemaEmail.safeParse(bruto).success) return { error: "Escribe un correo electrónico válido." };
       return { valor: { [campo.nombre]: bruto.toLowerCase() } };
     case "url": {
       const url = /^https?:\/\//i.test(bruto) ? bruto : `https://${bruto}`;
-      if (!esquemaUrl.safeParse(url).success) return { error: "Escriba una dirección web válida." };
+      if (!esquemaUrl.safeParse(url).success) return { error: "Escribe una dirección web válida." };
       return { valor: { [campo.nombre]: url } };
     }
     case "telefono": {
-      if (!telefonoValido(bruto)) return { error: "Escriba un teléfono válido, por ejemplo 312 555 1001." };
+      if (!telefonoValido(bruto)) return { error: "Escribe un teléfono válido, por ejemplo 312 555 1001." };
       return { valor: { [campo.nombre]: bruto } };
     }
     case "numero":
     case "moneda":
     case "porcentaje": {
       const n = Number(bruto.replace(/\s/g, "").replace(",", "."));
-      if (!Number.isFinite(n)) return { error: "Escriba un número." };
+      if (!Number.isFinite(n)) return { error: "Escribe un número." };
       if (Math.abs(n) > MAXIMO_NUMERO) return { error: "El número es demasiado grande." };
       if (campo.min !== undefined && n < campo.min) return { error: `No puede ser menor que ${campo.min}.` };
       if (campo.tipo === "porcentaje" && (n < 0 || n > 100)) return { error: "Debe estar entre 0 y 100." };
       return { valor: { [campo.nombre]: n } };
     }
     case "fecha":
-      if (!esquemaFecha.safeParse(bruto).success) return { error: "Escriba una fecha válida." };
+      if (!esquemaFecha.safeParse(bruto).success) return { error: "Escribe una fecha válida." };
       return { valor: { [campo.nombre]: bruto } };
     case "fechaHora": {
       const fecha = desdeHoraLocal(bruto) ?? new Date(bruto);
-      if (Number.isNaN(fecha.getTime())) return { error: "Escriba una fecha y hora válidas." };
+      if (Number.isNaN(fecha.getTime())) return { error: "Escribe una fecha y hora válidas." };
       return { valor: { [campo.nombre]: fecha } };
     }
     case "lista":
-      if (!campo.opciones?.some((o) => o.valor === bruto)) return { error: "Elija una opción de la lista." };
+      if (!campo.opciones?.some((o) => o.valor === bruto)) return { error: "Elige una opción de la lista." };
       return { valor: { [campo.nombre]: bruto } };
     case "busqueda":
       if (!esquemaId.safeParse(bruto).success) return { error: "Registro no válido." };

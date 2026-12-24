@@ -23,7 +23,7 @@ export const ETIQUETAS_TIPO: Record<TipoCampoForm, string> = {
   catalogo: "Proyecto o inmueble",
 };
 
-const color = z.string().regex(/^#[0-9a-fA-F]{6}$/, "Use un color como #ff6259.");
+const color = z.string().regex(/^#[0-9a-fA-F]{6}$/, "Usa un color como #ff6259.");
 const urlHttps = z
   .string()
   .trim()
@@ -42,17 +42,17 @@ export const esquemaCampo = z.object({
 
 export const esquemaConfig = z
   .object({
-    campos: z.array(esquemaCampo).min(1, "Agregue al menos una pregunta.").max(25, "Máximo 25 preguntas."),
+    campos: z.array(esquemaCampo).min(1, "Agrega al menos una pregunta.").max(25, "Máximo 25 preguntas."),
     marca: z.object({
       color,
       logoUrl: urlHttps.optional(),
       nombre: z.string().trim().max(80).optional(),
     }),
     textos: z.object({
-      titulo: z.string().trim().min(1, "Escriba el título.").max(120),
+      titulo: z.string().trim().min(1, "Escribe el título.").max(120),
       subtitulo: z.string().trim().max(240).optional(),
-      boton: z.string().trim().min(1, "Escriba el texto del botón.").max(40),
-      exitoTitulo: z.string().trim().min(1, "Escriba el mensaje de éxito.").max(120),
+      boton: z.string().trim().min(1, "Escribe el texto del botón.").max(40),
+      exitoTitulo: z.string().trim().min(1, "Escribe el mensaje de éxito.").max(120),
       exitoMensaje: z.string().trim().max(400).optional(),
       redireccion: urlHttps.optional(),
     }),
@@ -78,7 +78,7 @@ export const esquemaConfig = z
       ctx.addIssue({ code: "custom", path: ["campos"], message: "Falta la pregunta del nombre." });
     }
     if (c.consentimiento.activo && c.consentimiento.texto.length < 40) {
-      ctx.addIssue({ code: "custom", path: ["consentimiento", "texto"], message: "Escriba el texto de la autorización de datos." });
+      ctx.addIssue({ code: "custom", path: ["consentimiento", "texto"], message: "Escribe el texto de la autorización de datos." });
     }
   });
 
@@ -92,9 +92,9 @@ export const ESTADOS_FORMULARIO: Record<EstadoFormulario, string> = { borrador: 
 export function pendientesParaPublicar(c: ConfigFormulario): string[] {
   const faltas: string[] = [];
   if (c.consentimiento.activo && /\[[^\]]+\]/.test(c.consentimiento.texto)) {
-    faltas.push("Complete lo que está entre corchetes en la autorización de datos (por ejemplo, el correo de su empresa).");
+    faltas.push("Completa lo que está entre corchetes en la autorización de datos (por ejemplo, el correo de tu empresa).");
   }
-  if (!c.consentimiento.activo) faltas.push("Active la autorización de datos: la ley la exige para guardar y usar los datos de una persona.");
+  if (!c.consentimiento.activo) faltas.push("Activa la autorización de datos: la ley la exige para guardar y usar los datos de una persona.");
   return faltas;
 }
 

@@ -32,7 +32,7 @@ export default async function Unirse({ params }: { params: Promise<{ token: stri
             <>
               <h1 className="text-xl font-semibold text-slate-800">Esta invitación ya no sirve</h1>
               <p className="mt-2 text-sm text-slate-600">
-                El enlace venció, ya se usó o fue cancelado. Pídele a quien te invitó que cree uno nuevo desde <strong>Equipo</strong> en el CRM.
+                El enlace venció, ya se usó o fue cancelado. Pídele a quien te invitó que crea uno nuevo desde <strong>Equipo</strong> en el CRM.
               </p>
             </>
           )}

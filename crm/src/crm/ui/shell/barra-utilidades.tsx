@@ -64,7 +64,7 @@ export function BarraUtilidades({ tareas }: { tareas: TareaResumen[] }) {
           </form>
           <ul className="desplazable flex-1 overflow-y-auto">
             {visibles.length === 0 ? (
-              <li className="px-4 py-8 text-center text-sm text-slate-500">No tiene tareas pendientes. ¡Bien hecho!</li>
+              <li className="px-4 py-8 text-center text-sm text-slate-500">No tienes tareas pendientes. ¡Bien hecho!</li>
             ) : (
               visibles.map((t) => {
                 const vencida = t.fechaVencimiento !== null && t.fechaVencimiento < hoy;
