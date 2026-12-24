@@ -17,6 +17,10 @@
       "destination": "/api/docs?r="
     },
     {
+      "source": "/docs/",
+      "destination": "/api/docs?r="
+    },
+    {
       "source": "/docs/:ruta*",
       "destination": "/api/docs?r=:ruta*"
     },
