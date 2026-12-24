@@ -2,20 +2,19 @@
 
 Sitio de documentación interna: arquitectura, WhatsApp, Meta (Lead Ads, Pixel, API de Conversiones), señales de captación, agentes y referencia de endpoints.
 
-## Ver el sitio
+## Dónde está y cómo se entra
 
-Ya está generado en `dist/`. Se abre con cualquier servidor estático:
-
-```bash
-python3 -m http.server 3140 --directory docs-site/dist
-# → http://localhost:3140
-```
+- Se publica en **https://www.machea.co/docs**, detrás de clave.
+- Los archivos generados viven en `frontend/docs-privado/` (a propósito **fuera de `public/`**): Vercel no los sirve solo, únicamente los entrega `frontend/api/docs.js` cuando hay sesión.
+- La clave es la variable de entorno **`DOCS_CLAVE`** (mínimo 12 caracteres) del proyecto de Vercel `my-project`. Sin ella, `/docs` queda cerrado y no muestra nada. Cambiarla cierra todas las sesiones abiertas. La sesión dura 7 días; para salir: `/docs/salir`.
+- No pongas la clave en el repositorio, en el chat ni en ClickUp: se escribe directamente en Vercel (Settings → Environment Variables) y se comparte por el gestor de claves del equipo.
+- Pruebas del acceso: `cd frontend && npm run test:docs`.
 
 ## Cambiar una página
 
 1. Edita el archivo `.md` en `content/` (la primera línea es `title:`, la segunda `description:`).
 2. Si agregas una página, súmala a `nav.json`.
-3. Regenera:
+3. Regenera (escribe en `frontend/docs-privado/`):
 
 ```bash
 cd docs-site
@@ -23,7 +22,7 @@ pip install markdown pygments
 python build.py
 ```
 
-El buscador, el índice lateral y los enlaces «Anterior / Siguiente» se generan solos.
+Haz commit también de `frontend/docs-privado/`. El buscador, el índice lateral y los enlaces «Anterior / Siguiente» se generan solos.
 
 ## Reglas
 
@@ -33,4 +32,4 @@ El buscador, el índice lateral y los enlaces «Anterior / Siguiente» se genera
 
 ## Publicación
 
-`dist/` lleva `noindex` y **no está enlazado desde la landing**. Antes de publicarlo en una dirección pública, decidir si debe quedar detrás de una clave: describe la arquitectura, los endpoints y el estado interno del proyecto.
+Cada cambio a `main` se despliega solo con la landing. La documentación describe la arquitectura, los endpoints y el estado interno, por eso **nunca** debe moverse a `public/` ni quedar sin clave.
