@@ -17,6 +17,7 @@
   ]},
   { "title": "Señales de captación", "pages": [
     { "path": "senales/formulario-match", "title": "Formulario de match" },
+    { "path": "senales/formulario-nativo", "title": "Formulario nativo de la empresa" },
     { "path": "senales/landing-demo", "title": "Landing y demo con marca" }
   ]},
   { "title": "Agentes", "pages": [

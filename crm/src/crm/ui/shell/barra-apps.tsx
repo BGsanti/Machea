@@ -125,6 +125,7 @@ function Enlace({ enlace, activo }: { enlace: EnlaceNav; activo: boolean }) {
   return (
     <Link
       href={enlace.href}
+      data-recorrido={enlace.id}
       aria-current={activo ? "page" : undefined}
       title={enlace.etiqueta}
       className={clsx(

@@ -9,6 +9,7 @@ import { formatoFechaHora } from "../../formato";
 import { perfilDe } from "../../perfiles";
 import { marcarNotificacionesLeidas } from "../../servidor/sistema";
 import { EVENTO_ABRIR_PALETA } from "./paleta-comandos";
+import { EVENTO_RECORRIDO } from "./recorrido";
 
 interface Notificacion {
   id: string;
@@ -47,6 +48,7 @@ export function Cabecera({ perfil, notificaciones, sinLeer }: { perfil: string; 
       <button
         type="button"
         onClick={() => window.dispatchEvent(new Event(EVENTO_ABRIR_PALETA))}
+        data-recorrido="buscar"
         aria-label="Buscar o ejecutar un comando"
         className="group relative mr-auto flex h-10 w-10 shrink-0 items-center justify-center gap-2 rounded-full border border-slate-200 bg-slate-50 px-0 text-left text-sm text-slate-400 transition-[border-color,background-color,box-shadow] duration-150 hover:border-slate-300 hover:bg-white focus-visible:border-marca-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-marca-600/20 sm:w-full sm:max-w-md sm:justify-start sm:px-4"
       >
@@ -69,6 +71,16 @@ export function Cabecera({ perfil, notificaciones, sinLeer }: { perfil: string; 
                   <li>Busque cualquier lead, contacto o empresa con el buscador (Ctrl o ⌘ + K). Pulse «?» para ver todos los atajos.</li>
                   <li>El tema claro u oscuro se cambia en su cuenta, abajo a la izquierda.</li>
                 </ul>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMenu(null);
+                    window.dispatchEvent(new Event(EVENTO_RECORRIDO));
+                  }}
+                  className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-full bg-marca-50 px-4 py-2 text-sm font-semibold text-marca-700 transition-colors duration-150 hover:bg-marca-100 active:scale-[0.98]"
+                >
+                  <Icono nombre="Play" className="size-4" /> Ver el recorrido guiado
+                </button>
               </div>
             </Desplegable>
           ) : null}

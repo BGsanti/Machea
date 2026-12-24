@@ -19,6 +19,7 @@ import { TarjetaMedidor } from "@/crm/ui/shell/medidor-respuesta";
 import { TarjetaPrueba } from "@/crm/ui/shell/tarjeta-prueba";
 import { PaletaComandos } from "@/crm/ui/shell/paleta-comandos";
 import { Cabecera } from "@/crm/ui/shell/cabecera";
+import { RecorridoGuiado } from "@/crm/ui/shell/recorrido";
 
 export default async function LayoutCrm({ children }: { children: React.ReactNode }) {
   let usuario;
@@ -54,7 +55,11 @@ export default async function LayoutCrm({ children }: { children: React.ReactNod
         pie={
           medidor || prueba?.enPrueba ? (
             <div className="space-y-2">
-              {prueba?.enPrueba ? <TarjetaPrueba estado={prueba} /> : null}
+              {prueba?.enPrueba ? (
+                <div data-recorrido="prueba">
+                  <TarjetaPrueba estado={prueba} />
+                </div>
+              ) : null}
               {medidor ? <TarjetaMedidor m={medidor} /> : null}
             </div>
           ) : null
@@ -66,6 +71,7 @@ export default async function LayoutCrm({ children }: { children: React.ReactNod
       </Suspense>
       <AvisosEnVivo />
       <PaletaComandos rol={usuario.rol} />
+      <RecorridoGuiado rol={usuario.rol} nombre={usuario.nombre} usuarioId={usuario.id} enPrueba={Boolean(prueba?.enPrueba)} />
       <div className="flex min-w-0 flex-1 flex-col">
         <Cabecera perfil={config.perfil} notificaciones={notificaciones.lista} sinLeer={notificaciones.sinLeer} />
         <div className="flex min-h-0 flex-1 flex-col">{children}</div>

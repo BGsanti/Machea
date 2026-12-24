@@ -70,6 +70,7 @@ Aquí solo se documentan los **nombres** y para qué sirven, nunca los valores. 
 | `MACHEA_API_URL` | Dirección del backend (por defecto `https://machea-api.onrender.com`) | No |
 | `ALTA_AVISO_URL` | Webhook https para avisar al equipo cuando una empresa avanza | Sí |
 | `CRON_SECRET` | Autoriza al cron que procesa la bandeja (24+) | Sí |
+| `FORMULARIOS_SECRETO` | Secreto con el que se firman los formularios públicos y se calcula la clave del webhook de cada empresa. Si no existe usa `AUTH_SECRET`. **Cambiarlo cambia la clave de todas las empresas** | Sí |
 | `CRM_SALUD_CLAVE` | Clave opcional del chequeo de salud con detalle | Sí |
 | `MACHEA_FRONT_URL`, `CRM_ORIGENES` | Orígenes permitidos para los formularios del quiz | No |
 

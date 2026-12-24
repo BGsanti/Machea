@@ -43,7 +43,7 @@ export function CuentaMenu({ usuario, urlMachea }: { usuario: { nombre: string; 
   const item = "flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm text-riel-texto transition-colors duration-100 hover:bg-white/8";
 
   return (
-    <div ref={contenedor} className="relative border-t border-white/10 pt-3">
+    <div ref={contenedor} data-recorrido="cuenta" className="relative border-t border-white/10 pt-3">
       <button
         type="button"
         onClick={() => setAbierto(!abierto)}

@@ -227,6 +227,68 @@ test("llamar: la casilla «llámame ahora» viaja al backend con su prueba (vers
   assert.equal(pedidos.length, 0);
 });
 
+test("captar: el formulario nativo de la empresa entra al CRM con su autorización; sin ella, robots o un slug ajeno, no", async () => {
+  const { and, eq } = await import("drizzle-orm");
+  const db = await m.bd();
+  const candidato = async (digitos: string) =>
+    (await db.select().from(m.esquema.candidatos).where(and(eq(m.esquema.candidatos.empresaId, EMPRESA_1), eq(m.esquema.candidatos.origenExterno, `tel:${digitos}`))))[0];
+
+  const sin = await m.match.leadExterno(slug1, { nombre: "Ana Pérez", telefono: "3109990001" }, ipNueva(), false);
+  assert.equal(sin.status, 400, "sin autorización no se guarda");
+  assert.equal(await candidato("3109990001"), undefined);
+
+  assert.equal((await m.match.leadExterno(slug1, { nombre: "Ana", telefono: "no-es-un-telefono", autoriza: "on" }, ipNueva(), false)).status, 400);
+  assert.equal((await m.match.leadExterno(slug1, { nombre: "Ana", telefono: "3109990001", correo: "roto", autoriza: "on" }, ipNueva(), false)).status, 400);
+  assert.equal((await m.match.leadExterno("no-existe", { nombre: "Ana", telefono: "3109990001", autoriza: "on" }, ipNueva(), false)).status, 404);
+  assert.equal((await m.match.leadExterno(slug2, { nombre: "Otra", telefono: "3109990002", autoriza: "on" }, ipNueva(), false)).status, 200, "cada slug guarda en su empresa");
+  assert.equal(await candidato("3109990002"), undefined, "el lead de la otra empresa no cae en esta");
+
+  const robot = await m.match.leadExterno(slug1, { nombre: "Bot", telefono: "3109990003", autoriza: "on", website: "https://spam.example" }, ipNueva(), false);
+  assert.equal(robot.status, 200, "al robot se le dice que salió bien");
+  assert.equal(await candidato("3109990003"), undefined, "y no se guarda nada");
+
+  // Con los nombres de otro sistema (Elementor/Zapier): «Teléfono», «E-mail», «Mensaje», «Acepto».
+  const ok = await m.match.leadExterno(
+    slug1,
+    { Nombre: "Juan Felipe Gómez Pérez", "Teléfono": "310 999 0004", "E-mail": "juan@correo.com", Mensaje: "Quiero ver el piloto", Acepto: "on", pagina: "https://aurora.co/contacto" },
+    ipNueva(),
+    false,
+  );
+  assert.equal(ok.status, 200);
+  const c = await candidato("3109990004");
+  assert.ok(c, "el lead quedó en el CRM de la empresa");
+  assert.equal(c.nombre, "Juan Felipe");
+  assert.equal(c.apellidos, "Gómez Pérez");
+  assert.equal(c.email, "juan@correo.com");
+  assert.equal(c.origen, "formulario_empresa");
+  const [evento] = await db.select().from(m.esquema.eventosQuiz).where(eq(m.esquema.eventosQuiz.candidatoId, c.id));
+  assert.equal(evento?.consentimiento?.version, "externo-v1", "la autorización queda guardada con versión, texto y fecha");
+  assert.ok(evento?.consentimiento?.texto.includes("Aurora"));
+  assert.ok(evento?.consentimiento?.aceptadaEn);
+  assert.equal(pedidos.length, 0, "sin pedir la llamada no se llama a nadie");
+});
+
+test("captar: el tope por IP frena a un navegador, pero un webhook con clave no se frena por IP", async () => {
+  const ip = ipNueva();
+  const estados: number[] = [];
+  for (let i = 0; i < 7; i++) estados.push((await m.match.leadExterno(slug1, { nombre: "Persona", telefono: `31099910${10 + i}`, autoriza: "si" }, ip, false)).status);
+  assert.deepEqual(estados, [200, 200, 200, 200, 200, 200, 429]);
+  const con = await m.match.leadExterno(slug1, { nombre: "Webhook", telefono: "3109991099", autoriza: "si" }, ip, true);
+  assert.equal(con.status, 200, "con la clave de la empresa, la misma IP sigue pasando");
+});
+
+test("captar: «llámame ahora» solo llama si el interés es un proyecto activo de la empresa", async () => {
+  respuesta = { status: 200, datos: { status: "mock_enqueued" } };
+  await m.match.leadExterno(slug1, { nombre: "Ana", telefono: "3109992001", autoriza: "on", llamar: "on", interes: "Proyecto Inventado" }, ipNueva(), false);
+  assert.equal(pedidos.length, 0, "un proyecto que no es de la empresa no dispara la llamada");
+  await m.match.leadExterno(slug1, { nombre: "Ana", telefono: "3109992002", autoriza: "on", interes: "Suba Park" }, ipNueva(), false);
+  assert.equal(pedidos.length, 0, "sin marcar la llamada, tampoco");
+  await m.match.leadExterno(slug1, { nombre: "Ana", telefono: "3109992003", autoriza: "on", llamar: "on", interes: "Suba Park" }, ipNueva(), false);
+  assert.equal(pedidos.length, 1);
+  assert.ok(pedidos[0]!.url.endsWith("/llamar"));
+  assert.equal((pedidos[0]!.cuerpo.proyecto as { nombre: string }).nombre, "Suba Park");
+});
+
 test("llamar: el formulario de una página de proyecto pide la llamada solo si marcó la casilla", async () => {
   respuesta = { status: 200, datos: { status: "mock_enqueued" } };
   const envio = (llamar: boolean) => ({
