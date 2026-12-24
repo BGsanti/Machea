@@ -88,7 +88,7 @@ export function CabeceraApp({
                     </Link>
                     <p className="px-4 pt-2.5 pb-1 text-[11px] font-semibold tracking-wide text-slate-400 uppercase">Elementos recientes</p>
                     {p.recientes.length === 0 ? (
-                      <p className="px-4 pb-3 text-sm text-slate-500">Aún no ha visto ninguno.</p>
+                      <p className="px-4 pb-3 text-sm text-slate-500">Aún no has visto ninguno.</p>
                     ) : (
                       <ul className="pb-1">
                         {p.recientes.map((r) => (
@@ -187,7 +187,7 @@ function EditorNavegacion({
         </>
       }
     >
-      <p className="mb-3 text-sm text-slate-600">Ordene las pestañas o quite las que no usa. Este cambio solo le afecta a usted.</p>
+      <p className="mb-3 text-sm text-slate-600">Ordena las pestañas o quite las que no usas. Este cambio solo te afecta a ti.</p>
       <ul className="divide-y divide-slate-100 rounded-lg border border-slate-200">
         {orden.map((clave, i) => (
           <li key={clave} className="flex items-center gap-2 px-3 py-2 text-sm">

@@ -143,7 +143,7 @@ export function PanelLead({
                 value={notas}
                 onChange={(e) => setNotas(e.target.value)}
                 rows={10}
-                placeholder="Escriba lo que hay que recordar de este lead: qué busca, qué dijo en la llamada, qué quedó pendiente."
+                placeholder="Escribe lo que hay que recordar de este lead: qué busca, qué dijo en la llamada, qué quedó pendiente."
                 className="w-full resize-y rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 placeholder:text-slate-400 focus:border-marca-500 focus:outline-none"
               />
               <div className="flex items-center justify-between gap-3">

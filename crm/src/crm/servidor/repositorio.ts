@@ -36,7 +36,7 @@ const ENTERO_MAXIMO = 2_147_483_647;
 
 export class ErrorValidacion extends Error {
   constructor(public errores: Record<string, string>) {
-    super("Revise los campos marcados.");
+    super("Revisa los campos marcados.");
   }
 }
 
@@ -132,14 +132,45 @@ function contieneSinAcentos(valor: SQL | PgColumn, texto: string): SQL {
   return sql`lower(translate(${valor}::text, ${ACENTOS_DE}, ${ACENTOS_A})) like ${patronContiene(texto)}`;
 }
 
+const SOLO_FECHA = /^\d{4}-\d{2}-\d{2}$/;
+const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+
+/** Si PostgreSQL puede comparar este texto con la columna. Un «abc» contra una fecha hace fallar toda la consulta. */
+export function valorComparable(columnType: string, v: string): boolean {
+  if (/Timestamp|Date/.test(columnType)) {
+    const fecha = new Date(v);
+    if (!/^\d{4}-\d{2}-\d{2}/.test(v) || Number.isNaN(fecha.getTime())) return false;
+    // «2026-02-31» lo corrige JavaScript, pero PostgreSQL lo rechaza.
+    return !SOLO_FECHA.test(v) || fecha.toISOString().slice(0, 10) === v;
+  }
+  if (/Integer|SmallInt|Serial/.test(columnType)) return /^-?\d+$/.test(v) && Math.abs(Number(v)) <= ENTERO_MAXIMO;
+  if (/Numeric|Real|Double|BigInt/.test(columnType)) return /^-?\d{1,15}(\.\d+)?$/.test(v);
+  if (/UUID/i.test(columnType)) return UUID.test(v);
+  return true;
+}
+
 function sqlCondicion(objeto: string, c: Condicion): SQL | undefined {
   const cols = columnas(objeto);
-  const col = cols[c.campo];
+  const col = Object.hasOwn(cols, c.campo) ? cols[c.campo] : undefined;
   if (!col) return undefined;
   const valores = Array.isArray(c.valor) ? c.valor : c.valor !== undefined ? [c.valor] : [];
   const unico = valores[0];
   const esBooleano = col.dataType === "boolean";
   const convertir = (v: string): unknown => (esBooleano ? v === "true" : v);
+
+  if (["igual", "distinto", "mayor", "menor", "en", "no_en"].includes(c.operador)) {
+    // Un valor que no se puede comparar no coincide con nada: la lista sale vacía («Sin resultados»), no con un error.
+    if (valores.some((v) => !valorComparable(col.columnType, String(v)))) return sql`false`;
+    // Fecha y hora contra un día («creado el 2026-12-24»): se compara el día en la zona del negocio.
+    if (unico !== undefined && /Timestamp/.test(col.columnType) && SOLO_FECHA.test(unico)) {
+      const dia = sql`${unico}::date`;
+      if (c.operador === "igual") return sql`${comoFecha(col)} = ${dia}`;
+      if (c.operador === "distinto") return sql`${comoFecha(col)} is distinct from ${dia}`;
+      if (c.operador === "mayor") return sql`${comoFecha(col)} > ${dia}`;
+      if (c.operador === "menor") return sql`${comoFecha(col)} < ${dia}`;
+    }
+  }
+  if ((c.operador === "verdadero" || c.operador === "falso") && !esBooleano) return undefined;
 
   switch (c.operador) {
     case "igual":
@@ -274,8 +305,8 @@ export async function listar(objeto: string, o: OpcionesListado): Promise<Listad
   const porPagina = Math.min(Math.max(o.porPagina ?? 50, 1), 200);
   const pagina = Math.max(o.pagina ?? 1, 1);
   const defecto = vista?.orden ?? ordenDefecto(objeto);
-  const ordenCampo = o.orden && cols[o.orden] ? o.orden : recientes ? null : defecto.campo;
-  const direccion = o.orden ? (o.direccion ?? "asc") : (vista?.orden?.direccion ?? defecto.direccion);
+  const ordenCampo = o.orden && Object.hasOwn(cols, o.orden) ? o.orden : recientes ? null : defecto.campo;
+  const direccion = o.orden && ordenCampo === o.orden ? (o.direccion ?? "asc") : (vista?.orden?.direccion ?? defecto.direccion);
   const dir = direccion === "desc" ? desc : asc;
   // Si se ordena por el nombre y este tiene varias partes (nombre y apellidos), se ordena por todas.
   const camposOrden =
@@ -448,7 +479,7 @@ export async function actualizar(objeto: string, id: string, datos: Record<strin
   if (!anterior) throw new Error("El registro ya no existe.");
   // Un asesor no se pasa un registro a otra persona ni se lo quita a sí mismo: eso lo hace quien reparte.
   if (cols.propietarioId && "propietarioId" in datos && datos.propietarioId !== anterior.propietarioId && (await soloDe())) {
-    throw new Error("Solo quien reparte los leads puede cambiar el asesor.");
+    throw new Error("Solo quien reparte los leads puedes cambiar el asesor.");
   }
   const errores = aplicarReglas(objeto, datos, anterior);
   if (errores) throw new ErrorValidacion(errores);

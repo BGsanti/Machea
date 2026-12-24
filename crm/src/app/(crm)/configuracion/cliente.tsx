@@ -50,7 +50,7 @@ export function FormularioEmpresa({
             ))}
           </select>
           <p className="mt-1 text-xs text-slate-500">
-            {perfiles.find((p) => p.valor === perfil)?.descripcion} Cambia la barra lateral, el catálogo, las columnas de los leads y las plantillas de formulario; sus datos no se tocan.
+            {perfiles.find((p) => p.valor === perfil)?.descripcion} Cambia la barra lateral, el catálogo, las columnas de los leads y las plantillas de formulario; tus datos no se tocan.
           </p>
         </div>
         <div>
@@ -88,7 +88,7 @@ export function DatosEjemplo() {
   return (
     <div className="flex flex-wrap items-center justify-between gap-3">
       <p className="max-w-2xl text-sm text-slate-600">
-        Carga un catálogo, leads con llamadas de ejemplo (con su conversación), negocios, citas y tareas, según su tipo de empresa. Úselo para explorar el panel o para una demostración; no lo use en una empresa con datos reales.</p>
+        Carga un catálogo, leads con llamadas de ejemplo (con tu conversación), negocios, citas y tareas, según tu tipo de empresa. Úsalo para explorar el panel o para una demostración; no lo uses en una empresa con datos reales.</p>
       <Boton
         icono="Sparkles"
         cargando={pendiente}

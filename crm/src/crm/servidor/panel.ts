@@ -58,7 +58,8 @@ export interface ResumenPanel {
   citasAntes: number;
   calientesAbiertos: number;
   sinAsignar: number;
-  serie: { dia: string; total: number }[];
+  /** Un punto por día del periodo: cuántos llegaron y cuántos de esos se contactaron dentro del plazo. */
+  serie: { dia: string; total: number; aTiempo: number }[];
   porAsesor: FilaAsesor[];
   embudo: { estado: string; total: number }[];
   porFuente: { origen: string | null; total: number; calientes: number; contactados: number }[];
@@ -105,12 +106,14 @@ export async function resumenPanel(dias: Periodo, slaMinutos: number): Promise<R
         count(*) filter (where not convertido and estado <> 'no_calificado' and propietario_id is null) as sin_asignar,
         count(*) filter (where not convertido and estado = 'nuevo' and ${inicioReloj} < now() - make_interval(mins => (${slaMinutos})::int)) as atrasados
       from crm.candidatos where empresa_id = ${empresaId}`),
-    db.execute<{ dia: string; total: string }>(sql`
-      select to_char(d::date, 'YYYY-MM-DD') as dia, coalesce(c.total, 0) as total
-      from generate_series((now() at time zone ${ZONA_HORARIA})::date - (${Math.min(dias, 30) - 1})::int, (now() at time zone ${ZONA_HORARIA})::date, interval '1 day') d
+    db.execute<{ dia: string; total: string; a_tiempo: string }>(sql`
+      select to_char(d::date, 'YYYY-MM-DD') as dia, coalesce(c.total, 0) as total, coalesce(c.a_tiempo, 0) as a_tiempo
+      from generate_series((now() at time zone ${ZONA_HORARIA})::date - (${dias - 1})::int, (now() at time zone ${ZONA_HORARIA})::date, interval '1 day') d
       left join (
-        select (creado_en at time zone ${ZONA_HORARIA})::date as dia, count(*) as total
-        from crm.candidatos where empresa_id = ${empresaId} group by 1
+        select (creado_en at time zone ${ZONA_HORARIA})::date as dia, count(*) as total,
+          count(*) filter (where primer_contacto_en is not null and ${minutosHastaContacto} <= ${slaMinutos}) as a_tiempo
+        from crm.candidatos
+        where empresa_id = ${empresaId} and creado_en >= now() - make_interval(days => (${dias + 1})::int) group by 1
       ) c on c.dia = d::date
       order by d`),
     db.execute<{
@@ -181,7 +184,7 @@ export async function resumenPanel(dias: Periodo, slaMinutos: number): Promise<R
     citasAntes,
     calientesAbiertos: num(o.calientes),
     sinAsignar: num(o.sin_asignar),
-    serie: serie.rows.map((f) => ({ dia: f.dia, total: num(f.total) })),
+    serie: serie.rows.map((f) => ({ dia: f.dia, total: num(f.total), aTiempo: num(f.a_tiempo) })),
     porAsesor: porAsesor.rows.map((f) => ({
       id: f.id,
       nombre: f.nombre,

@@ -1,22 +1,24 @@
 import clsx from "clsx";
+import { useId } from "react";
 import { Icono } from "@/ui/icono";
 
 // Gráficos pequeños en SVG para el panel: sin librerías, sin JavaScript en el navegador (se dibujan en el servidor).
 
 /** Línea con relleno suave y un punto en el último valor. */
 export function Sparkline({ valores, className, color = "var(--color-marca-600)" }: { valores: number[]; className?: string; color?: string }) {
+  // Un id por gráfico: con el mismo id, dos líneas de la página compartían el degradado de la primera.
+  const id = useId();
   const ancho = 120;
   const alto = 36;
   if (valores.length < 2) return <svg aria-hidden viewBox={`0 0 ${ancho} ${alto}`} className={className} />;
   const max = Math.max(1, ...valores);
-  const paso = ancho / (valores.length - 1);
-  const puntos = valores.map((v, i) => [i * paso, alto - 4 - (v / max) * (alto - 10)] as const);
+  const paso = (ancho - 6) / (valores.length - 1);
+  const puntos = valores.map((v, i) => [3 + i * paso, alto - 4 - (v / max) * (alto - 10)] as const);
   const linea = puntos.map(([x, y], i) => `${i === 0 ? "M" : "L"}${x.toFixed(1)},${y.toFixed(1)}`).join(" ");
-  const area = `${linea} L${ancho},${alto} L0,${alto} Z`;
+  const area = `${linea} L${ancho - 3},${alto} L3,${alto} Z`;
   const [ux, uy] = puntos[puntos.length - 1]!;
-  const id = `sp-${valores.length}-${Math.round(max)}-${Math.round(valores[valores.length - 1]!)}`;
   return (
-    <svg aria-hidden viewBox={`0 0 ${ancho} ${alto}`} className={className} preserveAspectRatio="none">
+    <svg aria-hidden viewBox={`0 0 ${ancho} ${alto}`} className={className}>
       <defs>
         <linearGradient id={id} x1="0" x2="0" y1="0" y2="1">
           <stop offset="0%" stopColor={color} stopOpacity="0.22" />

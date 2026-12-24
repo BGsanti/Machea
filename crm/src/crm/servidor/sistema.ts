@@ -90,7 +90,7 @@ export async function activarMarketing(activar: boolean): Promise<EstadoAccion> 
 }
 
 const esquemaConfig = z.object({
-  nombreEmpresa: z.string().trim().min(1, "Escriba el nombre de la empresa.").max(120),
+  nombreEmpresa: z.string().trim().min(1, "Escribe el nombre de la empresa.").max(120, "El nombre es muy largo: máximo 120 letras."),
   moneda: z.enum(["COP", "USD", "EUR", "MXN"]),
   pais: z.string().trim().max(80).optional(),
   impuestoPorcentaje: z.coerce.number().min(0).max(100),
@@ -101,7 +101,7 @@ export async function guardarConfiguracion(formData: FormData): Promise<EstadoAc
   try {
     const usuario = await requerirPermiso("configurar");
     const datos = esquemaConfig.safeParse(Object.fromEntries(formData));
-    if (!datos.success) return { ok: false, mensaje: datos.error.issues[0]?.message ?? "Revise los datos." };
+    if (!datos.success) return { ok: false, mensaje: datos.error.issues[0]?.message ?? "Revisa los datos." };
     const db = await bd();
     const anterior = await obtenerConfiguracion();
     // El perfil de Machea (ventas B2B) es solo de la empresa de Machea.
@@ -137,7 +137,7 @@ export async function cargarEjemplos(): Promise<EstadoAccion> {
 // ---------------------------------------------------------------------------
 
 const esquemaInforme = z.object({
-  nombre: z.string().trim().min(1, "Escriba el nombre del informe.").max(120),
+  nombre: z.string().trim().min(1, "Escribe el nombre del informe.").max(120),
   descripcion: z.string().trim().max(500).optional(),
   objeto: z.string().refine((o) => Boolean(obtenerObjeto(o)), "Objeto no válido."),
   agruparPor: z.string().optional(),
@@ -156,7 +156,7 @@ export async function guardarInforme(id: string | null, datos: DatosInforme): Pr
   try {
     const usuario = await requerirPermiso("informes");
     const r = esquemaInforme.safeParse(datos);
-    if (!r.success) return { ok: false, mensaje: r.error.issues[0]?.message ?? "Revise los datos." };
+    if (!r.success) return { ok: false, mensaje: r.error.issues[0]?.message ?? "Revisa los datos." };
     const valores = {
       ...r.data,
       agruparPor: r.data.agruparPor || null,
@@ -208,7 +208,7 @@ export async function alternarFavorito(tipo: "informe" | "panel", id: string, fa
 export async function guardarPanel(id: string | null, nombre: string, descripcion: string, ids: string[]): Promise<EstadoAccion> {
   try {
     const usuario = await requerirPermiso("informes");
-    if (!nombre.trim()) return { ok: false, mensaje: "Escriba el nombre del panel." };
+    if (!nombre.trim()) return { ok: false, mensaje: "Escribe el nombre del panel." };
     const db = await bd();
     // Un panel solo puede mostrar informes de la misma empresa.
     const pedidos = ids.slice(0, 12);
@@ -265,20 +265,20 @@ const esquemaCondicion = z.object({
 });
 
 const esquemaAccion = z.discriminatedUnion("tipo", [
-  z.object({ tipo: z.literal("crear_tarea"), asunto: z.string().trim().min(1, "Escriba el asunto de la tarea."), diasVencimiento: z.coerce.number().int().min(0).max(365).optional(), prioridad: z.enum(["alta", "normal", "baja"]).optional() }),
-  z.object({ tipo: z.literal("actualizar_campo"), campo: z.string().min(1, "Elija el campo a actualizar."), valor: z.string() }),
-  z.object({ tipo: z.literal("notificar"), titulo: z.string().trim().min(1, "Escriba el título de la notificación."), mensaje: z.string().optional() }),
-  z.object({ tipo: z.literal("llamar_webhook"), conexionId: z.string().min(1, "Elija una conexión.") }),
+  z.object({ tipo: z.literal("crear_tarea"), asunto: z.string().trim().min(1, "Escribe el asunto de la tarea."), diasVencimiento: z.coerce.number().int().min(0).max(365).optional(), prioridad: z.enum(["alta", "normal", "baja"]).optional() }),
+  z.object({ tipo: z.literal("actualizar_campo"), campo: z.string().min(1, "Elige el campo a actualizar."), valor: z.string() }),
+  z.object({ tipo: z.literal("notificar"), titulo: z.string().trim().min(1, "Escribe el título de la notificación."), mensaje: z.string().optional() }),
+  z.object({ tipo: z.literal("llamar_webhook"), conexionId: z.string().min(1, "Elige una conexión.") }),
 ]);
 
 const esquemaFlujo = z.object({
-  nombre: z.string().trim().min(1, "Escriba el nombre del flujo.").max(120),
+  nombre: z.string().trim().min(1, "Escribe el nombre del flujo.").max(120),
   descripcion: z.string().trim().max(1000).optional(),
-  objeto: z.string().refine((o) => Boolean(obtenerObjeto(o)), "Elija un objeto."),
+  objeto: z.string().refine((o) => Boolean(obtenerObjeto(o)), "Elige un objeto."),
   disparador: z.enum(["crear", "actualizar", "crear_o_actualizar"]),
   activo: z.boolean(),
   condiciones: z.array(esquemaCondicion).max(10),
-  acciones: z.array(esquemaAccion).min(1, "Agregue al menos una acción.").max(10),
+  acciones: z.array(esquemaAccion).min(1, "Agrega al menos una acción.").max(10),
 });
 
 export type DatosFlujo = z.input<typeof esquemaFlujo>;
@@ -287,7 +287,7 @@ export async function guardarFlujo(id: string | null, datos: DatosFlujo): Promis
   try {
     const usuario = await requerirPermiso("automatizar");
     const r = esquemaFlujo.safeParse(datos);
-    if (!r.success) return { ok: false, mensaje: r.error.issues[0]?.message ?? "Revise el flujo." };
+    if (!r.success) return { ok: false, mensaje: r.error.issues[0]?.message ?? "Revisa el flujo." };
     const db = await bd();
     const valores = {
       ...r.data,

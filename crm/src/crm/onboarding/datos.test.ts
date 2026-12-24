@@ -37,6 +37,13 @@ test("validarBienvenida limpia colores, dolores y texto libre", () => {
   assert.deepEqual(r.datos.dolores, ["tarde", "pauta"]);
 });
 
+test("la ciudad es opcional y llega limpia", () => {
+  const con = validarBienvenida({ ...base, ciudad: "  <i>Medellín</i>  " });
+  assert.ok(con.ok && con.datos.ciudad === "Medellín");
+  const sin = validarBienvenida(base);
+  assert.ok(sin.ok && sin.datos.ciudad === null);
+});
+
 test("sin color válido se usa el coral de Machea", () => {
   const r = validarBienvenida({ ...base, primario: "rojo" });
   assert.ok(r.ok && r.datos.colores.primario === "#ff6259");

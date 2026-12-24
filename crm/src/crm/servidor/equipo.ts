@@ -32,8 +32,8 @@ async function direccionPublica(): Promise<string> {
 }
 
 const esquemaInvitacion = z.object({
-  nombre: z.string().trim().min(2, "Escriba el nombre.").max(80),
-  correo: z.email("Escriba un correo válido.").max(254),
+  nombre: z.string().trim().min(2, "Escribe el nombre.").max(80),
+  correo: z.email("Escribe un correo válido.").max(254),
   rol: z.enum(ROLES_INVITABLES as [Rol, ...Rol[]]),
 });
 
@@ -47,7 +47,7 @@ export async function invitarMiembro(formData: FormData): Promise<ResultadoInvit
   try {
     const quien = await requerirPermiso("equipo");
     const datos = esquemaInvitacion.safeParse(Object.fromEntries(formData));
-    if (!datos.success) return { ok: false, mensaje: datos.error.issues[0]?.message ?? "Revise los datos." };
+    if (!datos.success) return { ok: false, mensaje: datos.error.issues[0]?.message ?? "Revisa los datos." };
     if (!puedeCambiarRol(quien.rol, "asesor", datos.data.rol)) return { ok: false, mensaje: "Solo el dueño puede invitar a un gerente." };
     const correo = datos.data.correo.toLowerCase();
     const db = await bd();
@@ -96,10 +96,10 @@ export async function cambiarRol(usuarioId: string, rol: string): Promise<Estado
     const quien = await requerirPermiso("equipo");
     const nuevo = rolDe(rol);
     if (!ROLES_INVITABLES.includes(nuevo)) return { ok: false, mensaje: "Rol no válido." };
-    if (usuarioId === quien.id) return { ok: false, mensaje: "No puede cambiar su propio rol." };
+    if (usuarioId === quien.id) return { ok: false, mensaje: "No puedes cambiar tu propio rol." };
     const m = await miembroDe(quien.empresaId, usuarioId);
     if (!m) return { ok: false, mensaje: "Esa persona ya no está en el equipo." };
-    if (!puedeCambiarRol(quien.rol, m.rol, nuevo)) return { ok: false, mensaje: "No tiene permiso para cambiar ese rol." };
+    if (!puedeCambiarRol(quien.rol, m.rol, nuevo)) return { ok: false, mensaje: "No tienes permiso para cambiar ese rol." };
     const db = await bd();
     await db
       .update(usuarios)
@@ -177,7 +177,7 @@ async function pasarLeads(empresaId: string, deId: string, destino: string): Pro
 export async function alternarActivo(usuarioId: string, activo: boolean, destino?: string): Promise<EstadoAccion> {
   try {
     const quien = await requerirPermiso("equipo");
-    if (usuarioId === quien.id) return { ok: false, mensaje: "No puede desactivarse a sí mismo." };
+    if (usuarioId === quien.id) return { ok: false, mensaje: "No puedes desactivarte a ti." };
     const m = await miembroDe(quien.empresaId, usuarioId);
     if (!m) return { ok: false, mensaje: "Esa persona ya no está en el equipo." };
     if (rolDe(m.rol) === "admin") return { ok: false, mensaje: "El dueño de la cuenta no se puede desactivar." };
@@ -185,7 +185,7 @@ export async function alternarActivo(usuarioId: string, activo: boolean, destino
     const db = await bd();
     if (!activo && destino && destino !== "turnos") {
       const d = await miembroDe(quien.empresaId, destino);
-      if (!d?.activo || d.id === usuarioId) return { ok: false, mensaje: "Elija a quién pasan sus leads." };
+      if (!d?.activo || d.id === usuarioId) return { ok: false, mensaje: "Elige a quién pasan sus leads." };
     }
     await db
       .update(usuarios)
@@ -210,7 +210,7 @@ export async function reasignarLeadsDe(deId: string, destino: string): Promise<E
     if (!(await miembroDe(quien.empresaId, deId))) return { ok: false, mensaje: "Esa persona ya no está en el equipo." };
     if (destino !== "turnos") {
       const d = await miembroDe(quien.empresaId, destino);
-      if (!d?.activo || d.id === deId) return { ok: false, mensaje: "Elija a quién pasan sus leads." };
+      if (!d?.activo || d.id === deId) return { ok: false, mensaje: "Elige a quién pasan sus leads." };
     }
     const n = await pasarLeads(quien.empresaId, deId, destino);
     revalidatePath("/", "layout");
@@ -229,7 +229,7 @@ export async function guardarReparto(formData: FormData): Promise<EstadoAccion> 
   try {
     const quien = await requerirPermiso("repartir");
     const datos = esquemaReparto.safeParse(Object.fromEntries(formData));
-    if (!datos.success) return { ok: false, mensaje: datos.error.issues[0]?.message ?? "Revise los datos." };
+    if (!datos.success) return { ok: false, mensaje: datos.error.issues[0]?.message ?? "Revisa los datos." };
     const db = await bd();
     await db.update(configuracion).set({ ...datos.data, actualizadoEn: new Date() }).where(eq(configuracion.empresaId, quien.empresaId));
     revalidatePath("/", "layout");

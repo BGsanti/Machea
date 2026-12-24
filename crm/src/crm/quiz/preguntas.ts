@@ -133,7 +133,7 @@ export function normalizarAjustes(entrada: unknown): { ok: true; valor: AjustesM
   }
   const ocultas = [...new Set(r.data.ocultas)];
   const protegida = ocultas.find((id) => !porId.has(id) || PROTEGIDAS.has(id));
-  if (protegida) return { ok: false, error: `«${porId.get(protegida)?.titulo ?? protegida}» no se puede ocultar: el match la necesita.` };
+  if (protegida) return { ok: false, error: `«${porId.get(protegida)?.titulo ?? protegida}» no se puedes ocultar: el match la necesita.` };
   const ids = r.data.extras.map((e) => e.id);
   if (new Set(ids).size !== ids.length) return { ok: false, error: "Hay dos preguntas extra con el mismo id." };
   return { ok: true, valor: { ajustes, ocultas, extras: r.data.extras } };

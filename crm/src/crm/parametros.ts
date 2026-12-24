@@ -20,6 +20,14 @@ function uno(v: string | string[] | undefined): string | undefined {
   return Array.isArray(v) ? v[0] : v;
 }
 
+const PAGINA_MAXIMA = 100_000;
+
+/** Una página entera entre 1 y un máximo sano: «Infinity» o un número de 20 cifras tumbaban la consulta. */
+export function numeroDePagina(valor: string | undefined): number {
+  const n = Math.trunc(Number(valor));
+  return Number.isFinite(n) ? Math.min(Math.max(n, 1), PAGINA_MAXIMA) : 1;
+}
+
 export function leerEstadoLista(def: DefObjeto, p: ParametrosUrl): EstadoLista {
   const vista = uno(p.vista);
   let filtros: Condicion[] = [];
@@ -30,14 +38,20 @@ export function leerEstadoLista(def: DefObjeto, p: ParametrosUrl): EstadoLista {
       if (Array.isArray(lista)) {
         filtros = lista
           .filter(
-            (c): c is Condicion =>
+            (c): c is Condicion & { valor?: unknown } =>
               typeof c === "object" &&
               c !== null &&
               typeof (c as Condicion).campo === "string" &&
               def.campos.some((campo) => campo.nombre === (c as Condicion).campo) &&
               operadoresFiltro.includes((c as Condicion).operador),
           )
-          .slice(0, 10);
+          .slice(0, 10)
+          // La dirección la puede escribir cualquiera: el valor de un filtro siempre es un texto corto.
+          .map(({ campo, operador, valor }) => ({
+            campo,
+            operador,
+            ...(typeof valor === "string" || typeof valor === "number" || typeof valor === "boolean" ? { valor: String(valor).slice(0, 200) } : {}),
+          }));
       }
     } catch {
       filtros = [];
@@ -49,7 +63,7 @@ export function leerEstadoLista(def: DefObjeto, p: ParametrosUrl): EstadoLista {
     q: (uno(p.q) ?? "").slice(0, 100),
     orden: uno(p.orden),
     direccion: direccion === "desc" ? "desc" : direccion === "asc" ? "asc" : undefined,
-    pagina: Math.max(1, Number(uno(p.pagina)) || 1),
+    pagina: numeroDePagina(uno(p.pagina)),
     filtros,
     modo: uno(p.modo) === "kanban" && def.campoKanban ? "kanban" : "tabla",
     graficos: uno(p.graficos) === "1",

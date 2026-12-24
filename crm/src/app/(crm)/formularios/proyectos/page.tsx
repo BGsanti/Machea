@@ -19,9 +19,9 @@ export default async function PaginaProyectos() {
       <div className="animate-subir mx-auto max-w-5xl space-y-4">
         <PasosFormulario actual="proyectos" hechos={hechos} />
         <header className="rounded-xl border border-slate-200 bg-white px-5 py-4 shadow-sm">
-          <h1 className="text-xl font-semibold text-slate-800">Sus proyectos</h1>
+          <h1 className="text-xl font-semibold text-slate-800">Tus proyectos</h1>
           <p className="mt-0.5 text-sm text-slate-500">
-            Suba un archivo con todos sus proyectos y póngale fotos a cada uno. Con ellos se arman su catálogo, la página de cada proyecto y el formulario de match.
+            Sube un archivo con todos tus proyectos y ponle fotos a cada uno. Con ellos se arman tu catálogo, la página de cada proyecto y el formulario de match.
           </p>
         </header>
         <CatalogoCliente proyectos={proyectos} catalogoSlug={previa.catalogoSlug} urlMatch={previa.catalogoSlug ? urlDelMatch(previa.catalogoSlug) : null} />

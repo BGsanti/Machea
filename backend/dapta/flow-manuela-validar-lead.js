@@ -51,4 +51,9 @@ const reloj = calendario
   ? `${hora}. Calendario ya calculado (usa estos días de la semana tal cual, no los calcules; los domingos y festivos no se agenda): ${calendario}`
   : hora;
 
-module.exports = { telefono_valido: valido, telefono: raw, calendario: calendario, reloj: reloj };
+// El agente propio de la empresa (backend/api/servicio.py); sin uno válido llama la Manuela de siempre.
+const MANUELA = '9ddfdafd-c0fb-4534-8a1a-40835dcaf0d7';
+const pedido = String(data.agente_id || '').toLowerCase();
+const agente = 'agent_' + (/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(pedido) ? pedido : MANUELA);
+
+module.exports = { telefono_valido: valido, telefono: raw, calendario: calendario, reloj: reloj, agente: agente };

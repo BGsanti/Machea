@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
 import { Avisos } from "@/ui/avisos";
+import { Confirmacion } from "@/ui/confirmar";
 import { SCRIPT_TEMA } from "@/ui/tema";
 import "./globals.css";
 
@@ -21,7 +22,7 @@ const newsreader = localFont({
 
 export const metadata: Metadata = {
   title: { default: "Machea", template: "%s | Machea" },
-  description: "El panel de Machea: sus leads, las llamadas de Manuela y sus citas.",
+  description: "El panel de Machea: tus leads, las llamadas de Manuela y tus citas.",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
@@ -32,6 +33,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       </head>
       <body className="antialiased">
         {children}
+        <Confirmacion />
         <Avisos />
       </body>
     </html>

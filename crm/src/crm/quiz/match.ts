@@ -381,6 +381,7 @@ async function pedirLlamada(empresaId: string, p: Fila, persona: Persona, ip: st
   try {
     r = await pedirAlServicio("/llamar", {
       ...persona,
+      empresa_id: empresaId, // si la empresa ya tiene su agente de voz, la llamada sale con él
       ip_visitante: ipValida(ip),
       proyecto: { nombre: p.nombre, localidad: p.localidad, segmento: esSegmento(p.tipoVivienda) ? p.tipoVivienda : null, precio_desde: p.precioDesde },
     });

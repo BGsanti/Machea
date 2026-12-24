@@ -35,7 +35,7 @@ const CONSULTAS_POR_HORA = 10;
 /** «amarilo.com.co» o «https://www.amarilo.com.co/proyectos» → «https://www.amarilo.com.co/». Lanza ErrorMarcaWeb si no sirve. */
 export function normalizarSitio(texto: string): string {
   const crudo = texto.trim();
-  if (!crudo || crudo.length > 300) throw new ErrorMarcaWeb("Escriba la dirección del sitio web, por ejemplo miempresa.com.");
+  if (!crudo || crudo.length > 300) throw new ErrorMarcaWeb("Escribe la dirección del sitio web, por ejemplo miempresa.com.");
   let url: URL;
   try {
     url = new URL(/^[a-z][a-z0-9+.-]*:\/\//i.test(crudo) ? crudo : `https://${crudo}`);
@@ -46,7 +46,7 @@ export function normalizarSitio(texto: string): string {
   if (url.username || url.password) throw new ErrorMarcaWeb("La dirección no debe llevar usuario ni clave.");
   const host = url.hostname.toLowerCase();
   if (!host.includes(".") || host.endsWith(".local") || host.endsWith(".internal") || isIP(host.replace(/^\[|\]$/g, ""))) {
-    throw new ErrorMarcaWeb("Escriba el sitio con su nombre de dominio, por ejemplo miempresa.com.");
+    throw new ErrorMarcaWeb("Escribe el sitio con su nombre de dominio, por ejemplo miempresa.com.");
   }
   return `https://${host}/`;
 }
@@ -240,7 +240,7 @@ export async function marcaDelSitio(sitioEscrito: string, porDefecto: ColoresMar
   const sitio = normalizarSitio(sitioEscrito);
   const llave = process.env.FIRECRAWL_API_KEY;
   if (!llave) throw new ErrorMarcaWeb("Esta función todavía no está activada en este servidor.");
-  if (!(await hostEsPublico(new URL(sitio).hostname))) throw new ErrorMarcaWeb("No pudimos encontrar ese sitio. Revise la dirección.");
+  if (!(await hostEsPublico(new URL(sitio).hostname))) throw new ErrorMarcaWeb("No pudimos encontrar ese sitio. Revisa la dirección.");
 
   let respuesta: Response;
   try {
@@ -251,11 +251,11 @@ export async function marcaDelSitio(sitioEscrito: string, porDefecto: ColoresMar
       signal: AbortSignal.timeout(ESPERA_FIRECRAWL_MS),
     });
   } catch {
-    throw new ErrorMarcaWeb("El sitio tardó demasiado o no respondió. Inténtelo de nuevo en un momento.");
+    throw new ErrorMarcaWeb("El sitio tardó demasiado o no respondió. Inténtalo de nuevo en un momento.");
   }
   if (!respuesta.ok) {
     console.error("[crm] Firecrawl respondió", respuesta.status);
-    throw new ErrorMarcaWeb(respuesta.status === 402 || respuesta.status === 429 ? "El servicio está ocupado. Inténtelo más tarde." : "No pudimos leer ese sitio.");
+    throw new ErrorMarcaWeb(respuesta.status === 402 || respuesta.status === 429 ? "El servicio está ocupado. Inténtalo más tarde." : "No pudimos leer ese sitio.");
   }
   const cuerpo = (await respuesta.json().catch(() => null)) as { data?: { branding?: unknown }; branding?: unknown } | null;
   const branding = (cuerpo?.data?.branding ?? cuerpo?.branding) as { images?: { logo?: unknown }; logo?: unknown } | undefined;
@@ -272,6 +272,6 @@ export async function marcaDelSitio(sitioEscrito: string, porDefecto: ColoresMar
       if (!(e instanceof ErrorMarcaWeb)) throw e;
     }
   }
-  if (!logo) avisos.push("No pudimos traer el logo del sitio; súbalo usted.");
+  if (!logo) avisos.push("No pudimos traer el logo del sitio; súbelo tú.");
   return { sitio, colores, paleta: paletaDeBranding(branding), fuente: fuenteDeBranding(branding), logo, avisos };
 }

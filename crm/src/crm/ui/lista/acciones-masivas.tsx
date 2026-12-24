@@ -97,7 +97,7 @@ export function ModalAgregarCampana({ objeto, ids, alCerrar, alTerminar }: Props
       </p>
       <Etiqueta>Campaña</Etiqueta>
       <BusquedaRegistro nombre="campana" objeto="campanas" alSeleccionar={(o) => setCampana(o?.id ?? "")} />
-      <p className="mt-2 text-xs text-slate-500">¿No ve la campaña? Active las herramientas en Marketing para crear campañas.</p>
+      <p className="mt-2 text-xs text-slate-500">¿No ves la campaña? Activa las herramientas en Marketing para crear campañas.</p>
     </Modal>
   );
 }

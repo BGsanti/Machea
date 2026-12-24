@@ -34,8 +34,8 @@ export async function enviarFormulario(
   if (trampa) return { ok: true };
 
   const edad = edadDelToken(slug, token);
-  if (edad === null || edad > 6 * HORA) return { ok: false, mensaje: "La página estuvo abierta mucho tiempo. Recárguela e inténtelo de nuevo." };
-  if (edad < 2500) return { ok: false, mensaje: "Un momento: revise sus respuestas y envíe de nuevo." };
+  if (edad === null || edad > 6 * HORA) return { ok: false, mensaje: "La página estuvo abierta mucho tiempo. Recárguela e inténtalo de nuevo." };
+  if (edad < 2500) return { ok: false, mensaje: "Un momento: revisa tus respuestas y envía de nuevo." };
 
   const form = await formularioPorSlug(slug);
   if (!form || form.estado !== "activo") return { ok: false, mensaje: "Este formulario no está disponible." };
@@ -47,7 +47,7 @@ export async function enviarFormulario(
   if ((await contarEnvios(form.id, new Date(ahora - 24 * HORA))) >= POR_FORMULARIO_POR_DIA) return { ok: false, mensaje: "Estamos recibiendo muchas solicitudes. Intenta de nuevo en unas horas." };
 
   const r = validarEnvio(form.config, valores, autoriza);
-  if (r.errores) return { ok: false, mensaje: "Revise las preguntas marcadas.", errores: r.errores };
+  if (r.errores) return { ok: false, mensaje: "Revisa las preguntas marcadas.", errores: r.errores };
 
   try {
     await conEmpresa(form.empresaId, () => registrar(form, r.envio, ipHash, autoriza));

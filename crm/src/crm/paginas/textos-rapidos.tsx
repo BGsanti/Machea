@@ -90,7 +90,7 @@ export async function PaginaTextosRapidos({
         {datos.filas.length === 0 ? (
           <div className="px-6 py-16 text-center">
             <p className="font-medium text-slate-700">{filtro === "recientes" && !q ? "No ha usado textos rápidos recientemente." : "No hay textos rápidos aquí."}</p>
-            <p className="mt-1 text-sm text-slate-500">Cree respuestas listas para usar en correos, chat y teléfono.</p>
+            <p className="mt-1 text-sm text-slate-500">Crea respuestas listas para usar en correos, chat y teléfono.</p>
           </div>
         ) : (
           <ul className="divide-y divide-slate-100">

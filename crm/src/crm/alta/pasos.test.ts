@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { altaInicial, conParteDeLaEmpresa, conPaso, esEstado, esPaso, formatoNumeroCo, leerAlta, normalizarNumeroCo, resumenAlta } from "./pasos";
+import { altaInicial, conParteDeLaEmpresa, conPaso, conReintentoDeAgentes, esEstado, esPaso, formatoNumeroCo, leerAlta, normalizarNumeroCo, resumenAlta } from "./pasos";
 
 const AHORA = new Date("2026-12-22T15:00:00Z");
 
@@ -75,6 +75,18 @@ test("la empresa solo puede avisar de lo que le toca, y pasa a revisión, nunca 
 test("tras un error, la empresa puede volver a intentar su parte", () => {
   const a = conPaso(altaInicial(AHORA, "pedidos"), "numero", "error", AHORA, "No contestó la llamada");
   assert.equal(conParteDeLaEmpresa(a, "numero", AHORA, "+573001234567")?.numero?.estado, "revision");
+});
+
+test("los agentes solo se vuelven a pedir si fallaron y pasó un rato", () => {
+  const a = altaInicial(AHORA, "pedidos");
+  assert.equal(conReintentoDeAgentes(a, AHORA), null, "todavía en preparación");
+  const fallo = conPaso(a, "agentes", "error", AHORA, "No se pudo crear el agente de texto.");
+  assert.equal(conReintentoDeAgentes(fallo, new Date(AHORA.getTime() + 60_000)), null, "muy pronto");
+  const otra = conReintentoDeAgentes(fallo, new Date(AHORA.getTime() + 11 * 60_000));
+  assert.equal(otra?.agentes?.estado, "pendiente");
+  assert.equal(otra?.agentes?.nota, undefined);
+  assert.equal(otra?.numero?.estado, "cliente", "no toca los otros pasos");
+  assert.ok(conReintentoDeAgentes(conPaso(a, "agentes", "error", new Date(0)), AHORA), "si el pedido no salió, enseguida");
 });
 
 test("números de Colombia: celulares y fijos, con o sin +57", () => {

@@ -1,7 +1,6 @@
 import Link from "next/link";
 import clsx from "clsx";
 import { Icono } from "@/ui/icono";
-import { CajaBusqueda } from "./caja-busqueda";
 
 export interface AccesoRapido {
   etiqueta: string;
@@ -10,17 +9,16 @@ export interface AccesoRapido {
   primario?: boolean;
 }
 
-/** La cabecera del inicio, para todos los roles: saludo grande, la caja de «pregunta o busca» y los accesos rápidos como chips. */
+/** La cabecera del inicio, para todos los roles: saludo y accesos rápidos. Buscar está siempre a la mano arriba (⌘K). */
 export function EncabezadoInicio({ saludo, nombre, resumen, accesos }: { saludo: string; nombre: string; resumen: string; accesos: AccesoRapido[] }) {
   return (
-    <header className="space-y-5">
+    <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
       <div>
-        <h1 className="text-3xl font-semibold tracking-tight text-slate-800 sm:text-4xl">
+        <h1 className="text-3xl font-semibold tracking-tight text-slate-800">
           {saludo}, {nombre}
         </h1>
         <p className="mt-1.5 max-w-2xl text-sm text-slate-500">{resumen}</p>
       </div>
-      <CajaBusqueda />
       <div className="flex flex-wrap gap-2">
         {accesos.map((a) => (
           <Link

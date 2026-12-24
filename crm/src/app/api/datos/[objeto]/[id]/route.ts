@@ -17,7 +17,7 @@ const OBJETOS = ["candidatos", "contactos"];
  */
 export async function GET(_req: Request, { params }: { params: Promise<{ objeto: string; id: string }> }) {
   const usuario = await usuarioActual();
-  if (!usuario) return new Response("Inicie sesión.", { status: 401 });
+  if (!usuario) return new Response("Inicia sesión.", { status: 401 });
   const { objeto, id } = await params;
   if (!OBJETOS.includes(objeto) || !/^[0-9a-f-]{36}$/i.test(id)) return new Response("No encontrado.", { status: 404 });
   if (!puede(usuario.rol, "ver_todo") && !puede(usuario.rol, "escribir")) return new Response("Sin permiso.", { status: 403 });

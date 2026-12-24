@@ -1,13 +1,17 @@
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { puede } from "@/auth/permisos";
 import { usuarioActual } from "@/auth/sesion";
 import { campoDe, obtenerObjeto } from "../../objetos";
-import { leerEstadoLista, type ParametrosUrl } from "../../parametros";
+import { leerEstadoLista, urlLista, type ParametrosUrl } from "../../parametros";
 import { perfilDe } from "../../perfiles";
 import { obtenerConfiguracion } from "../../servidor/consultas";
-import { agruparPor, listar, type Grupo } from "../../servidor/repositorio";
+import { agruparPor, listar, nombresDeIds, type Grupo } from "../../servidor/repositorio";
 import { etiquetaOpcion } from "../../formato";
+import type { ColumnaKanban } from "./kanban";
 import { ListaInteractiva } from "./lista-interactiva";
+
+/** Tarjetas que se cargan por columna del tablero; el resto se abre en la tabla, ya filtrada. */
+const POR_COLUMNA = 25;
 
 export async function PaginaLista({
   app,
@@ -31,19 +35,51 @@ export async function PaginaLista({
     pagina: estado.pagina,
     filtros: estado.filtros,
     usuarioId,
-    porPagina: estado.modo === "kanban" ? 200 : 50,
+    porPagina: 50,
   };
   const [datos, config, usuario] = await Promise.all([listar(objeto, opciones), obtenerConfiguracion(), usuarioActual()]);
+
+  const base = `/${app}/o/${objeto}`;
+  // Una página que ya no existe (se borraron registros o la dirección es vieja): se abre la última, no una lista vacía.
+  const ultima = Math.max(1, Math.ceil(datos.total / datos.porPagina));
+  if (estado.modo === "tabla" && estado.pagina > ultima) redirect(urlLista(base, estado, { pagina: ultima > 1 ? String(ultima) : null }));
+
+  // El tablero carga las primeras de cada columna y cuenta todas en la base: con 3.000 leads, los totales siguen siendo ciertos.
+  let filas = datos.filas;
+  let columnasKanban: ColumnaKanban[] = [];
+  const campoTablero = estado.modo === "kanban" && def.campoKanban ? campoDe(def, def.campoKanban) : undefined;
+  if (campoTablero?.opciones) {
+    const deColumna = (valor: string) => [...estado.filtros, { campo: campoTablero.nombre, operador: "igual" as const, valor }];
+    const [porColumna, grupos] = await Promise.all([
+      Promise.all(campoTablero.opciones.map((o) => listar(objeto, { ...opciones, pagina: 1, porPagina: POR_COLUMNA, filtros: deColumna(o.valor) }))),
+      agruparPor(objeto, campoTablero.nombre, opciones, def.campoSumaKanban),
+    ]);
+    filas = porColumna.flatMap((c) => c.filas);
+    columnasKanban = campoTablero.opciones.map((o) => {
+      const g = grupos.find((x) => x.valor === o.valor);
+      return { valor: o.valor, total: g?.total ?? 0, suma: g?.suma ?? 0, href: urlLista(base, estado, { modo: null, pagina: null, f: JSON.stringify(deColumna(o.valor)) }) };
+    });
+  }
+
+  // Los filtros por persona o registro guardan un id: aquí se busca el nombre para mostrarlo.
+  const nombresFiltros: Record<string, string> = {};
+  for (const f of estado.filtros) {
+    const destino = campoDe(def, f.campo)?.objetoDestino;
+    if (destino && typeof f.valor === "string") nombresFiltros[f.valor] = (await nombresDeIds(destino, [f.valor]).catch(() => null))?.get(f.valor) ?? "(ya no existe)";
+  }
 
   const campoGrafico = def.campoKanban ?? def.columnas.find((c) => campoDe(def, c)?.tipo === "lista");
   let grafico: { campo: string; etiqueta: string; grupos: { etiqueta: string; total: number; suma: number }[] } | null = null;
   if (estado.graficos && campoGrafico) {
     const campo = campoDe(def, campoGrafico)!;
     const grupos: Grupo[] = await agruparPor(objeto, campoGrafico, opciones, def.campoSumaKanban);
+    // En el orden del proceso (Nuevo, Contactado...), no por alfabeto.
+    const orden = campo.opciones?.map((o) => o.valor) ?? [];
+    const puesto = (g: Grupo) => orden.indexOf(g.valor ?? "") + 1 || 999;
     grafico = {
       campo: campoGrafico,
       etiqueta: campo.etiqueta,
-      grupos: grupos.map((g) => ({ etiqueta: etiquetaOpcion(campo, g.valor) || "(vacío)", total: g.total, suma: g.suma })),
+      grupos: grupos.toSorted((a, b) => puesto(a) - puesto(b)).map((g) => ({ etiqueta: etiquetaOpcion(campo, g.valor) || "(vacío)", total: g.total, suma: g.suma })),
     };
   }
 
@@ -52,7 +88,9 @@ export async function PaginaLista({
       objeto={objeto}
       app={app}
       estado={estado}
-      filas={datos.filas}
+      filas={filas}
+      columnasKanban={columnasKanban}
+      nombresFiltros={nombresFiltros}
       total={datos.total}
       porPagina={datos.porPagina}
       ordenActual={datos.orden}
@@ -61,7 +99,7 @@ export async function PaginaLista({
       grafico={grafico}
       campoGrafico={campoGrafico ?? null}
       columnas={objeto === "candidatos" ? perfilDe(config.perfil).leads.columnas : undefined}
-      abrirNuevo={parametros.nuevo === "1" && Boolean(def.acciones.nuevo)}
+      abrirNuevo={parametros.nuevo === "1" && Boolean(def.acciones.nuevo) && puede(usuario?.rol, "escribir")}
       abrirImportar={parametros.importar === "1" && Boolean(def.acciones.importar) && puede(usuario?.rol, "importar")}
       permisos={{ eliminar: puede(usuario?.rol, "eliminar"), repartir: puede(usuario?.rol, "repartir"), importar: puede(usuario?.rol, "importar"), escribir: puede(usuario?.rol, "escribir") }}
     />

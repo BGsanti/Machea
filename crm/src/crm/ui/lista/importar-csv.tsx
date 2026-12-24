@@ -1,22 +1,15 @@
 "use client";
 
-import Papa from "papaparse";
 import { useState, useTransition } from "react";
 import { avisar } from "@/ui/avisos";
 import { claseInput } from "@/ui/basicos";
 import { Boton } from "@/ui/boton";
 import { Icono } from "@/ui/icono";
 import { Modal } from "@/ui/modal";
+import { asociarColumnas, faltanPorAsociar, leerListaCsv, LIMITES_IMPORTACION } from "../../importacion";
 import { obtenerObjeto } from "../../objetos";
 import { importarRegistros, type ResultadoImportacion } from "../../servidor/acciones";
 import { camposFormulario } from "../../validacion";
-
-const normalizar = (s: string) =>
-  s
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
-    .toLowerCase()
-    .replace(/[^a-z0-9]/g, "");
 
 export function ImportarCsv({ objeto, alCerrar }: { objeto: string; alCerrar: () => void }) {
   const def = obtenerObjeto(objeto)!;
@@ -25,38 +18,54 @@ export function ImportarCsv({ objeto, alCerrar }: { objeto: string; alCerrar: ()
   const [filas, setFilas] = useState<Record<string, string>[]>([]);
   const [mapa, setMapa] = useState<Record<string, string>>({});
   const [resultado, setResultado] = useState<ResultadoImportacion | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [avance, setAvance] = useState(0);
   const [pendiente, iniciar] = useTransition();
 
-  const leerArchivo = (archivo: File) => {
-    Papa.parse<Record<string, string>>(archivo, {
-      header: true,
-      skipEmptyLines: true,
-      complete: (r) => {
-        const cab = r.meta.fields ?? [];
-        setCabeceras(cab);
-        setFilas(r.data);
-        setResultado(null);
-        // Asocia automáticamente columnas cuyo nombre coincide con la etiqueta o el nombre del campo.
-        const auto: Record<string, string> = {};
-        for (const c of campos) {
-          const coincide = cab.find((h) => [normalizar(c.etiqueta), normalizar(c.nombre)].includes(normalizar(h)));
-          if (coincide) auto[c.nombre] = coincide;
-        }
-        setMapa(auto);
-      },
-      error: () => avisar("No se pudo leer el archivo.", "error"),
-    });
+  const leerArchivo = async (archivo: File) => {
+    setResultado(null);
+    const r = leerListaCsv(new Uint8Array(await archivo.arrayBuffer()));
+    if ("error" in r) {
+      setError(r.error);
+      setCabeceras([]);
+      setFilas([]);
+      return;
+    }
+    setError(null);
+    setCabeceras(r.columnas);
+    setFilas(r.filas);
+    setMapa(asociarColumnas(campos, r.columnas));
   };
 
+  // Por lotes: una lista larga avanza a la vista y, si se corta la conexión, lo ya importado queda guardado.
   const importar = () =>
     iniciar(async () => {
       const convertidas = filas.map((f) => Object.fromEntries(Object.entries(mapa).filter(([, h]) => h).map(([campo, h]) => [campo, f[h] ?? ""])));
-      const r = await importarRegistros(objeto, convertidas);
-      setResultado(r);
-      avisar(r.mensaje ?? "", r.creados > 0 ? "exito" : "error");
+      const total: ResultadoImportacion = { ok: true, creados: 0, repetidos: 0, fallidos: [] };
+      let corte: string | null = null;
+      for (let i = 0; i < convertidas.length && !corte; i += LIMITES_IMPORTACION.porLote) {
+        setAvance(i);
+        try {
+          const r = await importarRegistros(objeto, convertidas.slice(i, i + LIMITES_IMPORTACION.porLote), i);
+          total.creados += r.creados;
+          total.repetidos += r.repetidos;
+          total.fallidos.push(...r.fallidos);
+          if (r.mensaje) corte = r.mensaje;
+        } catch {
+          corte = `La importación se cortó después de la fila ${i + 1}. Vuelve a subir el mismo archivo: las personas que ya entraron se omiten.`;
+        }
+      }
+      setError(corte);
+      setResultado(total);
+      const errores = total.fallidos.length - total.repetidos;
+      avisar(
+        `${total.creados} importados${total.repetidos ? `, ${total.repetidos} repetidos` : ""}${errores ? `, ${errores} con errores` : ""}.`,
+        corte || (total.creados === 0 && errores) ? "error" : "exito",
+      );
     });
 
-  const faltanRequeridos = campos.filter((c) => c.requerido && !mapa[c.nombre]);
+  const faltan = faltanPorAsociar(campos, mapa);
+  const conErrores = resultado ? resultado.fallidos.length - resultado.repetidos : 0;
 
   return (
     <Modal
@@ -68,26 +77,33 @@ export function ImportarCsv({ objeto, alCerrar }: { objeto: string; alCerrar: ()
         <>
           <Boton onClick={alCerrar}>{resultado ? "Cerrar" : "Cancelar"}</Boton>
           {!resultado ? (
-            <Boton variante="primario" icono="Upload" cargando={pendiente} disabled={filas.length === 0 || faltanRequeridos.length > 0} onClick={importar}>
-              Importar {filas.length || ""} registro{filas.length === 1 ? "" : "s"}
+            <Boton variante="primario" icono="Upload" cargando={pendiente} disabled={filas.length === 0 || faltan.length > 0} onClick={importar}>
+              {pendiente ? `Importando ${avance} de ${filas.length}` : `Importar ${filas.length || ""} registro${filas.length === 1 ? "" : "s"}`}
             </Boton>
           ) : null}
         </>
       }
     >
+      {error ? (
+        <p role="alert" className="mb-3 rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">
+          {error}
+        </p>
+      ) : null}
       {resultado ? (
         <div className="space-y-3">
           <p className="text-sm">
-            <strong>{resultado.creados}</strong> registros importados.{" "}
-            {resultado.fallidos.length ? <span className="text-rose-700">{resultado.fallidos.length} con errores:</span> : null}
+            <strong>{resultado.creados}</strong> importados
+            {resultado.repetidos ? `, ${resultado.repetidos} omitidos porque ya estaban` : ""}
+            {conErrores ? <span className="text-rose-700">, {conErrores} con errores</span> : null}.
           </p>
           {resultado.fallidos.length ? (
             <ul className="max-h-60 overflow-auto rounded-md border border-rose-200 bg-rose-50 p-3 text-xs text-rose-800">
-              {resultado.fallidos.map((f) => (
+              {resultado.fallidos.slice(0, 100).map((f) => (
                 <li key={f.fila}>
                   Fila {f.fila}: {f.mensaje}
                 </li>
               ))}
+              {resultado.fallidos.length > 100 ? <li className="mt-1 font-medium">Y {resultado.fallidos.length - 100} filas más.</li> : null}
             </ul>
           ) : null}
         </div>
@@ -95,19 +111,23 @@ export function ImportarCsv({ objeto, alCerrar }: { objeto: string; alCerrar: ()
         <div className="space-y-4">
           <label className="flex cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-dashed border-slate-300 px-6 py-8 text-center hover:border-marca-600 hover:bg-marca-50/40">
             <Icono nombre="Upload" className="size-8 text-slate-400" />
-            <span className="mt-2 text-sm font-medium text-slate-700">Elija un archivo CSV</span>
-            <span className="text-xs text-slate-500">La primera fila debe tener los nombres de las columnas. Las búsquedas aceptan el nombre del registro.</span>
-            <input type="file" accept=".csv,text/csv" className="sr-only" onChange={(e) => e.target.files?.[0] && leerArchivo(e.target.files[0])} />
+            <span className="mt-2 text-sm font-medium text-slate-700">Elige un archivo CSV</span>
+            <span className="text-xs text-slate-500">La primera fila debe tener los nombres de las columnas. Máximo 5.000 filas por archivo.</span>
+            <input type="file" accept=".csv,text/csv" className="sr-only" onChange={(e) => {
+                const archivo = e.target.files?.[0];
+                e.target.value = ""; // así se puede volver a elegir el mismo archivo después de corregirlo
+                if (archivo) void leerArchivo(archivo);
+              }} />
           </label>
           {cabeceras.length ? (
             <>
               <p className="text-sm text-slate-700">
-                {filas.length} filas leídas. Asocie cada campo con una columna del archivo:
+                {filas.length} filas leídas. Asocia cada campo con una columna del archivo:
               </p>
               <div className="grid gap-3 sm:grid-cols-2">
                 {campos.map((c) => (
                   <label key={c.nombre} className="text-xs text-slate-600">
-                    {c.requerido ? <span className="text-rose-600">* </span> : null}
+                    {c.requerido && c.porDefecto === undefined ? <span className="text-rose-600">* </span> : null}
                     {c.etiqueta}
                     <select
                       value={mapa[c.nombre] ?? ""}
@@ -124,8 +144,8 @@ export function ImportarCsv({ objeto, alCerrar }: { objeto: string; alCerrar: ()
                   </label>
                 ))}
               </div>
-              {faltanRequeridos.length ? (
-                <p className="text-xs text-rose-700">Faltan campos obligatorios: {faltanRequeridos.map((c) => c.etiqueta).join(", ")}.</p>
+              {faltan.length ? (
+                <p className="text-xs text-rose-700">Faltan campos obligatorios: {faltan.map((c) => c.etiqueta).join(", ")}.</p>
               ) : null}
             </>
           ) : null}

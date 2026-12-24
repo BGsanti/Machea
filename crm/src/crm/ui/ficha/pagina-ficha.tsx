@@ -102,7 +102,7 @@ function Detalles({ def, fila, app, moneda }: { def: DefObjeto; fila: FilaConNom
 
 export async function PaginaFicha({ app, objeto, id, usuarioId }: { app: string; objeto: string; id: string; usuarioId: string }) {
   const def = obtenerObjeto(objeto);
-  if (!def || objeto === "usuarios" || !/^[0-9a-f-]{36}$/i.test(id)) notFound();
+  if (!def || objeto === "usuarios" || !/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id)) notFound();
   if (objeto === "flujos") redirect(`/${app}/p/flujo?id=${id}`);
   const fila = await obtener(objeto, id);
   if (!fila) notFound();
@@ -314,7 +314,7 @@ export async function PaginaFicha({ app, objeto, id, usuarioId }: { app: string;
         {objeto === "articulos" ? (
           <div className="flex items-center gap-2 border-t border-slate-100 px-5 py-2 text-xs text-slate-500">
             <Icono nombre="Info" className="size-3.5" /> Versión {String(fila.version ?? 1)}.
-            {fila.estado !== "borrador" ? " Para cambiar el contenido, use «Modificar como borrador»." : " Publique el artículo cuando esté listo."}
+            {fila.estado !== "borrador" ? " Para cambiar el contenido, usa «Modificar como borrador»." : " Publica el artículo cuando esté listo."}
           </div>
         ) : null}
       </div>

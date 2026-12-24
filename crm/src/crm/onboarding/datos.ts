@@ -54,6 +54,8 @@ const RE_HEX = /^#[0-9a-fA-F]{6}$/;
 export interface RespuestasBienvenida {
   nombre: string;
   sitio?: string;
+  /** Dónde vende. Va en el guion de su agente. */
+  ciudad?: string;
   primario?: string;
   acento?: string | null;
   sistema: string;
@@ -65,6 +67,7 @@ export interface RespuestasBienvenida {
 export interface BienvenidaValida {
   nombre: string;
   sitio: string | null;
+  ciudad: string | null;
   colores: { primario: string; secundario: string; acento: string };
   sistema: string;
   sistemaOtro: string | null;
@@ -102,6 +105,7 @@ export function validarBienvenida(r: RespuestasBienvenida): { ok: true; datos: B
     datos: {
       nombre,
       sitio: r.sitio ? normalizarSitio(r.sitio) : null,
+      ciudad: limpiar(r.ciudad, 40) || null,
       colores: { primario, secundario: acento, acento },
       sistema: r.sistema,
       sistemaOtro,

@@ -68,7 +68,7 @@ export const apps: App[] = [
     ],
   },
   { id: "comercio", etiqueta: "Comercio", icono: "ShoppingCart", pestanas: [{ tipo: "objeto", id: "establecimientos", etiqueta: "Establecimiento" }] },
-  { id: "su-cuenta", etiqueta: "Su cuenta", icono: "CreditCard", pestanas: [{ tipo: "pagina", id: "su-cuenta", etiqueta: "Su cuenta" }] },
+  { id: "su-cuenta", etiqueta: "Tu cuenta", icono: "CreditCard", pestanas: [{ tipo: "pagina", id: "su-cuenta", etiqueta: "Tu cuenta" }] },
   {
     id: "automatizacion",
     etiqueta: "Automatización",

@@ -45,7 +45,7 @@ export default async function Configuracion() {
               .map((p) => ({ valor: p.id, etiqueta: p.etiqueta, descripcion: p.descripcion }))}
           />
         </Tarjeta>
-        {Object.keys(alta).length ? <PuestaEnMarcha alta={alta} admin={admin} /> : null}
+        {Object.keys(alta).length ? <PuestaEnMarcha alta={alta} admin={admin} empresa={config.nombreEmpresa} /> : null}
         <Tarjeta titulo="Equipo" icono={<Icono nombre="Users" className="size-4 text-slate-500" />}>
           <div className="flex flex-wrap items-center justify-between gap-3">
             <p className="text-sm text-slate-600">

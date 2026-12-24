@@ -44,7 +44,7 @@ export const COLUMNAS: DefColumna[] = [
   { clave: "amenidades", etiqueta: "Amenidades", obligatoria: false, sinonimos: ["amenidades", "zonas comunes", "amenities", "areas comunes"], ejemplo: "Piscina;Gimnasio;Zona BBQ", ayuda: "Separadas por «;»." },
   { clave: "operacion", etiqueta: "Venta o arriendo", obligatoria: false, sinonimos: ["operacion", "venta o arriendo", "tipo de negocio", "negocio"], ejemplo: "venta", ayuda: "«venta» o «arriendo». Si no se dice, venta." },
   { clave: "descripcion", etiqueta: "Descripción", obligatoria: false, sinonimos: ["descripcion", "detalle", "observaciones"], ejemplo: "Apartamentos cerca al portal de Suba.", ayuda: "" },
-  { clave: "url", etiqueta: "Página web", obligatoria: false, sinonimos: ["url", "link", "enlace", "sitio web", "pagina web", "pagina"], ejemplo: "https://www.su-empresa.com/proyecto", ayuda: "La ficha del proyecto en su sitio, si tiene." },
+  { clave: "url", etiqueta: "Página web", obligatoria: false, sinonimos: ["url", "link", "enlace", "sitio web", "pagina web", "pagina"], ejemplo: "https://www.su-empresa.com/proyecto", ayuda: "La ficha del proyecto en tu sitio, si tienes." },
 ];
 
 export type Mapeo = Record<ClaveColumna, number | null>;

@@ -124,7 +124,7 @@ export function puedeCambiarRol(quien: unknown, aQuien: unknown, nuevo: Rol): bo
 
 /** Lo que lanzan el servidor y el repositorio cuando el rol de quien pide no alcanza. */
 export class ErrorPermiso extends Error {
-  constructor(mensaje = "Su rol no puede hacer esto. Pídaselo a quien administra el equipo.") {
+  constructor(mensaje = "Tu rol no puede hacer esto. Pídeselo a quien administra el equipo.") {
     super(mensaje);
     this.name = "ErrorPermiso";
   }

@@ -87,6 +87,13 @@ class Enganche(unittest.TestCase):
         p = self.altas[0]
         self.assertEqual((p.cuenta_id, p.nombre, p.tipo, p.sitio), (CUENTA, "Constructora Aurora", "constructora", "aurora.co"))
 
+    def test_usa_la_ciudad_que_escribio_la_empresa(self):
+        self.encender()
+        self.c.post("/api/agentes/aprovisionar", json={"cuentaId": CUENTA, "nombre": "X", "ciudad": " Medellín "},
+                    headers={"X-Machea-Secreto": SECRETO})
+        self.pedir()
+        self.assertEqual([p.ciudad for p in self.altas], ["Medellín", "Bogotá"])
+
     def test_al_terminar_avisa_al_crm_que_los_agentes_estan_listos(self):
         self.encender()
         self.pedir()
@@ -158,6 +165,38 @@ class AvisoAlCrm(unittest.TestCase):
         llamadas = []
         self.assertFalse(agentes_crm._avisar_al_crm(CUENTA, "listo", abrir=lambda *a, **k: llamadas.append(a)))
         self.assertEqual(llamadas, [])
+
+    def _fallando(self, errores):
+        """Un «abrir» que falla con cada error de la lista y después responde bien."""
+        class Resp:
+            status = 200
+            def __enter__(self): return self
+            def __exit__(self, *a): return False
+
+        def abrir(pedido, timeout):
+            self.intentos += 1
+            if errores:
+                raise errores.pop(0)
+            return Resp()
+        self.intentos, self.esperas = 0, []
+        return abrir
+
+    def test_reintenta_si_el_crm_no_responde(self):
+        import urllib.error
+        os.environ["AGENTES_CRM_SECRET"] = SECRETO
+        abrir = self._fallando([TimeoutError(), urllib.error.HTTPError("u", 503, "x", {}, None)])
+        self.assertTrue(agentes_crm._avisar_al_crm(CUENTA, "listo", abrir=abrir, dormir=lambda s: self.esperas.append(s)))
+        self.assertEqual((self.intentos, self.esperas), (3, [2, 10]))
+
+    def test_se_rinde_tras_cuatro_intentos_y_no_repite_un_4xx(self):
+        import urllib.error
+        os.environ["AGENTES_CRM_SECRET"] = SECRETO
+        abrir = self._fallando([TimeoutError()] * 9)
+        self.assertFalse(agentes_crm._avisar_al_crm(CUENTA, "listo", abrir=abrir, dormir=lambda s: None))
+        self.assertEqual(self.intentos, 4)
+        abrir = self._fallando([urllib.error.HTTPError("u", 404, "x", {}, None)])
+        self.assertFalse(agentes_crm._avisar_al_crm(CUENTA, "listo", abrir=abrir, dormir=lambda s: None))
+        self.assertEqual(self.intentos, 1)
 
     def test_manda_el_paso_agentes_con_el_secreto_a_la_ruta_del_crm(self):
         os.environ["AGENTES_CRM_SECRET"] = SECRETO

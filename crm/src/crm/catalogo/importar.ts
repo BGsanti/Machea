@@ -35,14 +35,14 @@ const EXTENSIONES = ["csv", "txt", "tsv", "xlsx", "xlsm", "json"];
 
 export async function leerArchivo(nombre: string, datos: Uint8Array): Promise<Tabla> {
   if (datos.byteLength === 0) throw new ErrorArchivo("El archivo está vacío.");
-  if (datos.byteLength > LIMITES.bytes) throw new ErrorArchivo("El archivo pesa más de 5 MB. Súbalo en partes o quítele las columnas que no se usan.");
+  if (datos.byteLength > LIMITES.bytes) throw new ErrorArchivo("El archivo pesa más de 5 MB. Súbelo en partes o quítale las columnas que no se usan.");
   const extension = (nombre.split(".").pop() ?? "").toLowerCase();
   const empieza = (...bytes: number[]) => bytes.every((b, i) => datos[i] === b);
 
   if (empieza(0xd0, 0xcf, 0x11, 0xe0)) {
-    throw new ErrorArchivo("Este Excel es del formato antiguo (.xls). Ábralo en Excel y guárdelo como .xlsx o como CSV.");
+    throw new ErrorArchivo("Este Excel es del formato antiguo (.xls). Ábrelo en Excel y guárdalo como .xlsx o como CSV.");
   }
-  if (!EXTENSIONES.includes(extension)) throw new ErrorArchivo("No reconocemos este archivo. Suba un CSV, un Excel (.xlsx) o un JSON.");
+  if (!EXTENSIONES.includes(extension)) throw new ErrorArchivo("No reconocemos este archivo. Sube un CSV, un Excel (.xlsx) o un JSON.");
 
   const tabla = empieza(0x50, 0x4b, 0x03, 0x04) ? await leerExcel(datos) : extension === "json" ? leerJson(aTexto(datos)) : leerCsv(aTexto(datos));
   if (tabla.columnas.length === 0 || tabla.filas.length === 0) throw new ErrorArchivo("No encontramos proyectos en el archivo: la primera fila deben ser los títulos y debajo, un proyecto por fila.");
@@ -81,7 +81,7 @@ function celdaATexto(valor: unknown): string {
 
 function leerCsv(texto: string): Tabla {
   const r = Papa.parse<string[]>(texto, { skipEmptyLines: "greedy" });
-  if (r.errors.some((e) => e.type === "Quotes")) throw new ErrorArchivo("El CSV tiene comillas sin cerrar. Ábralo en Excel y vuelva a guardarlo como CSV.");
+  if (r.errors.some((e) => e.type === "Quotes")) throw new ErrorArchivo("El CSV tiene comillas sin cerrar. Ábrelo en Excel y vuelve a guardarlo como CSV.");
   return ordenar(r.data);
 }
 

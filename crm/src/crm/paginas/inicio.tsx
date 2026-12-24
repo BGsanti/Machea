@@ -4,7 +4,7 @@ import { and, count, eq, gte, lt, ne, notInArray, sql, sum } from "drizzle-orm";
 import { bd } from "@/db/cliente";
 import { empresaActual } from "@/db/empresa";
 import { candidatos, casos, eventos, formularios, oportunidades, tareas } from "@/db/esquema";
-import { soloVeLoSuyo } from "@/auth/permisos";
+import { puede, soloVeLoSuyo } from "@/auth/permisos";
 import type { Usuario } from "@/auth/sesion";
 import { Tarjeta } from "@/ui/basicos";
 import { Icono, IconoObjeto } from "@/ui/icono";
@@ -70,11 +70,11 @@ export async function PaginaInicio({ usuario, app, parametros = {} }: { usuario:
 
   // Solo pasos que llevan a una sección con botón en la barra: formularios, leads, citas y las tareas del día.
   const paso = {
-    formulario: { id: "formulario", titulo: perfil.id === "machea" ? "Cree el formulario de demo" : "Cree su primer formulario", texto: "Arme las preguntas, ponga su marca y publíquelo.", href: "/formularios", icono: "ClipboardList", hecho: (conFormularios?.n ?? 0) > 0 },
-    leads: { id: "leads", titulo: perfil.id === "machea" ? "Agregue sus primeros prospectos" : "Agregue sus primeros leads", texto: "Cree uno o importe una lista en CSV.", href: "/ventas/o/candidatos?importar=1", icono: "UserPlus", hecho: (conLeads?.n ?? 0) > 0 },
-    llamada: { id: "llamada", titulo: "Registre una llamada", texto: "Con un clic deja el resultado y el seguimiento.", href: "/ventas/o/candidatos", icono: "PhoneCall", hecho: (conLlamadas?.n ?? 0) > 0 },
-    cita: { id: "cita", titulo: perfil.id === "machea" ? "Agende una demo" : perfil.id === "constructora" ? "Agende una visita" : "Agende una visita", texto: "Aparece en el calendario y en «Mis citas».", href: "/ventas/p/calendario", icono: "CalendarPlus", hecho: (conEventos?.n ?? 0) > 0 },
-    tarea: { id: "tarea", titulo: "Cree una tarea de seguimiento", texto: "Le aparece aquí el día que toca.", href: "/ventas/o/tareas?nuevo=1", icono: "ListChecks", hecho: (conTareas?.n ?? 0) > 0 },
+    formulario: { id: "formulario", titulo: perfil.id === "machea" ? "Crea el formulario de demo" : "Crea tu primer formulario", texto: "Arma las preguntas, pon tu marca y publícalo.", href: "/formularios", icono: "ClipboardList", hecho: (conFormularios?.n ?? 0) > 0 },
+    leads: { id: "leads", titulo: perfil.id === "machea" ? "Agrega tus primeros prospectos" : "Agrega tus primeros leads", texto: "Crea uno o importa una lista en CSV.", href: "/ventas/o/candidatos?importar=1", icono: "UserPlus", hecho: (conLeads?.n ?? 0) > 0 },
+    llamada: { id: "llamada", titulo: "Registra una llamada", texto: "Con un clic deja el resultado y el seguimiento.", href: "/ventas/o/candidatos", icono: "PhoneCall", hecho: (conLlamadas?.n ?? 0) > 0 },
+    cita: { id: "cita", titulo: perfil.id === "machea" ? "Agenda una demo" : perfil.id === "constructora" ? "Agenda una visita" : "Agenda una visita", texto: "Aparece en el calendario y en «Mis citas».", href: "/ventas/p/calendario", icono: "CalendarPlus", hecho: (conEventos?.n ?? 0) > 0 },
+    tarea: { id: "tarea", titulo: "Crea una tarea de seguimiento", texto: "Te aparece aquí el día que toca.", href: "/ventas/o/tareas?nuevo=1", icono: "ListChecks", hecho: (conTareas?.n ?? 0) > 0 },
   };
   const pasos: PasoInicial[] =
     perfil.id === "machea" ? [paso.formulario, paso.leads, paso.llamada, paso.cita, paso.tarea] : [paso.formulario, paso.leads, paso.llamada, paso.cita];
@@ -94,7 +94,7 @@ export async function PaginaInicio({ usuario, app, parametros = {} }: { usuario:
         saludo={saludo}
         nombre={usuario.nombre.split(" ")[0] ?? usuario.nombre}
         resumen={`${config.nombreEmpresa}: ${perfil.inicio.resumen}`}
-        accesos={perfil.inicio.acciones}
+        accesos={puede(usuario.rol, "escribir") ? perfil.inicio.acciones : perfil.inicio.acciones.filter((a) => !a.href.includes("nuevo=1"))}
       />
 
       {usuario.rol === "admin" ? <AvisoLeadsAtascados empresaId={empresaId} app={app} /> : null}
@@ -103,7 +103,7 @@ export async function PaginaInicio({ usuario, app, parametros = {} }: { usuario:
           equipo aparece cuando llega el primer lead. Con leads, el panel va primero y la guía queda debajo. */}
       {cuentaNueva ? null : <PanelGerente r={resumen} dias={dias} />}
 
-      {alta && usuario.rol === "admin" ? <PuestaEnMarcha alta={alta} admin /> : null}
+      {alta && usuario.rol === "admin" ? <PuestaEnMarcha alta={alta} admin empresa={config.nombreEmpresa} /> : null}
 
       {completos ? null : <PrimerosPasos pasos={pasos} esAdmin={usuario.rol === "admin"} sinLeads={cuentaNueva} oculto={primerosPasosOcultos} />}
 
@@ -128,7 +128,7 @@ export async function PaginaInicio({ usuario, app, parametros = {} }: { usuario:
             sinRelleno
           >
             {citas.length === 0 ? (
-              <p className="px-4 py-6 text-sm text-slate-500">No tiene citas en los próximos 7 días.</p>
+              <p className="px-4 py-6 text-sm text-slate-500">No tienes citas en los próximos 7 días.</p>
             ) : (
               <ul className="divide-y divide-slate-100">
                 {citas.slice(0, 5).map((e) => (
@@ -145,7 +145,7 @@ export async function PaginaInicio({ usuario, app, parametros = {} }: { usuario:
 
           <Tarjeta titulo="Actividad reciente" icono={<Icono nombre="Clock" className="size-4 text-marca-700" />} sinRelleno>
             {vistos.length === 0 ? (
-              <p className="px-4 py-6 text-sm text-slate-500">Los registros que abra aparecerán aquí.</p>
+              <p className="px-4 py-6 text-sm text-slate-500">Los registros que abras aparecerán aquí.</p>
             ) : (
               <ul className="divide-y divide-slate-100">
                 {vistos.map((v) => {
@@ -233,7 +233,7 @@ export async function PaginaInformacionGeneral({ usuario, app }: { usuario: Usua
       <div className="escalera grid gap-4 lg:grid-cols-2">
         <Tarjeta titulo="Mis próximos eventos (7 días)" icono={<IconoObjeto icono="CalendarDays" color="bg-pink-500" tamano="sm" />} sinRelleno>
           {proximos.length === 0 ? (
-            <p className="px-4 py-6 text-sm text-slate-500">No tiene eventos esta semana.</p>
+            <p className="px-4 py-6 text-sm text-slate-500">No tienes eventos esta semana.</p>
           ) : (
             <ul className="divide-y divide-slate-100">
               {proximos.map((e) => (

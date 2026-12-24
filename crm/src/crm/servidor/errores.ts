@@ -5,7 +5,7 @@
  */
 const DE_LA_BASE = /Failed query|violates|out of range|invalid input|syntax error|duplicate key|does not exist|deadlock|ECONN|ETIMEDOUT|connection (terminated|refused)|timeout/i;
 
-export const MENSAJE_GENERICO = "No se pudo guardar. Revise los valores e inténtelo de nuevo.";
+export const MENSAJE_GENERICO = "No se pudo guardar. Revisa los valores e inténtalo de nuevo.";
 
 export function textoDeError(e: unknown): string {
   const texto = e instanceof Error ? e.message : "";

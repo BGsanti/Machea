@@ -4,8 +4,9 @@ import { useState } from "react";
 import { claseInput } from "@/ui/basicos";
 import { Boton } from "@/ui/boton";
 import { Icono } from "@/ui/icono";
+import { BusquedaRegistro } from "../busqueda-registro";
 import { campoDe, obtenerObjeto } from "../../objetos";
-import type { Condicion, OperadorCondicion } from "../../tipos";
+import type { Condicion, DefObjeto, OperadorCondicion } from "../../tipos";
 
 const etiquetasOperador: Partial<Record<OperadorCondicion, string>> = {
   igual: "es igual a",
@@ -21,13 +22,21 @@ const etiquetasOperador: Partial<Record<OperadorCondicion, string>> = {
 
 const sinValor: OperadorCondicion[] = ["vacio", "no_vacio", "verdadero", "falso"];
 
-export function PanelFiltros({ objeto, filtros, alAplicar }: { objeto: string; filtros: Condicion[]; alAplicar: (f: Condicion[]) => void }) {
+/** Un filtro en palabras: «Estado es igual a «Nuevo»». `nombres`: el nombre de cada id (persona o registro) filtrado. */
+export function describirFiltro(def: DefObjeto, c: Condicion, nombres: Record<string, string> = {}): string {
+  const campo = campoDe(def, c.campo);
+  const v = typeof c.valor === "string" ? (campo?.opciones?.find((o) => o.valor === c.valor)?.etiqueta ?? nombres[c.valor] ?? c.valor) : "";
+  return `${campo?.etiqueta ?? c.campo} ${etiquetasOperador[c.operador] ?? c.operador}${v ? ` «${v}»` : ""}`;
+}
+
+export function PanelFiltros({ objeto, filtros, nombres = {}, alAplicar }: { objeto: string; filtros: Condicion[]; nombres?: Record<string, string>; alAplicar: (f: Condicion[]) => void }) {
   const def = obtenerObjeto(objeto)!;
   const [lista, setLista] = useState<Condicion[]>(filtros);
   const filtrables = def.campos.filter((c) => !["polimorfico", "listaMultiple", "markdown"].includes(c.tipo));
   const [campo, setCampo] = useState(filtrables[0]?.nombre ?? "");
   const [operador, setOperador] = useState<OperadorCondicion>("igual");
   const [valor, setValor] = useState("");
+  const [elegidos, setElegidos] = useState(nombres);
   const actual = campoDe(def, campo);
   const operadores: OperadorCondicion[] =
     actual?.tipo === "casilla"
@@ -38,20 +47,14 @@ export function PanelFiltros({ objeto, filtros, alAplicar }: { objeto: string; f
           ? ["igual", "distinto", "vacio", "no_vacio"]
           : ["contiene", "igual", "distinto", "vacio", "no_vacio"];
 
-  const describir = (c: Condicion) => {
-    const def2 = campoDe(def, c.campo);
-    const v = typeof c.valor === "string" ? (def2?.opciones?.find((o) => o.valor === c.valor)?.etiqueta ?? c.valor) : "";
-    return `${def2?.etiqueta ?? c.campo} ${etiquetasOperador[c.operador] ?? c.operador}${v ? ` «${v}»` : ""}`;
-  };
-
   return (
-    <aside className="w-80 shrink-0 border-l border-slate-200 p-4" aria-label="Filtros">
+    <aside className="animate-aparecer w-full shrink-0 border-slate-200 p-4 max-lg:order-first max-lg:border-b lg:w-80 lg:border-l" aria-label="Filtros">
       <p className="text-sm font-semibold text-slate-800">Filtros</p>
       <ul className="mt-3 space-y-2">
         {lista.length === 0 ? <li className="text-xs text-slate-500">Sin filtros adicionales.</li> : null}
         {lista.map((c, i) => (
           <li key={`${c.campo}-${i}`} className="flex items-start gap-2 rounded-md border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs">
-            <span className="flex-1">{describir(c)}</span>
+            <span className="flex-1">{describirFiltro(def, c, elegidos)}</span>
             <button type="button" onClick={() => setLista(lista.filter((_, j) => j !== i))} aria-label="Quitar filtro" className="text-slate-400 hover:text-rose-600">
               <Icono nombre="X" className="size-3.5" />
             </button>
@@ -85,18 +88,28 @@ export function PanelFiltros({ objeto, filtros, alAplicar }: { objeto: string; f
         </select>
         {sinValor.includes(operador) ? null : actual?.tipo === "lista" ? (
           <select value={valor} onChange={(e) => setValor(e.target.value)} className={claseInput} aria-label="Valor">
-            <option value="">Elija un valor</option>
+            <option value="">Elige un valor</option>
             {actual.opciones?.map((o) => (
               <option key={o.valor} value={o.valor}>
                 {o.etiqueta}
               </option>
             ))}
           </select>
+        ) : actual?.tipo === "busqueda" && actual.objetoDestino ? (
+          <BusquedaRegistro
+            key={`${campo}-${lista.length}`}
+            nombre="valor"
+            objeto={actual.objetoDestino}
+            alSeleccionar={(o) => {
+              setValor(o?.id ?? "");
+              if (o) setElegidos((n) => ({ ...n, [o.id]: o.nombre }));
+            }}
+          />
         ) : (
           <input
             value={valor}
             onChange={(e) => setValor(e.target.value)}
-            type={actual?.tipo === "fecha" ? "date" : ["numero", "moneda", "porcentaje"].includes(actual?.tipo ?? "") ? "number" : "text"}
+            type={actual?.tipo === "fecha" || actual?.tipo === "fechaHora" ? "date" : ["numero", "moneda", "porcentaje"].includes(actual?.tipo ?? "") ? "number" : "text"}
             className={claseInput}
             aria-label="Valor"
             placeholder="Valor"

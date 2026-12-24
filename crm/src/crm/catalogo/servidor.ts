@@ -28,7 +28,7 @@ export interface ResultadoImportacion extends EstadoAccion {
 
 async function tablaDe(formData: FormData): Promise<Tabla> {
   const archivo = formData.get("archivo");
-  if (!(archivo instanceof File)) throw new ErrorArchivo("Elija un archivo.");
+  if (!(archivo instanceof File)) throw new ErrorArchivo("Elige un archivo.");
   return leerArchivo(archivo.name, new Uint8Array(await archivo.arrayBuffer()));
 }
 
@@ -164,7 +164,7 @@ export async function subirFoto(proyectoId: string, formData: FormData): Promise
   try {
     const usuario = await requerirPermiso("formularios");
     const archivo = formData.get("foto");
-    if (!(archivo instanceof File)) return { ok: false, mensaje: "Elija una imagen." };
+    if (!(archivo instanceof File)) return { ok: false, mensaje: "Elige una imagen." };
     const foto = await agregarFoto(usuario.empresaId, proyectoId, new Uint8Array(await archivo.arrayBuffer()));
     revalidatePath("/formularios/proyectos");
     return { ok: true, foto };
@@ -212,9 +212,9 @@ export interface ResultadoMarcaWeb extends EstadoAccion {
 export async function traerMarcaDelSitio(sitio: string): Promise<ResultadoMarcaWeb> {
   try {
     const usuario = await requerirPermiso("formularios");
-    if (!permitirConsulta(usuario.empresaId)) return { ok: false, mensaje: "Hizo muchas consultas seguidas. Inténtelo de nuevo en una hora." };
+    if (!permitirConsulta(usuario.empresaId)) return { ok: false, mensaje: "Hizo muchas consultas seguidas. Inténtalo de nuevo en una hora." };
     const r = await marcaDelSitio(String(sitio ?? ""), COLORES_POR_DEFECTO);
-    return { ok: true, mensaje: "Revise lo que encontramos y guarde si le gusta.", ...r };
+    return { ok: true, mensaje: "Revisa lo que encontramos y guarda si te gusta.", ...r };
   } catch (e) {
     return { ok: false, mensaje: e instanceof ErrorMarcaWeb ? e.message : textoDeError(e) };
   }

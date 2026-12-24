@@ -1,6 +1,6 @@
 "use client";
 
-import { Bar, BarChart, CartesianGrid, Cell, Line, LineChart, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Bar, BarChart, CartesianGrid, Cell, LabelList, Line, LineChart, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { formatoMoneda, formatoNumero } from "../formato";
 
 export const paleta = ["#ff6259", "var(--serie-marino)", "#2dd4a7", "#f59e0b", "#3b82f6", "#8b5cf6", "#ec4899", "#6b7686", "#84cc16", "#06b6d4"];
@@ -61,11 +61,11 @@ export function Grafico({
     return (
       <ResponsiveContainer width="100%" height={alto}>
         <LineChart data={datos} margin={{ left: 8, right: 16, top: 8 }}>
-          <CartesianGrid strokeDasharray="3 3" stroke="var(--rejilla)" />
+          <CartesianGrid vertical={false} stroke="var(--rejilla)" />
           <XAxis dataKey="etiqueta" tick={{ fontSize: 11, fill: "var(--color-slate-500)" }} />
           <YAxis tickFormatter={corto} tick={{ fontSize: 11, fill: "var(--color-slate-500)" }} width={56} />
           <Tooltip contentStyle={{ background: "var(--superficie)", border: "1px solid var(--color-slate-200)", borderRadius: 8, color: "var(--color-slate-800)" }} formatter={(v) => formato(Number(v))} />
-          <Line type="monotone" dataKey="valor" stroke={paleta[0]} strokeWidth={2.5} dot={{ r: 3 }} />
+          <Line type="monotone" dataKey="valor" stroke="var(--serie-1)" strokeWidth={2} dot={false} activeDot={{ r: 4 }} />
         </LineChart>
       </ResponsiveContainer>
     );
@@ -73,12 +73,12 @@ export function Grafico({
   const horizontal = tipo === "barras";
   return (
     <ResponsiveContainer width="100%" height={Math.max(alto, horizontal ? datos.length * 34 + 30 : alto)}>
-      <BarChart data={datos} layout={horizontal ? "vertical" : "horizontal"} margin={{ left: 8, right: 16, top: 8 }}>
-        <CartesianGrid strokeDasharray="3 3" stroke="var(--rejilla)" />
+      <BarChart data={datos} layout={horizontal ? "vertical" : "horizontal"} margin={{ left: 0, right: horizontal ? 48 : 16, top: 8 }}>
+        {horizontal ? null : <CartesianGrid vertical={false} stroke="var(--rejilla)" />}
         {horizontal ? (
           <>
-            <XAxis type="number" tickFormatter={corto} tick={{ fontSize: 11, fill: "var(--color-slate-500)" }} />
-            <YAxis type="category" dataKey="etiqueta" width={130} tick={{ fontSize: 11, fill: "var(--color-slate-500)" }} />
+            <XAxis type="number" hide />
+            <YAxis type="category" dataKey="etiqueta" width={110} tickLine={false} axisLine={false} tick={{ fontSize: 11, fill: "var(--color-slate-500)" }} />
           </>
         ) : (
           <>
@@ -87,10 +87,10 @@ export function Grafico({
           </>
         )}
         <Tooltip contentStyle={{ background: "var(--superficie)", border: "1px solid var(--color-slate-200)", borderRadius: 8, color: "var(--color-slate-800)" }} formatter={(v) => formato(Number(v))} cursor={{ fill: "var(--realce)" }} />
-        <Bar dataKey="valor" radius={horizontal ? [0, 4, 4, 0] : [4, 4, 0, 0]}>
-          {datos.map((d, i) => (
-            <Cell key={d.etiqueta} fill={paleta[i % paleta.length]} />
-          ))}
+        {/* Una sola medida, un solo color: el largo de la barra ya dice cuánto. */}
+        <Bar dataKey="valor" fill="var(--serie-1)" maxBarSize={24} radius={horizontal ? [0, 4, 4, 0] : [4, 4, 0, 0]}>
+          {/* Con el valor al lado de cada barra no hacen falta eje ni rejilla. */}
+          {horizontal ? <LabelList dataKey="valor" position="right" formatter={(v) => corto(Number(v))} style={{ fontSize: 11, fill: "var(--color-slate-700)" }} /> : null}
         </Bar>
       </BarChart>
     </ResponsiveContainer>

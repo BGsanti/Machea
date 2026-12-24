@@ -34,6 +34,7 @@ import json
 import logging
 import os
 import re
+import threading
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Protocol
@@ -46,8 +47,8 @@ logger = logging.getLogger("uvicorn.error")
 
 RUTA_PLANTILLA = Path(__file__).resolve().parent.parent / "dapta" / "plantilla-manuela-empresa.md"
 RUTA_PLANTILLA_TEXTO = Path(__file__).resolve().parent.parent / "dapta" / "plantilla-manuela-texto-empresa.md"
-VERSION_PLANTILLA = "manuela-empresa-2"
-VERSION_PLANTILLA_TEXTO = "manuela-texto-empresa-1"
+VERSION_PLANTILLA = "manuela-empresa-3"
+VERSION_PLANTILLA_TEXTO = "manuela-texto-empresa-2"
 URL_MCP = "https://mcp.dapta.ai/mcp"
 VOZ_MANUELA = "custom_voice_0586aed08dfec4bef4c9f8b25d"        # «Andrea vendedora paisa», la voz de Manuela hoy
 HORARIO_ASESORES = "de lunes a viernes de 8:00 a. m. a 6:00 p. m. y los sábados de 9:00 a. m. a 1:00 p. m."
@@ -184,6 +185,27 @@ class ClienteDapta(Protocol):
     def crear_agente_texto(self, datos: Dict[str, Any]) -> Dict[str, Any]: ...
 
 
+MAX_LISTA = 1000
+
+
+def marca_de_cuenta(nombre: str) -> str:
+    """«(a1b2c3d4)», el final del nombre de cada agente: identifica la cuenta aunque la empresa cambie de nombre."""
+    m = re.search(r"\([^()]+\)$", nombre)
+    return m.group(0) if m else nombre
+
+
+def _elegir(nombre: str, filas: Any, cortada: bool) -> Optional[str]:
+    """El agente de la cuenta en una lista de Dapta. Con la lista cortada no se sabe si existe: mejor no crear."""
+    marca, prefijo = marca_de_cuenta(nombre), nombre.split(" — ")[0]
+    for a in filas or []:
+        n = str(a.get("name") or "")
+        if n == nombre or (marca != nombre and n.startswith(prefijo + " — ") and n.endswith(marca)):
+            return str(a.get("id"))
+    if cortada:
+        raise ErrorDapta("La lista de agentes de Dapta llegó cortada: no se crea para no duplicar.")
+    return None
+
+
 class ClienteDaptaMCP:
     """Habla con el servidor MCP de Dapta por HTTP (JSON-RPC). Sesión corta por llamada: initialize → tools/call."""
 
@@ -248,19 +270,17 @@ class ClienteDaptaMCP:
         return salida if isinstance(salida, dict) else {}
 
     def buscar_agente(self, nombre: str) -> Optional[str]:
-        for a in self.llamar("list_agents", {}).get("agents") or []:
-            if a.get("name") == nombre:
-                return str(a.get("id"))
-        return None
+        """Busca por la marca de la cuenta, no por el nombre completo: si la empresa cambia de nombre sigue siendo su agente."""
+        marca = marca_de_cuenta(nombre)
+        res = self.llamar("list_agents", {"search_term": marca, "include_ownership": False, "limit": MAX_LISTA})
+        return _elegir(nombre, res.get("agents"), bool(res.get("is_truncated")))
 
     def crear_agente_voz(self, datos: Dict[str, Any]) -> Dict[str, Any]:
         return self.llamar("create_voice_agent", datos)
 
     def buscar_agente_texto(self, nombre: str) -> Optional[str]:
-        for a in self.llamar("list_all_text_agents", {}).get("rows") or []:
-            if a.get("name") == nombre:
-                return str(a.get("id"))
-        return None
+        filas = self.llamar("list_all_text_agents", {"limit": MAX_LISTA}).get("rows") or []
+        return _elegir(nombre, filas, len(filas) >= MAX_LISTA)
 
     def crear_agente_texto(self, datos: Dict[str, Any]) -> Dict[str, Any]:
         """Dos pasos de Dapta: la vista previa devuelve un permiso de un solo uso y el commit crea el agente."""
@@ -361,6 +381,17 @@ def _ya_registrado(perfil: PerfilEmpresa, canal: str) -> Optional[str]:
     return str(fila["agente_id"]) if fila and fila.get("estado") == "creado" and fila.get("agente_id") else None
 
 
+def agente_de_voz(cuenta_id: Optional[str]) -> Optional[str]:
+    """El agente de voz propio de la empresa, para que sus llamadas salgan con él. None: llama la Manuela de siempre."""
+    if not cuenta_id:
+        return None
+    agente = _ya_registrado(PerfilEmpresa(cuenta_id=cuenta_id, nombre=""), "voz")
+    return agente if agente and _UUID.match(agente) else None
+
+
+_UUID = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$", re.I)
+
+
 # ------------------------------------------------------------------------------------------------- aprovisionar
 
 
@@ -368,7 +399,22 @@ def activo() -> bool:
     return (os.environ.get("AGENTES_AUTO") or "").strip().lower() == "true"
 
 
+# Un candado por cuenta y canal: la aprobación y la bienvenida pueden pedir el mismo agente a la vez y Dapta cobra cada uno.
+_candados: Dict[str, threading.Lock] = {}
+_candado_general = threading.Lock()
+
+
+def _candado(perfil: PerfilEmpresa, canal: str) -> threading.Lock:
+    with _candado_general:
+        return _candados.setdefault(f"{perfil.cuenta_id}:{canal}", threading.Lock())
+
+
 def _crear(perfil: PerfilEmpresa, canal: str, cliente: Optional[ClienteDapta], plantilla: Optional[str]) -> Dict[str, Any]:
+    with _candado(perfil, canal):
+        return _crear_sin_candado(perfil, canal, cliente, plantilla)
+
+
+def _crear_sin_candado(perfil: PerfilEmpresa, canal: str, cliente: Optional[ClienteDapta], plantilla: Optional[str]) -> Dict[str, Any]:
     """Crea (una vez) el agente de un canal. Devuelve {estado, agente_id?, detalle?}; nunca lanza.
 
     Estados: `apagado`, `incompleto` (faltan clave o webhook), `ya_existia`, `creado`, `error`.

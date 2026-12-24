@@ -4,6 +4,9 @@ import { Icono } from "@/ui/icono";
 import { textoValor, type FilaConNombres } from "../formato";
 import type { Campo } from "../tipos";
 
+/** El coral queda para las acciones: en una tabla de 50 filas, cada teléfono en rojo gritaba lo mismo que el botón principal. */
+const ENLACE = "text-slate-700 underline-offset-2 transition-colors hover:text-marca-700 hover:underline";
+
 /** Muestra el valor de un campo con su formato: enlaces, insignias, moneda, fechas... */
 export function ValorCampo({ campo, fila, app, moneda = "COP" }: { campo: Campo; fila: FilaConNombres; app: string; moneda?: string }) {
   const valor = fila[campo.nombre];
@@ -13,7 +16,7 @@ export function ValorCampo({ campo, fila, app, moneda = "COP" }: { campo: Campo;
       if (typeof valor !== "string" || !nombre) return null;
       if (campo.objetoDestino === "usuarios") return <span>{nombre}</span>;
       return (
-        <Link href={`/${app}/o/${campo.objetoDestino}/${valor}`} className="text-marca-700 hover:underline">
+        <Link href={`/${app}/o/${campo.objetoDestino}/${valor}`} className={ENLACE}>
           {nombre}
         </Link>
       );
@@ -24,7 +27,7 @@ export function ValorCampo({ campo, fila, app, moneda = "COP" }: { campo: Campo;
       const nombre = fila.__nombres?.[campo.nombre];
       if (typeof objeto !== "string" || typeof id !== "string" || !nombre) return null;
       return (
-        <Link href={`/${app}/o/${objeto}/${id}`} className="text-marca-700 hover:underline">
+        <Link href={`/${app}/o/${objeto}/${id}`} className={ENLACE}>
           {nombre}
         </Link>
       );
@@ -42,19 +45,19 @@ export function ValorCampo({ campo, fila, app, moneda = "COP" }: { campo: Campo;
       );
     case "email":
       return typeof valor === "string" ? (
-        <a href={`mailto:${valor}`} className="text-marca-700 hover:underline">
+        <a href={`mailto:${valor}`} className={ENLACE}>
           {valor}
         </a>
       ) : null;
     case "telefono":
       return typeof valor === "string" ? (
-        <a href={`tel:${valor.replace(/\s/g, "")}`} className="text-marca-700 hover:underline">
+        <a href={`tel:${valor.replace(/\s/g, "")}`} className={ENLACE}>
           {valor}
         </a>
       ) : null;
     case "url":
       return typeof valor === "string" ? (
-        <a href={valor} target="_blank" rel="noopener noreferrer" className="text-marca-700 hover:underline">
+        <a href={valor} target="_blank" rel="noopener noreferrer" className={ENLACE}>
           {valor.replace(/^https?:\/\//, "")}
         </a>
       ) : null;

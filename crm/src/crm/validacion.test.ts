@@ -18,7 +18,7 @@ test("teléfonos escritos a mano", () => {
 
 test("un campo de teléfono rechaza texto y acepta vacío", () => {
   const campo: Campo = { nombre: "x", etiqueta: "Teléfono", tipo: "telefono" };
-  assert.deepEqual(convertir(campo, "abc123"), { error: "Escriba un teléfono válido, por ejemplo 312 555 1001." });
+  assert.deepEqual(convertir(campo, "abc123"), { error: "Escribe un teléfono válido, por ejemplo 312 555 1001." });
   assert.deepEqual(convertir(campo, "300 123 4567"), { valor: { x: "300 123 4567" } });
   assert.deepEqual(convertir(campo, ""), { valor: { x: null } });
 });
@@ -44,7 +44,7 @@ test("números: tope, mínimo y porcentaje", () => {
   assert.deepEqual(convertir(empleados, "25"), { valor: { x: 25 } });
   assert.deepEqual(convertir(empleados, "-50"), { error: "No puede ser menor que 0." });
   assert.deepEqual(convertir(empleados, "99999999999999999999"), { error: "El número es demasiado grande." });
-  assert.deepEqual(convertir(empleados, "abc"), { error: "Escriba un número." });
+  assert.deepEqual(convertir(empleados, "abc"), { error: "Escribe un número." });
   const dinero: Campo = { nombre: "x", etiqueta: "Importe", tipo: "moneda" };
   assert.deepEqual(convertir(dinero, "2.330.000.000".replace(/\./g, "")), { valor: { x: 2330000000 } });
   assert.deepEqual(convertir(dinero, "-1000"), { valor: { x: -1000 } });

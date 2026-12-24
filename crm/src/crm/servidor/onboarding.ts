@@ -5,8 +5,9 @@ import { requerirUsuario } from "@/auth/sesion";
 import { bd } from "@/db/cliente";
 import { configuracion, empresas } from "@/db/esquema";
 import { validarBienvenida, type RespuestasBienvenida } from "../onboarding/datos";
-import { altaInicial, leerAlta } from "../alta/pasos";
+import { altaInicial, conPaso, leerAlta } from "../alta/pasos";
 import { pedirAgentes } from "./agentes";
+import { altaDe, guardarAlta } from "./alta-bd";
 import { obtenerConfiguracion } from "./consultas";
 
 export interface ResultadoBienvenida {
@@ -25,22 +26,29 @@ export async function completarBienvenida(respuestas: RespuestasBienvenida): Pro
   const { datos } = v;
   const previa = await obtenerConfiguracion(); // crea la fila de configuración si todavía no existe
   const db = await bd();
-  // Sus agentes de voz y de texto en Dapta, ya con su nombre y su sitio. No espera resultado: si falla, la empresa entra igual.
-  const agentesPedidos = await pedirAgentes({ cuentaId: usuario.empresaId, nombre: datos.nombre, sitio: datos.sitio });
   // El estado de alta (agentes, número, WhatsApp, plantillas): si ya lo tenía de antes, no se reinicia al volver a guardar.
   const altaPrevia = leerAlta(previa.onboarding);
-  const alta = Object.keys(altaPrevia).length ? altaPrevia : altaInicial(new Date(), agentesPedidos ? "pedidos" : "fallaron");
+  const alta = Object.keys(altaPrevia).length ? altaPrevia : altaInicial(new Date(), "pedidos");
   await db
     .update(configuracion)
     .set({
       nombreEmpresa: datos.nombre,
       marcaColores: datos.colores,
-      onboarding: { sitio: datos.sitio, sistema: datos.sistema, sistemaOtro: datos.sistemaOtro, dolores: datos.dolores, omitido: false, alta },
+      onboarding: { sitio: datos.sitio, ciudad: datos.ciudad, sistema: datos.sistema, sistemaOtro: datos.sistemaOtro, dolores: datos.dolores, omitido: false, alta },
       onboardingEn: new Date(),
       actualizadoEn: new Date(),
     })
     .where(eq(configuracion.empresaId, usuario.empresaId));
   await db.update(empresas).set({ nombre: datos.nombre }).where(eq(empresas.id, usuario.empresaId));
+  // Sus agentes de voz y de texto en Dapta. Se piden al final, con el alta ya guardada: si el backend avisa enseguida que
+  // están listos, ese aviso no se pisa. No espera el resultado: si falla, la empresa entra igual y puede reintentar.
+  if (alta.agentes?.estado !== "pendiente") return { ok: true, nombre: datos.nombre }; // ya los tiene, o los reintenta con su botón
+  const pedidos = await pedirAgentes({ cuentaId: usuario.empresaId, nombre: datos.nombre, sitio: datos.sitio, ciudad: datos.ciudad });
+  if (!pedidos) {
+    const actual = await altaDe(usuario.empresaId);
+    // Con fecha 0 el botón «Volver a intentar» sirve de inmediato: el pedido no llegó a salir.
+    if (actual.agentes?.estado === "pendiente") await guardarAlta(usuario.empresaId, conPaso(actual, "agentes", "error", new Date(0), "No se pudieron pedir."));
+  }
   return { ok: true, nombre: datos.nombre };
 }
 

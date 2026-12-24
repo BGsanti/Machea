@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
+import { confirmar } from "@/ui/confirmar";
 import { avisar } from "@/ui/avisos";
 import { Boton } from "@/ui/boton";
 import { Icono } from "@/ui/icono";
@@ -62,14 +63,14 @@ export function FotosDelProyecto({ proyecto, alCerrar }: { proyecto: ProyectoDel
       <label className="flex cursor-pointer flex-col items-center gap-1.5 rounded-xl border-2 border-dashed border-slate-300 bg-slate-50 px-6 py-6 text-center hover:border-marca-400">
         <Icono nombre="ImagePlus" className="size-7 text-marca-600" />
         <span className="text-sm font-semibold text-slate-800">{subiendo ?? "Subir fotos"}</span>
-        <span className="text-xs text-slate-500">JPG, PNG o WEBP, hasta 8 MB cada una. Puede elegir varias. Máximo 12 por proyecto.</span>
+        <span className="text-xs text-slate-500">JPG, PNG o WEBP, hasta 8 MB cada una. Puedes elegir varias. Máximo 12 por proyecto.</span>
         <input ref={entrada} type="file" multiple accept="image/jpeg,image/png,image/webp" className="sr-only" disabled={Boolean(subiendo)} onChange={(e) => void subir(e.target.files)} />
       </label>
 
       {fotos === null ? (
         <p className="mt-4 text-sm text-slate-500">Cargando…</p>
       ) : fotos.length === 0 ? (
-        <p className="mt-4 text-sm text-slate-500">Este proyecto todavía no tiene fotos. La primera que suba será la portada.</p>
+        <p className="mt-4 text-sm text-slate-500">Este proyecto todavía no tiene fotos. La primera que subas será la portada.</p>
       ) : (
         <ul className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
           {fotos.map((f, i) => (
@@ -92,8 +93,8 @@ export function FotosDelProyecto({ proyecto, alCerrar }: { proyecto: ProyectoDel
                   disabled={pendiente}
                   aria-label={`Eliminar foto ${i + 1}`}
                   className="rounded p-1 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
-                  onClick={() => {
-                    if (confirm("¿Eliminar esta foto?")) accion(() => quitarFoto(f.id));
+                  onClick={async () => {
+                    if (await confirmar({ titulo: "¿Eliminar esta foto?", boton: "Eliminar", peligro: true })) accion(() => quitarFoto(f.id));
                   }}
                 >
                   <Icono nombre="Trash2" className="size-4" />

@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
 import { Copiable } from "@/crm/catalogo/ui/conectar-formulario";
+import { confirmar } from "@/ui/confirmar";
 import { avisar } from "@/ui/avisos";
 import { claseInput, Etiqueta, Insignia } from "@/ui/basicos";
 import { Boton } from "@/ui/boton";
@@ -84,8 +85,8 @@ export function ConexionMeta({ conexion, envios, slug }: { conexion: ConexionDel
             <Boton
               tamano="sm"
               variante="peligro"
-              onClick={() => {
-                if (window.confirm("¿Quitar la conexión con Meta? Se borra el token guardado y se deja de enviar todo.")) correr(quitarMeta, () => setEditando(true));
+              onClick={async () => {
+                if (await confirmar({ titulo: "¿Quitar la conexión con Meta?", texto: "Se borra el token guardado y se deja de enviar todo.", boton: "Quitar", peligro: true })) correr(quitarMeta, () => setEditando(true));
               }}
             >
               Quitar
@@ -165,7 +166,7 @@ export function ConexionMeta({ conexion, envios, slug }: { conexion: ConexionDel
             </p>
           </>
         ) : (
-          <p className="text-sm text-slate-500">{slug ? "Guarda el píxel para ver el script." : "Primero activa «Conecte el formulario que ya tiene en su sitio» en Formularios: ahí se crea la dirección de tu empresa."}</p>
+          <p className="text-sm text-slate-500">{slug ? "Guarda el píxel para ver el script." : "Primero activa «Conecta el formulario que ya tienes en tu sitio» en Formularios: ahí se crea la dirección de tu empresa."}</p>
         )}
       </div>
 

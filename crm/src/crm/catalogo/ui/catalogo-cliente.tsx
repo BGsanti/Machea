@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useRef, useState, useTransition } from "react";
+import { confirmar } from "@/ui/confirmar";
 import { avisar } from "@/ui/avisos";
 import { Insignia, Tarjeta, claseInput } from "@/ui/basicos";
 import { Boton, clasesBoton } from "@/ui/boton";
@@ -55,13 +56,15 @@ export function CatalogoCliente({ proyectos, catalogoSlug, urlMatch }: { proyect
     if (r.ok) router.refresh();
   };
 
-  const borrar = (p: ProyectoDelPanel) => {
-    if (!confirm(`¿Borrar «${p.nombre}»? Se borran también sus fotos y su página (${p.slug ? `/p/${p.slug}` : "sin página"}) deja de existir. Los leads que ya llegaron se quedan.`)) return;
+  const borrar = async (p: ProyectoDelPanel) => {
+    const texto = `Se borran también sus fotos y su página (${p.slug ? `/p/${p.slug}` : "sin página"}) deja de existir. Los leads que ya llegaron se quedan.`;
+    if (!(await confirmar({ titulo: `¿Borrar «${p.nombre}»?`, texto, boton: "Borrar", peligro: true }))) return;
     iniciar(async () => terminarBorrado(await eliminarProyecto(p.id)));
   };
 
-  const borrarTodos = () => {
-    if (!confirm(`¿Borrar los ${proyectos.length} proyectos con sus fotos y páginas? Después puede volver a subir su archivo. Los leads que ya llegaron se quedan.`)) return;
+  const borrarTodos = async () => {
+    const texto = "Se borran con sus fotos y páginas. Después puedes volver a subir tu archivo. Los leads que ya llegaron se quedan.";
+    if (!(await confirmar({ titulo: `¿Borrar los ${proyectos.length} proyectos?`, texto, boton: "Borrar todos", peligro: true }))) return;
     iniciar(async () => terminarBorrado(await eliminarTodosLosProyectos()));
   };
 
@@ -86,7 +89,7 @@ export function CatalogoCliente({ proyectos, catalogoSlug, urlMatch }: { proyect
   return (
     <>
       <Tarjeta
-        titulo={proyectos.length ? "Actualizar sus proyectos" : "Suba sus proyectos"}
+        titulo={proyectos.length ? "Actualizar tus proyectos" : "Sube tus proyectos"}
         icono={<Icono nombre="Upload" className="size-4 text-marca-700" />}
         acciones={
           <a href={`${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/api/catalogo/plantilla`} className="inline-flex items-center gap-1.5 text-xs font-medium text-marca-700 hover:underline">
@@ -103,7 +106,7 @@ export function CatalogoCliente({ proyectos, catalogoSlug, urlMatch }: { proyect
           className="flex cursor-pointer flex-col items-center gap-2 rounded-xl border-2 border-dashed border-slate-300 bg-slate-50 px-6 py-8 text-center transition-colors hover:border-marca-400 hover:bg-marca-50/40"
         >
           <Icono nombre="FileSpreadsheet" className="size-8 text-marca-600" />
-          <span className="text-sm font-semibold text-slate-800">{archivo ? archivo.name : "Elija o arrastre su archivo"}</span>
+          <span className="text-sm font-semibold text-slate-800">{archivo ? archivo.name : "Elige o arrastra tu archivo"}</span>
           <span className="text-xs text-slate-500">CSV, Excel (.xlsx) o JSON · hasta 5 MB y 1000 proyectos. Un proyecto por fila.</span>
           <input
             ref={entrada}
@@ -125,7 +128,7 @@ export function CatalogoCliente({ proyectos, catalogoSlug, urlMatch }: { proyect
           <div className="animate-subir mt-5 space-y-5">
             <section>
               <h3 className="text-sm font-semibold text-slate-800">1. ¿Qué columna es cada dato?</h3>
-              <p className="mt-0.5 text-xs text-slate-500">Las reconocimos por su nombre. Si alguna quedó mal, cámbiela.</p>
+              <p className="mt-0.5 text-xs text-slate-500">Las reconocimos por su nombre. Si alguna quedó mal, cámbiala.</p>
               <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 {COLUMNAS.map((c) => (
                   <label key={c.clave} className="block">
@@ -147,7 +150,7 @@ export function CatalogoCliente({ proyectos, catalogoSlug, urlMatch }: { proyect
             </section>
 
             <section>
-              <h3 className="text-sm font-semibold text-slate-800">2. Revise antes de cargar</h3>
+              <h3 className="text-sm font-semibold text-slate-800">2. Revisa antes de cargar</h3>
               <div className="mt-2 flex flex-wrap gap-2 text-sm">
                 <Insignia color="bg-emerald-100 text-emerald-800">{listos.length} proyectos listos</Insignia>
                 {errores.length ? <Insignia color="bg-rose-100 text-rose-800">{errores.length} filas con problemas</Insignia> : null}
@@ -183,7 +186,8 @@ export function CatalogoCliente({ proyectos, catalogoSlug, urlMatch }: { proyect
                           </td>
                           <td className="px-3 py-2 text-slate-600">{[p.localidad, p.ciudad].filter(Boolean).join(", ") || "—"}</td>
                           <td className="px-3 py-2 text-slate-600">{pesos(p.precioDesde)}</td>
-                          <td className="px-3 py-2 text-slate-600">{p.tipoVivienda ? SEGMENTO[p.tipoVivienda] : "—"}</td>                        </tr>
+                          <td className="px-3 py-2 text-slate-600">{p.tipoVivienda ? SEGMENTO[p.tipoVivienda] : "—"}</td>
+                        </tr>
                       ))}
                     </tbody>
                   </table>
@@ -210,7 +214,7 @@ export function CatalogoCliente({ proyectos, catalogoSlug, urlMatch }: { proyect
       </Tarjeta>
 
       <Tarjeta
-        titulo={`Sus proyectos (${activos.length})`}
+        titulo={`Tus proyectos (${activos.length})`}
         icono={<Icono nombre="Building2" className="size-4 text-marca-700" />}
         sinRelleno
         acciones={
@@ -222,14 +226,14 @@ export function CatalogoCliente({ proyectos, catalogoSlug, urlMatch }: { proyect
         }
       >
         {activos.length === 0 ? (
-          <p className="px-4 py-10 text-center text-sm text-slate-500">Todavía no hay proyectos. Suba su archivo arriba; puede empezar con la plantilla.</p>
+          <p className="px-4 py-10 text-center text-sm text-slate-500">Todavía no hay proyectos. Sube tu archivo arriba; puedes empezar con la plantilla.</p>
         ) : (
           <>
             {catalogoSlug && urlMatch ? (
               <div className="flex flex-wrap items-center gap-3 border-b border-slate-100 bg-marca-50/40 px-4 py-3">
                 <div className="min-w-0 flex-1 basis-56">
                   <p className="text-sm font-semibold text-slate-800">Formulario general (match)</p>
-                  <p className="text-xs text-slate-500">Con el % de match, entre todos sus proyectos. Su catálogo lo abre desde «Encuentra tu hogar ideal».</p>
+                  <p className="text-xs text-slate-500">Con el % de match, entre todos tus proyectos. Tu catálogo lo abres desde «Encuentra tu hogar ideal».</p>
                 </div>
                 <span className="flex flex-wrap items-center gap-1.5">
                   <a href={urlMatch} target="_blank" rel="noopener" className={clasesBoton("secundario", "sm")}>

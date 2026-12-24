@@ -13,7 +13,7 @@ import { partirNombre, type EnvioValido, type RespuestaForm } from "../formulari
 
 export const VERSION_AUTORIZACION_EXTERNA = "externo-v1";
 export const TEXTO_AUTORIZACION_BASE =
-  "a usar mis datos (nombre, celular y correo) para contactarme sobre este proyecto. Puedo pedir que los borren cuando quiera.";
+  "a usar mis datos (nombre, celular y correo) para contactarme sobre este proyecto. Puedo pedir que los borren cuando quieras.";
 
 // --- La clave del webhook ------------------------------------------------------------------------------------------
 // Un formulario en el navegador se limita por IP. Un webhook (Zapier, Elementor, Make) llega siempre desde la misma IP
@@ -123,7 +123,7 @@ export const textoDeAutorizacion = (empresa: string) => `Autorizo a ${empresa} y
 export function scriptDeCaptacion(opciones: { urlDestino: string; empresa: string; pixel?: string | null }): string {
   const pixel = opciones.pixel && /^\d{10,20}$/.test(opciones.pixel) ? opciones.pixel : "";
   const cfg = JSON.stringify({ url: opciones.urlDestino, texto: textoDeAutorizacion(opciones.empresa), pixel }).replace(/</g, "\\u003c");
-  return `/* Machea · captación de leads de ${opciones.empresa.replace(/[^\p{L}\p{N} .,&-]/gu, "")}. Pegue este script una vez en su sitio. */
+  return `/* Machea · captación de leads de ${opciones.empresa.replace(/[^\p{L}\p{N} .,&-]/gu, "")}. Pega este script una vez en tu sitio. */
 (function () {
   "use strict";
   var CFG = ${cfg};

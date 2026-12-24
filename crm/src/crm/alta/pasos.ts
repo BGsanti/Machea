@@ -82,7 +82,7 @@ export function esEstado(x: unknown): x is EstadoPaso {
 export function altaInicial(ahora: Date, agentes: "pedidos" | "fallaron"): Alta {
   const en = ahora.toISOString();
   return {
-    agentes: agentes === "pedidos" ? { estado: "pendiente", en } : { estado: "error", en, nota: "No se pudieron pedir. Machea lo reintenta." },
+    agentes: agentes === "pedidos" ? { estado: "pendiente", en } : { estado: "error", en, nota: "No se pudieron pedir." },
     numero: { estado: "cliente", en },
     whatsapp: { estado: "cliente", en },
     plantillas: { estado: "pendiente", en },
@@ -147,6 +147,20 @@ export function conParteDeLaEmpresa(alta: Alta, paso: PasoAlta, ahora: Date, val
   const nuevo: RegistroPaso = { estado: "revision", en: ahora.toISOString() };
   if (valor) nuevo.valor = valor;
   return { ...alta, [paso]: nuevo };
+}
+
+/** Cuánto se espera antes de volver a pedir los agentes: Dapta tarda unos minutos en mostrar uno recién creado. */
+export const ESPERA_REINTENTO_MS = 10 * 60_000;
+
+/** Vuelve a pedir los agentes cuando fallaron. null si no han fallado o si todavía es muy pronto para repetir. */
+export function conReintentoDeAgentes(alta: Alta, ahora: Date): Alta | null {
+  const r = alta.agentes;
+  if (r?.estado !== "error" || !puedeReintentar(r, ahora)) return null;
+  return conPaso(alta, "agentes", "pendiente", ahora);
+}
+
+export function puedeReintentar(r: RegistroPaso, ahora: Date): boolean {
+  return !(ahora.getTime() - Date.parse(r.en) < ESPERA_REINTENTO_MS);
 }
 
 /**

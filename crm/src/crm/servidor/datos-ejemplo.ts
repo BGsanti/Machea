@@ -83,7 +83,7 @@ export async function cargarDatosEjemplo(usuarioId: string): Promise<number> {
     condiciones: [{ campo: "valoracion", operador: "igual", valor: "caliente" }, { campo: "valoracion", operador: "cambia" }],
     acciones: [
       { tipo: "crear_tarea", asunto: "Llamar al lead en menos de 24 horas", diasVencimiento: 1, prioridad: "alta" },
-      { tipo: "notificar", titulo: "Nuevo lead caliente", mensaje: "Revise y contacte pronto" },
+      { tipo: "notificar", titulo: "Nuevo lead caliente", mensaje: "Revisa y contacta pronto" },
     ],
     activo: true,
     propietarioId: usuarioId,

@@ -506,7 +506,13 @@ seguimiento.AL_ENVIAR.append(llamadas.marcar_whatsapp)
 
 
 @app.post("/api/llamar")
-def api_llamar(payload: SolicitudLlamada, request: Request, tareas: BackgroundTasks):
+def api_llamar_publico(payload: SolicitudLlamada, request: Request, tareas: BackgroundTasks):
+    return api_llamar(payload, request, tareas)
+
+
+def api_llamar(payload: SolicitudLlamada, request: Request, tareas: BackgroundTasks, agente_id: Optional[str] = None):
+    """`agente_id` solo lo pone el servidor (api/servicio.py): no es un parámetro de la ruta pública, para que nadie
+    pueda elegir desde el navegador con qué agente se llama."""
     telefono_e164 = normalizar_telefono_e164(payload.telefono)
     if not telefono_e164:
         raise HTTPException(
@@ -576,6 +582,9 @@ def api_llamar(payload: SolicitudLlamada, request: Request, tareas: BackgroundTa
         "modo_demo": bool(datos_demo),
         "nombre_marca": datos_demo["n"] if datos_demo else "Machea",
     }
+    # El agente propio de la empresa. El flow lo usa si viene y, si no, llama con la Manuela de siempre.
+    if agente_id:
+        payload_dapta["agente_id"] = agente_id
 
     if not DAPTA_FLOW_WEBHOOK_URL:
         return {

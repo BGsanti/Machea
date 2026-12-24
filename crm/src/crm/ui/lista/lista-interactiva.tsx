@@ -3,12 +3,13 @@
 import clsx from "clsx";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
+import { confirmar } from "@/ui/confirmar";
 import { avisar } from "@/ui/avisos";
 import { EstadoVacio } from "@/ui/basicos";
 import { Boton, clasesBoton } from "@/ui/boton";
 import { Icono, IconoObjeto } from "@/ui/icono";
-import { nombreVisible, type FilaConNombres } from "../../formato";
+import { formatoNumero, nombreVisible, type FilaConNombres } from "../../formato";
 import { campoDe, obtenerObjeto } from "../../objetos";
 import { urlLista, type EstadoLista } from "../../parametros";
 import { eliminarRegistros } from "../../servidor/acciones";
@@ -18,17 +19,30 @@ import { ValorCampo } from "../valor-campo";
 import { ModalCambiarPropietario, ModalAgregarCampana, ModalCorreoLista } from "./acciones-masivas";
 import { GraficoLista } from "./grafico-lista";
 import { ImportarCsv } from "./importar-csv";
-import { Kanban } from "./kanban";
-import { PanelFiltros } from "./panel-filtros";
+import { Kanban, type ColumnaKanban } from "./kanban";
+import { describirFiltro, PanelFiltros } from "./panel-filtros";
 import { PanelLead } from "./panel-lead";
 
 type Modal = "nuevo" | "importar" | "propietario" | "campana" | "correo" | { editar: FilaConNombres } | null;
+
+/** Un botón de la barra de herramientas encendido se nota sin competir con «Nuevo», el único coral lleno de la pantalla. */
+const ENCENDIDO = "border-marca-500 bg-marca-50 text-marca-800";
+
+const iniciales = (nombre: string) =>
+  nombre
+    .split(/\s+/)
+    .filter((p) => /^\p{L}/u.test(p))
+    .slice(0, 2)
+    .map((p) => p[0]!.toUpperCase())
+    .join("") || "?";
 
 export function ListaInteractiva({
   objeto,
   app,
   estado,
   filas,
+  columnasKanban = [],
+  nombresFiltros = {},
   total,
   porPagina,
   ordenActual,
@@ -45,6 +59,8 @@ export function ListaInteractiva({
   app: string;
   estado: EstadoLista;
   filas: FilaConNombres[];
+  columnasKanban?: ColumnaKanban[];
+  nombresFiltros?: Record<string, string>;
   total: number;
   porPagina: number;
   ordenActual: string | null;
@@ -65,7 +81,7 @@ export function ListaInteractiva({
   const [seleccion, setSeleccion] = useState<string[]>([]);
   const [modal, setModal] = useState<Modal>(abrirNuevo ? "nuevo" : abrirImportar ? "importar" : null);
   const [menuVista, setMenuVista] = useState(false);
-  const [menuFila, setMenuFila] = useState<string | null>(null);
+  const [menuFila, setMenuFila] = useState<{ fila: FilaConNombres; x: number; y: number } | null>(null);
   const [rapido, setRapido] = useState<FilaConNombres | null>(null);   // vista rápida del lead (solo en la lista de leads)
   const [pendiente, iniciar] = useTransition();
 
@@ -77,8 +93,37 @@ export function ListaInteractiva({
   const nuevoTexto = def.genero === "f" ? "Nueva" : "Nuevo";
   const esFlujo = objeto === "flujos";
 
-  const eliminar = (ids: string[]) => {
-    if (!confirm(ids.length === 1 ? "¿Eliminar este registro?" : `¿Eliminar ${ids.length} registros?`)) return;
+  // La selección es de lo que se ve: al cambiar de página o de filtro, no quedan marcados registros fuera de la pantalla.
+  const [filasPrevias, setFilasPrevias] = useState(filas);
+  if (filasPrevias !== filas) {
+    setFilasPrevias(filas);
+    setSeleccion((s) => s.filter((id) => filas.some((f) => f.id === id)));
+  }
+
+  // El menú de una fila va fijo a la pantalla (dentro de la tabla se cortaba): si algo se mueve, se cierra.
+  useEffect(() => {
+    if (!menuFila) return;
+    const cerrar = () => setMenuFila(null);
+    const tecla = (e: KeyboardEvent) => e.key === "Escape" && cerrar();
+    window.addEventListener("scroll", cerrar, true);
+    window.addEventListener("resize", cerrar);
+    window.addEventListener("keydown", tecla);
+    return () => {
+      window.removeEventListener("scroll", cerrar, true);
+      window.removeEventListener("resize", cerrar);
+      window.removeEventListener("keydown", tecla);
+    };
+  }, [menuFila]);
+
+  const eliminar = async (ids: string[]) => {
+    const uno = ids.length === 1 ? filas.find((f) => f.id === ids[0]) : undefined;
+    const si = await confirmar({
+      titulo: uno ? `¿Eliminar «${nombreVisible(def, uno)}»?` : `¿Eliminar ${ids.length} registros?`,
+      texto: "Esta acción no se puede deshacer.",
+      boton: "Eliminar",
+      peligro: true,
+    });
+    if (!si) return;
     iniciar(async () => {
       const r = await eliminarRegistros(objeto, ids);
       avisar(r.mensaje ?? "", r.ok ? "exito" : "error");
@@ -86,19 +131,11 @@ export function ListaInteractiva({
     });
   };
 
-  const descripcionOrden = !ordenActual
-    ? null
-    : ordenActual === def.camposNombre[0] && def.camposNombre.length > 1
-      ? "Nombre completo"
-      : campoDe(def, ordenActual)?.etiqueta;
-  const resumen = [
-    `${total} elemento${total === 1 ? "" : "s"}`,
-    descripcionOrden ? `Ordenado por ${descripcionOrden}` : vista?.recientes ? "Ordenado por fecha de consulta" : null,
-    `Filtrado por ${vista?.etiqueta ?? "todos"}${estado.filtros.length ? ` y ${estado.filtros.length} filtro${estado.filtros.length === 1 ? "" : "s"}` : ""}`,
-    estado.q ? `Búsqueda: «${estado.q}»` : null,
-  ]
-    .filter(Boolean)
-    .join(" • ");
+  const plural = (total === 1 ? def.etiqueta : def.etiquetaPlural).toLowerCase();
+  // En leads las vistas de todos los días van a la vista, no dentro de un menú.
+  const vistasRapidas = objeto === "candidatos" ? def.vistas.filter((v) => ["abiertos", "sin_contactar", "calientes", "mios"].includes(v.id)) : [];
+  const etiquetaCorta: Record<string, string> = { abiertos: "Abiertos", sin_contactar: "Sin contactar", calientes: "Calientes", mios: "Míos" };
+  const urlVista = (id: string) => urlLista(base, { ...estado, filtros: [], q: "", pagina: 1, orden: undefined, direccion: undefined }, { vista: id });
 
   return (
     <div className="flex flex-col">
@@ -128,7 +165,7 @@ export function ListaInteractiva({
                       {def.vistas.map((v) => (
                         <li key={v.id} role="option" aria-selected={v.id === estado.vista}>
                           <Link
-                            href={urlLista(base, { ...estado, filtros: [], pagina: 1, orden: undefined, direccion: undefined }, { vista: v.id })}
+                            href={urlVista(v.id)}
                             onClick={() => setMenuVista(false)}
                             className="flex items-center gap-2 px-4 py-2 text-sm text-slate-700 hover:bg-slate-50"
                           >
@@ -223,10 +260,33 @@ export function ListaInteractiva({
         </div>
 
         {/* Barra de herramientas */}
-        <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
-          <p className="text-xs text-slate-500">{resumen}</p>
-          <div className="flex items-center gap-1.5">
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2">
+            {vistasRapidas.length ? (
+              <nav aria-label="Vistas rápidas" className="desplazable flex max-w-full gap-1 overflow-x-auto rounded-full bg-slate-100 p-1">
+                {vistasRapidas.map((v) => (
+                  <Link
+                    key={v.id}
+                    href={urlVista(v.id)}
+                    aria-current={v.id === estado.vista ? "true" : undefined}
+                    className={clsx(
+                      "rounded-full px-3 py-1 text-xs font-medium whitespace-nowrap transition-colors duration-150",
+                      v.id === estado.vista ? "bg-white text-slate-900 shadow-sm" : "text-slate-600 hover:text-slate-900",
+                    )}
+                  >
+                    {etiquetaCorta[v.id] ?? v.etiqueta}
+                  </Link>
+                ))}
+              </nav>
+            ) : null}
+            <p className="text-xs text-slate-500" aria-live="polite">
+              <strong className="font-semibold tabular-nums text-slate-700">{formatoNumero(total)}</strong> {plural}
+              {estado.q ? ` con «${estado.q.length > 40 ? `${estado.q.slice(0, 40)}…` : estado.q}»` : ""}
+            </p>
+          </div>
+          <div className="flex min-w-0 flex-wrap items-center gap-1.5 max-sm:w-full">
             <form
+              className="max-sm:w-full"
               onSubmit={(e) => {
                 e.preventDefault();
                 const q = String(new FormData(e.currentTarget).get("q") ?? "");
@@ -241,7 +301,7 @@ export function ListaInteractiva({
                   type="search"
                   defaultValue={estado.q}
                   placeholder="Buscar en esta lista..."
-                  className="h-8 w-56 rounded-full border border-slate-200 bg-white pr-3 pl-8 text-sm focus:border-marca-600 focus:outline-none focus:ring-2 focus:ring-marca-600/20"
+                  className="h-8 w-56 max-sm:w-full rounded-full border border-slate-200 bg-white pr-3 pl-8 text-sm focus:border-marca-600 focus:outline-none focus:ring-2 focus:ring-marca-600/20"
                 />
               </label>
             </form>
@@ -249,7 +309,7 @@ export function ListaInteractiva({
               <div className="flex overflow-hidden rounded-full border border-slate-200" role="group" aria-label="Visualización">
                 <Link
                   href={url({ modo: null })}
-                  className={clsx("px-2.5 py-1.5", estado.modo === "tabla" ? "bg-marca-700 text-white" : "bg-white text-slate-600 hover:bg-slate-50")}
+                  className={clsx("px-2.5 py-1.5", estado.modo === "tabla" ? "bg-marca-50 text-marca-800" : "bg-white text-slate-600 hover:bg-slate-50")}
                   title="Tabla"
                   aria-label="Ver como tabla"
                 >
@@ -257,9 +317,9 @@ export function ListaInteractiva({
                 </Link>
                 <Link
                   href={url({ modo: "kanban", pagina: null })}
-                  className={clsx("px-2.5 py-1.5", estado.modo === "kanban" ? "bg-marca-700 text-white" : "bg-white text-slate-600 hover:bg-slate-50")}
-                  title="Kanban"
-                  aria-label="Ver como Kanban"
+                  className={clsx("px-2.5 py-1.5", estado.modo === "kanban" ? "bg-marca-50 text-marca-800" : "bg-white text-slate-600 hover:bg-slate-50")}
+                  title="Tablero"
+                  aria-label="Ver como tablero"
                 >
                   <Icono nombre="SquareKanban" />
                 </Link>
@@ -268,7 +328,7 @@ export function ListaInteractiva({
             {campoGrafico ? (
               <Link
                 href={url({ graficos: estado.graficos ? null : "1" })}
-                className={clasesBoton(estado.graficos ? "primario" : "secundario", "sm")}
+                className={clasesBoton("secundario", "sm", estado.graficos ? ENCENDIDO : undefined)}
                 title="Gráficos"
                 aria-label="Mostrar gráficos"
               >
@@ -277,24 +337,40 @@ export function ListaInteractiva({
             ) : null}
             <Link
               href={url({ filtros: estado.filtrosAbiertos ? null : "1" })}
-              className={clasesBoton(estado.filtrosAbiertos || estado.filtros.length ? "primario" : "secundario", "sm")}
+              className={clasesBoton("secundario", "sm", estado.filtrosAbiertos || estado.filtros.length ? ENCENDIDO : undefined)}
               title="Filtros"
               aria-label="Mostrar filtros"
             >
               <Icono nombre="Funnel" />
+              Filtros
               {estado.filtros.length ? <span>{estado.filtros.length}</span> : null}
             </Link>
           </div>
         </div>
+        {estado.filtros.length ? (
+          <ul aria-label="Filtros aplicados" className="mt-3 flex flex-wrap gap-1.5">
+            {estado.filtros.map((c, i) => {
+              const resto = estado.filtros.filter((_, j) => j !== i);
+              return (
+                <li key={`${c.campo}-${i}`} className="animate-aparecer inline-flex max-w-full items-center gap-1 rounded-full border border-slate-200 bg-slate-50 py-1 pr-1 pl-3 text-xs text-slate-700">
+                  <span className="truncate">{describirFiltro(def, c, nombresFiltros)}</span>
+                  <Link href={url({ f: resto.length ? JSON.stringify(resto) : null, pagina: null })} aria-label={`Quitar el filtro ${describirFiltro(def, c, nombresFiltros)}`} className="rounded-full p-1 text-slate-500 hover:bg-slate-200 hover:text-slate-800">
+                    <Icono nombre="X" className="size-3" />
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        ) : null}
       </div>
 
       {/* Cuerpo */}
-      <div className="flex min-h-[24rem] rounded-b-xl border border-t-0 border-slate-200 bg-white">
+      <div className="flex min-h-[24rem] max-lg:flex-col rounded-b-xl border border-t-0 border-slate-200 bg-white">
         <div className="min-w-0 flex-1">
           {filas.length === 0 ? (
             <EstadoVacio
               titulo={estado.q || estado.filtros.length ? "Sin resultados" : (def.vacio?.titulo ?? "Nada que ver aquí")}
-              texto={estado.q || estado.filtros.length ? "Pruebe con otra búsqueda o quite filtros." : (def.vacio?.texto ?? "No hay nada aún en su lista. Pruebe a agregar un nuevo registro.")}
+              texto={estado.q || estado.filtros.length ? "Prueba con otra búsqueda o quita filtros." : (def.vacio?.texto ?? "No hay nada aún en tu lista. Prueba a agregar un nuevo registro.")}
               icono={def.icono}
             >
               {def.acciones.nuevo && permisos.escribir && !estado.q && !estado.filtros.length ? (
@@ -310,9 +386,9 @@ export function ListaInteractiva({
               ) : null}
             </EstadoVacio>
           ) : estado.modo === "kanban" && def.campoKanban ? (
-            <Kanban objeto={objeto} app={app} filas={filas} moneda={moneda} />
+            <Kanban objeto={objeto} app={app} filas={filas} columnas={columnasKanban} moneda={moneda} editable={permisos.escribir} />
           ) : (
-            <div className="desplazable overflow-x-auto">
+            <div className="desplazable relative overflow-x-auto">
               <table className="w-full min-w-[720px] border-collapse text-sm">
                 <thead>
                   <tr className="border-b border-slate-200 bg-slate-50 text-left text-[11px] font-semibold tracking-wider text-slate-500 uppercase">
@@ -369,9 +445,14 @@ export function ListaInteractiva({
                                 e.preventDefault();
                                 setRapido(fila);
                               }}
-                              className="font-medium text-marca-700 hover:underline"
+                              className="group/nombre flex items-center gap-2.5 font-medium text-slate-800 hover:text-marca-700"
                             >
-                              {nombreVisible(def, fila)}
+                              {objeto === "candidatos" || objeto === "contactos" ? (
+                                <span aria-hidden className="inline-flex size-7 shrink-0 items-center justify-center rounded-full bg-slate-100 text-[10px] font-semibold text-slate-600 transition-colors group-hover/nombre:bg-marca-50 group-hover/nombre:text-marca-800">
+                                  {iniciales(nombreVisible(def, fila))}
+                                </span>
+                              ) : null}
+                              <span className="truncate">{nombreVisible(def, fila)}</span>
                             </Link>
                           ) : (
                             <ValorCampo campo={c} fila={fila} app={app} moneda={moneda} />
@@ -381,47 +462,16 @@ export function ListaInteractiva({
                       <td className="relative px-3 py-2">
                         <button
                           type="button"
-                          onClick={() => setMenuFila(menuFila === fila.id ? null : fila.id)}
+                          onClick={(e) => {
+                            const r = e.currentTarget.getBoundingClientRect();
+                            setMenuFila({ fila, x: Math.max(8, r.right - 176), y: r.bottom + 100 > window.innerHeight ? r.top - 92 : r.bottom + 4 });
+                          }}
+                          aria-haspopup="menu"
                           className="rounded p-1 text-slate-500 hover:bg-slate-200"
                           aria-label="Acciones de la fila"
                         >
-                          <Icono nombre="ChevronDown" />
+                          <Icono nombre="Ellipsis" />
                         </button>
-                        {menuFila === fila.id ? (
-                          <>
-                            <button type="button" className="fixed inset-0 z-30 cursor-default" aria-label="Cerrar" onClick={() => setMenuFila(null)} />
-                            <div className="absolute right-3 z-40 mt-1 w-40 rounded-md border border-slate-200 bg-white py-1 shadow-lg">
-                              {esFlujo ? (
-                                <Link href={`/${app}/p/flujo?id=${fila.id}`} className="block px-3 py-1.5 text-sm hover:bg-slate-50">
-                                  Modificar
-                                </Link>
-                              ) : (
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    setMenuFila(null);
-                                    setModal({ editar: fila });
-                                  }}
-                                  className="block w-full px-3 py-1.5 text-left text-sm hover:bg-slate-50"
-                                >
-                                  Modificar
-                                </button>
-                              )}
-                              {permisos.eliminar ? (
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    setMenuFila(null);
-                                    eliminar([fila.id]);
-                                  }}
-                                  className="block w-full px-3 py-1.5 text-left text-sm text-rose-700 hover:bg-rose-50"
-                                >
-                                  Eliminar
-                                </button>
-                              ) : null}
-                            </div>
-                          </>
-                        ) : null}
                       </td>
                     </tr>
                   ))}
@@ -432,7 +482,7 @@ export function ListaInteractiva({
           {paginas > 1 && estado.modo === "tabla" ? (
             <nav className="flex items-center justify-between border-t border-slate-100 px-4 py-3 text-sm" aria-label="Paginación">
               <span className="text-slate-500">
-                Página {estado.pagina} de {paginas}
+                {formatoNumero((estado.pagina - 1) * porPagina + 1)}–{formatoNumero(Math.min(estado.pagina * porPagina, total))} de {formatoNumero(total)}
               </span>
               <div className="flex gap-2">
                 {estado.pagina > 1 ? (
@@ -450,8 +500,50 @@ export function ListaInteractiva({
           ) : null}
         </div>
         {estado.graficos && grafico ? <GraficoLista {...grafico} esMoneda={Boolean(def.campoSumaKanban)} moneda={moneda} /> : null}
-        {estado.filtrosAbiertos ? <PanelFiltros objeto={objeto} filtros={estado.filtros} alAplicar={(f) => router.push(url({ f: f.length ? JSON.stringify(f) : null, pagina: null }))} /> : null}
+        {estado.filtrosAbiertos ? <PanelFiltros key={JSON.stringify(estado.filtros)} objeto={objeto} nombres={nombresFiltros} filtros={estado.filtros} alAplicar={(f) => router.push(url({ f: f.length ? JSON.stringify(f) : null, pagina: null }))} /> : null}
       </div>
+
+      {menuFila ? (
+        <>
+          <button type="button" className="fixed inset-0 z-40 cursor-default" aria-label="Cerrar" onClick={() => setMenuFila(null)} />
+          <div role="menu" style={{ left: menuFila.x, top: menuFila.y }} className="animate-bajar fixed z-50 w-44 rounded-xl border border-slate-200 bg-white p-1 shadow-xl">
+            {esFlujo ? (
+              <Link role="menuitem" href={`/${app}/p/flujo?id=${menuFila.fila.id}`} className="block rounded-lg px-3 py-2 text-sm hover:bg-slate-100">
+                Modificar
+              </Link>
+            ) : permisos.escribir ? (
+              <button
+                role="menuitem"
+                type="button"
+                onClick={() => {
+                  setModal({ editar: menuFila.fila });
+                  setMenuFila(null);
+                }}
+                className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-slate-700 hover:bg-slate-100"
+              >
+                <Icono nombre="Pencil" /> Modificar
+              </button>
+            ) : (
+              <Link role="menuitem" href={`${base}/${menuFila.fila.id}`} className="block rounded-lg px-3 py-2 text-sm hover:bg-slate-100">
+                Abrir
+              </Link>
+            )}
+            {permisos.eliminar ? (
+              <button
+                role="menuitem"
+                type="button"
+                onClick={() => {
+                  void eliminar([menuFila.fila.id]);
+                  setMenuFila(null);
+                }}
+                className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-rose-700 hover:bg-rose-50"
+              >
+                <Icono nombre="Trash2" /> Eliminar
+              </button>
+            ) : null}
+          </div>
+        </>
+      ) : null}
 
       {rapido ? <PanelLead fila={rapido} def={def} app={app} moneda={moneda} columnas={columnas} alCerrar={() => setRapido(null)} /> : null}
       {modal === "nuevo" ? <FormularioRegistro objeto={objeto} app={app} abierto alCerrar={() => setModal(null)} /> : null}

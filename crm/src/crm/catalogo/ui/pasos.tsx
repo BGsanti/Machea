@@ -13,7 +13,7 @@ const PASOS: { id: PasoId; titulo: string; href: string }[] = [
 /** El camino para armar el formulario: subir los proyectos, poner la marca y ajustar el formulario de match. */
 export function PasosFormulario({ actual, hechos }: { actual?: PasoId; hechos: Partial<Record<PasoId, string>> }) {
   return (
-    <nav aria-label="Pasos para armar su formulario" className="rounded-xl border border-slate-200 bg-white p-2 shadow-sm">
+    <nav aria-label="Pasos para armar tu formulario" className="rounded-xl border border-slate-200 bg-white p-2 shadow-sm">
       <ol className="grid gap-1 sm:grid-cols-3">
         {PASOS.map((p, i) => {
           const hecho = hechos[p.id];

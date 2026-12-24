@@ -16,8 +16,8 @@ export default async function PaginaMarca() {
       <div className="animate-subir mx-auto max-w-5xl space-y-4">
         <PasosFormulario actual="marca" hechos={hechos} />
         <header className="rounded-xl border border-slate-200 bg-white px-5 py-4 shadow-sm">
-          <h1 className="text-xl font-semibold text-slate-800">Su marca</h1>
-          <p className="mt-0.5 text-sm text-slate-500">Elija los 3 colores y la tipografía de su marca, y suba su logo. Se usan en su catálogo, en la página de cada proyecto y en el formulario de match.</p>
+          <h1 className="text-xl font-semibold text-slate-800">Tu marca</h1>
+          <p className="mt-0.5 text-sm text-slate-500">Elige los 3 colores y la tipografía de tu marca, y sube tu logo. Se usan en tu catálogo, en la página de cada proyecto y en el formulario de match.</p>
         </header>
         <MarcaCliente inicial={marca.colores} fuenteInicial={marca.fuente} nombre={marca.nombre} urlLogo={urlLogo} />
       </div>

@@ -18,18 +18,18 @@ import { BotonActivarMarketing, BotonNuevaConexion, FiltroAcciones } from "./var
 export async function PaginaMarketing({ usuario, app }: { usuario: Usuario; app: string }) {
   const config = await obtenerConfiguracion();
   const funciones = [
-    { titulo: "Campañas", texto: "Organice sus acciones de marketing, agregue contactos y leads como miembros y mida los resultados.", icono: "Megaphone" },
-    { titulo: "Correos de lista", texto: "Escriba un mensaje y regístrelo para una lista de contactos o leads, con campos de combinación.", icono: "Mails" },
-    { titulo: "Construcción de audiencia", texto: "Use vistas de lista y filtros para elegir exactamente a quién dirigirse.", icono: "Users" },
+    { titulo: "Campañas", texto: "Organiza tus acciones de marketing, agrega contactos y leads como miembros y mide los resultados.", icono: "Megaphone" },
+    { titulo: "Correos de lista", texto: "Escribe un mensaje y regístralo para una lista de contactos o leads, con campos de combinación.", icono: "Mails" },
+    { titulo: "Construcción de audiencia", texto: "Usa vistas de lista y filtros para elegir exactamente a quién dirigirse.", icono: "Users" },
     { titulo: "Análisis preconstruidos", texto: "Mida leads por origen y oportunidades por campaña desde Análisis.", icono: "ChartPie" },
   ];
   return (
     <div className="space-y-4">
       <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
         <div className="bg-gradient-to-r from-orange-50 to-amber-50 px-8 py-10">
-          <h1 className="max-w-2xl text-2xl font-semibold text-slate-800">Active potentes herramientas de marketing e impulse sus ventas</h1>
+          <h1 className="max-w-2xl text-2xl font-semibold text-slate-800">Activa potentes herramientas de marketing e impulsa tus ventas</h1>
           <p className="mt-2 max-w-2xl text-sm text-slate-600">
-            Acelere la generación de candidatos con campañas y use los análisis para perfeccionar su estrategia. Estas herramientas no tienen coste adicional: solo hay que activarlas.
+            Acelera la generación de candidatos con campañas y usa los análisis para perfeccionar tu estrategia. Estas herramientas no tienen coste adicional: solo hay que activarlas.
           </p>
           <div className="mt-5 flex flex-wrap items-center gap-3">
             {config.marketingActivado ? (
@@ -49,17 +49,17 @@ export async function PaginaMarketing({ usuario, app }: { usuario: Usuario; app:
         </div>
         <div className="grid gap-4 p-6 md:grid-cols-2">
           <div className="rounded-xl border border-slate-200 p-5">
-            <h2 className="font-semibold text-slate-800">Envíe correos a sus listas con facilidad</h2>
+            <h2 className="font-semibold text-slate-800">Envía correos a tus listas con facilidad</h2>
             <p className="mt-1 text-sm text-slate-600">
-              Su equipo ya puede escribir{" "}
+              Tu equipo ya puede escribir{" "}
               <Link href={`/${app}/o/correos-lista`} className="text-marca-700 hover:underline">
                 correos de lista
               </Link>{" "}
-              para candidatos y contactos: selecciónelos en su lista y pulse «Enviar correo electrónico».
+              para candidatos y contactos: selecciónalos en tu lista y pulsa «Enviar correo electrónico».
             </p>
           </div>
           <div className="rounded-xl border border-slate-200 p-5">
-            <h2 className="font-semibold text-slate-800">Convierta sus motores de crecimiento</h2>
+            <h2 className="font-semibold text-slate-800">Convierte tus motores de crecimiento</h2>
             <p className="mt-1 text-sm text-slate-600">Al activar marketing aparece la pestaña Campañas en esta app y la acción «Agregar a campaña» en contactos y candidatos.</p>
           </div>
         </div>
@@ -91,7 +91,7 @@ export async function PaginaSuCuenta({ usuario }: { usuario: Usuario }) {
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
             <p className="text-2xl font-semibold text-slate-800">Machea · Panel de leads</p>
-            <p className="text-sm text-slate-600">Incluido con su cuenta de Machea.</p>
+            <p className="text-sm text-slate-600">Incluido con tu cuenta de Machea.</p>
           </div>
           <Insignia color="bg-emerald-100 text-emerald-800">Activo</Insignia>
         </div>
@@ -144,9 +144,9 @@ export async function PaginaAutomatizacion({ usuario, app }: { usuario: Usuario;
   return (
     <div className="space-y-4">
       <section className="rounded-2xl border border-slate-200 bg-gradient-to-r from-indigo-50 to-sky-50 px-8 py-8 shadow-sm">
-        <h1 className="text-2xl font-semibold text-slate-800">Acelere su productividad con automatizaciones e integraciones</h1>
+        <h1 className="text-2xl font-semibold text-slate-800">Acelera tu productividad con automatizaciones e integraciones</h1>
         <p className="mt-2 max-w-3xl text-sm text-slate-600">
-          Cree flujos que reaccionan cuando se crean o cambian registros: crean tareas, actualizan campos, avisan al responsable o envían los datos a otras aplicaciones mediante webhooks.
+          Crea flujos que reaccionan cuando se crean o cambian registros: crean tareas, actualizan campos, avisan al responsable o envían los datos a otras aplicaciones mediante webhooks.
         </p>
         <div className="mt-5 flex gap-2">
           <Link href={`/${app}/p/flujo`} className={clasesBoton("primario")}>
@@ -248,7 +248,7 @@ export async function PaginaIntegraciones({
           <BotonNuevaConexion app={app} conector="webhook" etiqueta="Nueva conexión" principal />
         </header>
         {conexiones.filas.length === 0 ? (
-          <p className="px-5 py-10 text-center text-sm text-slate-500">No hay conexiones. Cree una para usarla en sus flujos.</p>
+          <p className="px-5 py-10 text-center text-sm text-slate-500">No hay conexiones. Crea una para usarla en tus flujos.</p>
         ) : (
           <table className="w-full text-sm">
             <thead className="bg-slate-50 text-left text-xs text-slate-600">
@@ -343,7 +343,7 @@ export function PaginaCentroAccion() {
     <section className="rounded-xl border border-slate-200 bg-white shadow-sm">
       <header className="border-b border-slate-100 px-5 py-4">
         <h1 className="text-xl font-semibold text-slate-800">Centro de acción</h1>
-        <p className="mt-1 text-sm text-slate-600">Estas son las acciones que pueden ejecutar sus flujos. Se usan desde el editor de flujos.</p>
+        <p className="mt-1 text-sm text-slate-600">Estas son las acciones que pueden ejecutar tus flujos. Se usan desde el editor de flujos.</p>
       </header>
       <FiltroAcciones acciones={catalogoAcciones.map((a) => ({ ...a }))} />
     </section>

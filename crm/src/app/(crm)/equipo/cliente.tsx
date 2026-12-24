@@ -432,7 +432,7 @@ function FilaMiembro({
         <Avatar nombre={m.nombre} activo={m.activo} />
         <div className="min-w-0">
           <p className={clsx("truncate text-sm font-semibold", m.activo ? "text-slate-800" : "text-slate-400")}>
-            {m.nombre} {esYo ? <span className="text-xs font-normal text-slate-400">(usted)</span> : null}
+            {m.nombre} {esYo ? <span className="text-xs font-normal text-slate-400">(tú)</span> : null}
           </p>
           <p className="truncate text-xs text-slate-500">{m.email}</p>
           <p className="mt-0.5 text-[11px] text-slate-400">{m.activo ? hace(m.ultimoAcceso) : "Desactivado"}</p>
@@ -613,7 +613,7 @@ function ModalMover({
       <div className="space-y-3 text-sm text-slate-600">
         {desactivar ? (
           <p>
-            <strong>{miembro.nombre}</strong> ya no podrá entrar al CRM. Todo lo que hizo se conserva.
+            <strong>{miembro.nombre}</strong> ya no podrás entrar al CRM. Todo lo que hizo se conserva.
           </p>
         ) : null}
         {hayLeads ? (

@@ -48,7 +48,7 @@ export function EditorMatch({ inicial, guardado }: { inicial: AjustesMatch; guar
       ))}
 
       <Tarjeta titulo="Preguntas extra" icono={<Icono nombre="Plus" className="size-4 text-marca-700" />}>
-        <p className="mb-3 text-sm text-slate-500">Se guardan con el lead para que su equipo las vea. No cambian el % de match.</p>
+        <p className="mb-3 text-sm text-slate-500">Se guardan con el lead para que tu equipo las vea. No cambian el % de match.</p>
         <div className="space-y-3">
           {ajustes.extras.map((e, i) => (
             <div key={e.id} className="rounded-lg border border-slate-200 p-3">
@@ -109,7 +109,7 @@ function TarjetaPregunta({
       icono={<Icono nombre={p.protegida ? "Lock" : "Pencil"} className="size-4 text-marca-700" />}
     >
       <p className="mb-3 text-xs text-slate-500">
-        {p.protegida ? "El match la necesita: puede cambiar sus textos, no quitarla." : "Opcional para el match: puede ocultarla o dejar solo las opciones que tienen sus proyectos."}
+        {p.protegida ? "El match la necesita: puedes cambiar sus textos, no quitarla." : "Opcional para el match: puedes ocultarla o dejar solo las opciones que tienen tus proyectos."}
       </p>
       {!p.protegida ? (
         <label className="mb-3 flex items-center gap-2 text-sm text-slate-700">
@@ -129,7 +129,7 @@ function TarjetaPregunta({
         </div>
         {p.opciones.length ? (
           <fieldset className="mt-3">
-            <legend className="mb-1 text-xs font-medium text-slate-600">Opciones {p.id === RECORTABLE ? "(desmarque las que no tienen sus proyectos)" : ""}</legend>
+            <legend className="mb-1 text-xs font-medium text-slate-600">Opciones {p.id === RECORTABLE ? "(desmarca las que no tienen tus proyectos)" : ""}</legend>
             <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
               {p.opciones.map((o) => (
                 <div key={o.v} className="flex items-center gap-2">

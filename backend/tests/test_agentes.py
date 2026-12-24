@@ -104,6 +104,15 @@ class Plantilla(Base):
                 self.assertTrue(v["choices"])
 
 
+class SoloSuEmpresa(Base):
+    def test_ningun_agente_se_presenta_como_de_machea(self):
+        perfil = agentes.PerfilEmpresa(cuenta_id="c1", nombre="Casa Linda", tipo="constructora", ciudad="Cali")
+        for ruta in (agentes.RUTA_PLANTILLA, agentes.RUTA_PLANTILLA_TEXTO):
+            texto = agentes.renderizar(ruta.read_text(encoding="utf-8"), perfil)
+            self.assertNotIn("Manuela de Machea", texto)
+            self.assertNotIn("asistente virtual de Machea", texto)
+
+
 class Aprovisionar(Base):
     def test_apagado_por_defecto_no_toca_dapta(self):
         f = Falso()
@@ -210,6 +219,39 @@ class Texto(Base):
 
 
 class Registro(Base):
+    def test_dos_pedidos_a_la_vez_crean_un_solo_agente(self):
+        import threading
+        import time
+        from api.almacen_acceso import AlmacenMemoria
+        self.encender()
+        agentes.configurar_registro(AlmacenMemoria())
+
+        class Lento(Falso):
+            def crear_agente_voz(self, datos):
+                time.sleep(0.05)
+                return super().crear_agente_voz(datos)
+
+        f, salidas = Lento(), []
+        hilos = [threading.Thread(target=lambda: salidas.append(agentes.aprovisionar(perfil(), f)["estado"])) for _ in range(5)]
+        [h.start() for h in hilos]
+        [h.join() for h in hilos]
+        self.assertEqual(len(f.creados), 1)
+        self.assertEqual(sorted(salidas), ["creado"] + ["ya_existia"] * 4)
+
+    def test_agente_de_voz_solo_devuelve_uno_creado_y_valido(self):
+        from api.almacen_acceso import AlmacenMemoria
+        alm = AlmacenMemoria()
+        agentes.configurar_registro(alm)
+        bueno = "11111111-2222-3333-4444-555555555555"
+        self.assertIsNone(agentes.agente_de_voz(None))
+        self.assertIsNone(agentes.agente_de_voz("c1"))
+        alm.guardar_agente("c1", "voz", "error", bueno, "v", None)
+        self.assertIsNone(agentes.agente_de_voz("c1"))
+        alm.guardar_agente("c1", "voz", "creado", "no-es-un-id", "v", None)
+        self.assertIsNone(agentes.agente_de_voz("c1"))
+        alm.guardar_agente("c1", "voz", "creado", bueno, "v", None)
+        self.assertEqual(agentes.agente_de_voz("c1"), bueno)
+
     def test_se_anota_en_el_registro_y_no_se_vuelve_a_crear(self):
         from api.almacen_acceso import AlmacenMemoria
         self.encender()
@@ -272,6 +314,28 @@ class ClienteMCP(Base):
         self.assertIsNone(c.buscar_agente("otro"))
         self.assertTrue(all(v[1] == "clave" for v in vistos))
         self.assertEqual(vistos[-1][2], "S1")
+
+    def _con_lista(self, salida, pedidos=None):
+        def manejador(req):
+            c = json.loads(req.content or b"{}")
+            if c.get("method") == "tools/call":
+                if pedidos is not None:
+                    pedidos.append(c["params"])
+                return httpx.Response(200, json={"result": {"structuredContent": salida}})
+            return httpx.Response(200, json={"result": {}})
+        return self._cliente(manejador)
+
+    def test_busca_por_la_cuenta_aunque_la_empresa_cambie_de_nombre(self):
+        pedidos = []
+        lista = [{"id": "de-otra", "name": "Manuela — Nueva (ffffffff)"}, {"id": "suyo", "name": "Manuela — Vieja (a1b2c3d4)"}]
+        c = self._con_lista({"agents": lista, "rows": lista}, pedidos)
+        self.assertEqual(c.buscar_agente("Manuela — Nueva (a1b2c3d4)"), "suyo")
+        self.assertEqual(pedidos[0]["arguments"]["search_term"], "(a1b2c3d4)")
+        self.assertIsNone(c.buscar_agente_texto("Manuela Texto — Nueva (a1b2c3d4)"), "el de voz no cuenta como el de texto")
+
+    def test_con_la_lista_cortada_no_se_arriesga_a_duplicar(self):
+        with self.assertRaises(agentes.ErrorDapta):
+            self._con_lista({"agents": [], "is_truncated": True}).buscar_agente("Manuela — X (a1b2c3d4)")
 
     def test_clave_rechazada(self):
         c = self._cliente(lambda r: httpx.Response(401))
