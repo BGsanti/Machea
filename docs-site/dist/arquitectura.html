@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="es" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Arquitectura y flujo de señales · Documentación de Machea</title>
+<meta name="description" content="El mapa de cómo entra cada señal a Machea y a dónde va.">
+<meta name="robots" content="noindex,nofollow">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="assets/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/docs.css">
+<script>try{var t=localStorage.getItem('machea-docs-tema');if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
+</head>
+<body>
+<header class="top">
+  <button class="burger" aria-label="Abrir el menú" aria-expanded="false">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+  </button>
+  <a class="brand" href="index.html"><img src="assets/favicon.svg" alt="" width="26" height="26"><b>machea</b><span>Docs</span></a>
+  <button class="buscar" type="button" aria-label="Buscar en la documentación">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+    <span>Buscar…</span><kbd>/</kbd>
+  </button>
+  <a class="ext" href="https://www.machea.co" rel="noopener">machea.co</a>
+  <button class="tema" type="button" aria-label="Cambiar entre tema claro y oscuro">
+    <svg class="i-luna" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+    <svg class="i-sol" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+  </button>
+</header>
+<div class="capa" hidden></div>
+<div class="layout">
+  <nav class="lado" aria-label="Documentación"><div class="sec"><p>Primeros pasos</p><ul><li><a href="index.html">Introducción</a></li><li><a class="on" aria-current="page" href="arquitectura.html">Arquitectura y señales</a></li></ul></div><div class="sec"><p>WhatsApp</p><ul><li><a href="whatsapp/que-es.html">WhatsApp Business Platform</a></li><li><a href="whatsapp/conectar-empresa.html">Conectar el WhatsApp de una empresa</a></li><li><a href="whatsapp/webhooks.html">Recibir mensajes (webhooks)</a></li><li><a href="whatsapp/enviar-mensajes.html">Enviar mensajes y plantillas</a></li><li><a href="whatsapp/costos-y-reglas.html">Costos y reglas</a></li></ul></div><div class="sec"><p>Meta</p><ul><li><a href="meta/lead-ads.html">Lead Ads</a></li><li><a href="meta/pixel-capi.html">Pixel y API de Conversiones</a></li><li><a href="meta/instagram-messenger.html">Instagram y Messenger</a></li></ul></div><div class="sec"><p>Señales de captación</p><ul><li><a href="senales/formulario-match.html">Formulario de match</a></li><li><a href="senales/landing-demo.html">Landing y demo con marca</a></li></ul></div><div class="sec"><p>Agentes</p><ul><li><a href="agentes/webhooks-dapta.html">Webhooks de Dapta</a></li><li><a href="agentes/alta-agentes.html">Alta de agentes y estado de alta</a></li></ul></div><div class="sec"><p>Referencia</p><ul><li><a href="referencia/endpoints.html">Endpoints</a></li><li><a href="referencia/variables.html">Variables de entorno</a></li><li><a href="referencia/seguridad.html">Seguridad y datos personales</a></li><li><a href="referencia/estado.html">Estado y pendientes</a></li></ul></div></nav>
+  <main class="art" id="contenido">
+    <article>
+      <h1 id="arquitectura-y-flujo-de-senales">Arquitectura y flujo de señales</h1>
+<p>Una <strong>señal</strong> es cualquier cosa que le dice a Machea que hay una persona interesada: un formulario enviado, un anuncio respondido, un mensaje de WhatsApp, una llamada contestada. Esta página es el mapa; las demás páginas explican cada puerta.</p>
+<h2 id="el-mapa">El mapa</h2>
+<div class="codehilite"><pre><span></span><code> FUENTE                    PUERTA (endpoint)                        ESTADO
+ ──────                    ─────────────────                        ──────
+ Formulario de match  ──►  POST /crm/api/quiz/{slug}/leads          hoy
+ Landing / demo       ──►  POST /api/demo/solicitar                 hoy
+ Agentes de Dapta     ──►  POST /webhooks/dapta/{resultado|texto}   hoy
+ Meta Lead Ads        ──►  POST /webhooks/meta/leadgen              plan
+ WhatsApp (clientes)  ──►  POST /webhooks/meta/whatsapp             plan
+ Instagram/Messenger  ──►  POST /webhooks/meta/mensajes             plan
+                                      │
+                                      ▼
+                      BANDEJA DEL CRM  (crm.bandeja_leads)
+                      idempotente: una señal repetida no duplica
+                                      │
+                                      ▼
+              LEAD DE LA EMPRESA ─► asesor, tareas, citas, reglas
+
+ SALIDAS
+ ───────
+ CRM ──► API de Conversiones de Meta (evento Lead)        plan
+ CRM ──► WhatsApp Cloud API (plantillas y respuestas)     plan (hoy lo hace Dapta)
+ CRM ──► Aviso al equipo (webhook ALTA_AVISO_URL)         hoy
+</code></pre></div>
+
+<h2 id="las-piezas-y-donde-viven">Las piezas y dónde viven</h2>
+<table>
+<thead>
+<tr>
+<th>Pieza</th>
+<th>Qué hace</th>
+<th>Dónde corre</th>
+<th>Estado</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Landing y quiz</strong></td>
+<td>Capta interesados y les muestra su match con proyectos</td>
+<td>Vercel (<code>www.machea.co</code>)</td>
+<td><span class="badge ok">Existe hoy</span></td>
+</tr>
+<tr>
+<td><strong>CRM</strong></td>
+<td>Bandeja, leads, agenda, equipo, formularios, estado de alta</td>
+<td>Vercel (<code>www.machea.co/crm</code>)</td>
+<td><span class="badge ok">Existe hoy</span></td>
+</tr>
+<tr>
+<td><strong>Backend (API)</strong></td>
+<td>Demo con marca, llamadas, webhooks de Dapta, alta de agentes</td>
+<td>Render (<code>machea-api</code>)</td>
+<td><span class="badge ok">Existe hoy</span></td>
+</tr>
+<tr>
+<td><strong>Base de datos</strong></td>
+<td>Cuentas, leads, bandeja, agentes por empresa</td>
+<td>Supabase (Postgres)</td>
+<td><span class="badge ok">Existe hoy</span></td>
+</tr>
+<tr>
+<td><strong>Agentes de voz y texto</strong></td>
+<td>Manuela (compradores) y Camila (B2B)</td>
+<td>Dapta</td>
+<td><span class="badge ext">Externo</span></td>
+</tr>
+<tr>
+<td><strong>Puerta de Meta</strong></td>
+<td>Recibir WhatsApp, Lead Ads y mensajes de Instagram</td>
+<td>Backend (a construir)</td>
+<td><span class="badge plan">Planeado</span></td>
+</tr>
+</tbody>
+</table>
+<h2 id="el-contrato-del-lead-entrante">El contrato del lead entrante</h2>
+<p>Para que cada fuente nueva sea fácil de agregar, todas se convierten al mismo formato antes de llegar a la bandeja. Hoy cada fuente lo hace a su manera; este es el formato al que vamos.</p>
+<p><span class="badge plan">Planeado</span></p>
+<div class="codehilite"><pre><span></span><code><span class="p">{</span>
+<span class="w">  </span><span class="nt">"empresaId"</span><span class="p">:</span><span class="w"> </span><span class="s2">"b1c2…"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"fuente"</span><span class="p">:</span><span class="w"> </span><span class="s2">"meta_lead_ads"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"origenExterno"</span><span class="p">:</span><span class="w"> </span><span class="s2">"leadgen:1234567890"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"recibidoEn"</span><span class="p">:</span><span class="w"> </span><span class="s2">"2027-01-13T15:04:05Z"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"contacto"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">"nombre"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Ana"</span><span class="p">,</span><span class="w"> </span><span class="nt">"apellidos"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Pérez"</span><span class="p">,</span><span class="w"> </span><span class="nt">"telefono"</span><span class="p">:</span><span class="w"> </span><span class="s2">"+573001234567"</span><span class="p">,</span><span class="w"> </span><span class="nt">"correo"</span><span class="p">:</span><span class="w"> </span><span class="s2">"ana@correo.co"</span><span class="w"> </span><span class="p">},</span>
+<span class="w">  </span><span class="nt">"interes"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Apartamento de 2 alcobas en Chapinero"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"respuestas"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">"clave"</span><span class="p">:</span><span class="w"> </span><span class="s2">"presupuesto"</span><span class="p">,</span><span class="w"> </span><span class="nt">"etiqueta"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Presupuesto"</span><span class="p">,</span><span class="w"> </span><span class="nt">"valor"</span><span class="p">:</span><span class="w"> </span><span class="s2">"300–400 millones"</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">],</span>
+<span class="w">  </span><span class="nt">"atribucion"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">"utm_source"</span><span class="p">:</span><span class="w"> </span><span class="s2">"facebook"</span><span class="p">,</span><span class="w"> </span><span class="nt">"utm_campaign"</span><span class="p">:</span><span class="w"> </span><span class="s2">"proyecto-x"</span><span class="p">,</span><span class="w"> </span><span class="nt">"fbclid"</span><span class="p">:</span><span class="w"> </span><span class="s2">"…"</span><span class="p">,</span><span class="w"> </span><span class="nt">"anuncio"</span><span class="p">:</span><span class="w"> </span><span class="s2">"…"</span><span class="w"> </span><span class="p">},</span>
+<span class="w">  </span><span class="nt">"autorizacion"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">"version"</span><span class="p">:</span><span class="w"> </span><span class="s2">"v1"</span><span class="p">,</span><span class="w"> </span><span class="nt">"texto"</span><span class="p">:</span><span class="w"> </span><span class="s2">"…"</span><span class="p">,</span><span class="w"> </span><span class="nt">"aceptada_en"</span><span class="p">:</span><span class="w"> </span><span class="s2">"2027-01-13T15:03:50Z"</span><span class="w"> </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<p>Dos campos son obligatorios por razones distintas:</p>
+<ul>
+<li><strong><code>origenExterno</code></strong> es la llave de idempotencia. Es único por empresa: si Meta reenvía el mismo evento (lo hace), la bandeja lo reconoce y no crea un segundo lead.</li>
+<li><strong><code>autorizacion</code></strong> prueba que la persona aceptó el tratamiento de sus datos. Sin ella, el lead no se guarda (así funciona hoy el formulario de match).</li>
+</ul>
+<h2 id="de-la-senal-al-lead-los-5-pasos">De la señal al lead: los 5 pasos</h2>
+<ol>
+<li><strong>Llega</strong> a una puerta pública. Se verifica quién la manda (firma de Meta, secreto de Dapta, origen del sitio).</li>
+<li><strong>Se valida y se normaliza</strong>: teléfono a formato colombiano (+57 3XX…), correo, texto sin caracteres peligrosos.</li>
+<li><strong>Se deduplica</strong> por <code>origenExterno</code> y por teléfono o correo (el CRM omite al repetido y avisa «N omitidos por repetidos»).</li>
+<li><strong>Entra a la bandeja</strong> de la empresa dueña de la señal. Un proceso la convierte en lead, asigna asesor y corre las reglas de esa empresa.</li>
+<li><strong>Se avisa</strong>: notificación al asesor y, si corresponde, evento a Meta y mensaje por WhatsApp (dentro del horario legal).</li>
+</ol>
+<h2 id="como-sabemos-a-que-empresa-pertenece-una-senal">Cómo sabemos a qué empresa pertenece una señal</h2>
+<p>Cada puerta resuelve la empresa de una forma distinta:</p>
+<table>
+<thead>
+<tr>
+<th>Fuente</th>
+<th>Cómo se sabe la empresa</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Formulario de match</td>
+<td>Por el <code>slug</code> en la URL (<code>/api/quiz/{slug}/leads</code>)</td>
+</tr>
+<tr>
+<td>WhatsApp</td>
+<td>Por el <code>phone_number_id</code> que trae el webhook de Meta, ligado a una empresa al conectarla</td>
+</tr>
+<tr>
+<td>Meta Lead Ads</td>
+<td>Por el <code>page_id</code> y el <code>form_id</code>, ligados a una empresa al conectar su página</td>
+</tr>
+<tr>
+<td>Agentes de Dapta</td>
+<td>Por el agente (cada empresa tiene los suyos) y el <code>agente</code> del webhook</td>
+</tr>
+</tbody>
+</table>
+<p>Esa tabla de enlaces (<code>phone_number_id</code> → empresa, <code>page_id</code> → empresa) es la pieza que hace posible que <strong>un solo endpoint reciba a todos los clientes</strong> sin mezclarlos. Ver <a href="whatsapp/conectar-empresa.html">Conectar el WhatsApp de una empresa</a>.</p>
+<h2 id="otras-fuentes-por-definir">Otras fuentes por definir</h2>
+<p><span class="badge ext">Por investigar</span></p>
+<ul>
+<li><strong>Portales inmobiliarios</strong> (Metrocuadrado, Ciencuadras, Fincaraíz): suelen entregar el lead por correo o archivo. Hay que ver con cada portal si ofrece API o webhook.</li>
+<li><strong>Formularios de Google Ads y TikTok Lead Gen</strong>: ofrecen entrega por webhook. Se validará en su documentación antes de construir.</li>
+<li><strong>Llamadas entrantes</strong>: dependen de la telefonía que se elija (ver la cotización de telefonía en ClickUp).</li>
+</ul>
+    </article>
+    <nav class="pager" aria-label="Páginas vecinas"><a class="ant" href="index.html"><span>← Anterior</span><b>Introducción</b></a><a class="sig" href="whatsapp/que-es.html"><span>Siguiente →</span><b>WhatsApp Business Platform</b></a></nav>
+    <footer class="pie">Documentación interna de Machea · Actualizada el 23/12/2026 · <a href="referencia/estado.html">Estado y pendientes</a></footer>
+  </main>
+  <aside class="der" aria-label="En esta página"><p class="toc-t">En esta página</p><ul><li><a href="#el-mapa">El mapa</a></li><li><a href="#las-piezas-y-donde-viven">Las piezas y dónde viven</a></li><li><a href="#el-contrato-del-lead-entrante">El contrato del lead entrante</a></li><li><a href="#de-la-senal-al-lead-los-5-pasos">De la señal al lead: los 5 pasos</a></li><li><a href="#como-sabemos-a-que-empresa-pertenece-una-senal">Cómo sabemos a qué empresa pertenece una señal</a></li><li><a href="#otras-fuentes-por-definir">Otras fuentes por definir</a></li></ul></aside>
+</div>
+<div class="modal" role="dialog" aria-modal="true" aria-label="Buscar" hidden>
+  <div class="caja">
+    <input type="search" placeholder="Buscar en la documentación…" aria-label="Buscar" autocomplete="off">
+    <ul class="res"></ul>
+    <p class="ayuda">↑↓ para moverte · Enter para abrir · Esc para cerrar</p>
+  </div>
+</div>
+<script>window.__BASE__="";</script>
+<script src="assets/search-index.js"></script>
+<script src="assets/docs.js"></script>
+</body>
+</html>

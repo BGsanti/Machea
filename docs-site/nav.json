@@ -1,0 +1,32 @@
+[
+  { "title": "Primeros pasos", "pages": [
+    { "path": "index", "title": "Introducción" },
+    { "path": "arquitectura", "title": "Arquitectura y señales" }
+  ]},
+  { "title": "WhatsApp", "pages": [
+    { "path": "whatsapp/que-es", "title": "WhatsApp Business Platform" },
+    { "path": "whatsapp/conectar-empresa", "title": "Conectar el WhatsApp de una empresa" },
+    { "path": "whatsapp/webhooks", "title": "Recibir mensajes (webhooks)" },
+    { "path": "whatsapp/enviar-mensajes", "title": "Enviar mensajes y plantillas" },
+    { "path": "whatsapp/costos-y-reglas", "title": "Costos y reglas" }
+  ]},
+  { "title": "Meta", "pages": [
+    { "path": "meta/lead-ads", "title": "Lead Ads" },
+    { "path": "meta/pixel-capi", "title": "Pixel y API de Conversiones" },
+    { "path": "meta/instagram-messenger", "title": "Instagram y Messenger" }
+  ]},
+  { "title": "Señales de captación", "pages": [
+    { "path": "senales/formulario-match", "title": "Formulario de match" },
+    { "path": "senales/landing-demo", "title": "Landing y demo con marca" }
+  ]},
+  { "title": "Agentes", "pages": [
+    { "path": "agentes/webhooks-dapta", "title": "Webhooks de Dapta" },
+    { "path": "agentes/alta-agentes", "title": "Alta de agentes y estado de alta" }
+  ]},
+  { "title": "Referencia", "pages": [
+    { "path": "referencia/endpoints", "title": "Endpoints" },
+    { "path": "referencia/variables", "title": "Variables de entorno" },
+    { "path": "referencia/seguridad", "title": "Seguridad y datos personales" },
+    { "path": "referencia/estado", "title": "Estado y pendientes" }
+  ]}
+]

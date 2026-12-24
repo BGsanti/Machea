@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="es" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Webhooks de Dapta · Documentación de Machea</title>
+<meta name="description" content="Cómo nos avisan los agentes de voz y de texto cuando termina una llamada o una conversación.">
+<meta name="robots" content="noindex,nofollow">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="../assets/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../assets/docs.css">
+<script>try{var t=localStorage.getItem('machea-docs-tema');if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
+</head>
+<body>
+<header class="top">
+  <button class="burger" aria-label="Abrir el menú" aria-expanded="false">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+  </button>
+  <a class="brand" href="../index.html"><img src="../assets/favicon.svg" alt="" width="26" height="26"><b>machea</b><span>Docs</span></a>
+  <button class="buscar" type="button" aria-label="Buscar en la documentación">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+    <span>Buscar…</span><kbd>/</kbd>
+  </button>
+  <a class="ext" href="https://www.machea.co" rel="noopener">machea.co</a>
+  <button class="tema" type="button" aria-label="Cambiar entre tema claro y oscuro">
+    <svg class="i-luna" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+    <svg class="i-sol" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+  </button>
+</header>
+<div class="capa" hidden></div>
+<div class="layout">
+  <nav class="lado" aria-label="Documentación"><div class="sec"><p>Primeros pasos</p><ul><li><a href="../index.html">Introducción</a></li><li><a href="../arquitectura.html">Arquitectura y señales</a></li></ul></div><div class="sec"><p>WhatsApp</p><ul><li><a href="../whatsapp/que-es.html">WhatsApp Business Platform</a></li><li><a href="../whatsapp/conectar-empresa.html">Conectar el WhatsApp de una empresa</a></li><li><a href="../whatsapp/webhooks.html">Recibir mensajes (webhooks)</a></li><li><a href="../whatsapp/enviar-mensajes.html">Enviar mensajes y plantillas</a></li><li><a href="../whatsapp/costos-y-reglas.html">Costos y reglas</a></li></ul></div><div class="sec"><p>Meta</p><ul><li><a href="../meta/lead-ads.html">Lead Ads</a></li><li><a href="../meta/pixel-capi.html">Pixel y API de Conversiones</a></li><li><a href="../meta/instagram-messenger.html">Instagram y Messenger</a></li></ul></div><div class="sec"><p>Señales de captación</p><ul><li><a href="../senales/formulario-match.html">Formulario de match</a></li><li><a href="../senales/landing-demo.html">Landing y demo con marca</a></li></ul></div><div class="sec"><p>Agentes</p><ul><li><a class="on" aria-current="page" href="../agentes/webhooks-dapta.html">Webhooks de Dapta</a></li><li><a href="../agentes/alta-agentes.html">Alta de agentes y estado de alta</a></li></ul></div><div class="sec"><p>Referencia</p><ul><li><a href="../referencia/endpoints.html">Endpoints</a></li><li><a href="../referencia/variables.html">Variables de entorno</a></li><li><a href="../referencia/seguridad.html">Seguridad y datos personales</a></li><li><a href="../referencia/estado.html">Estado y pendientes</a></li></ul></div></nav>
+  <main class="art" id="contenido">
+    <article>
+      <h1 id="webhooks-de-dapta">Webhooks de Dapta</h1>
+<p><span class="badge ok">Existe hoy</span></p>
+<p>Mientras los agentes viven en Dapta (modo A), Dapta nos avisa por <strong>webhook</strong> cuando termina una llamada o una conversación de WhatsApp. Esa es la señal que cierra el ciclo: sabemos si la persona contestó, qué quiere, su temperatura y si agendó.</p>
+<p>Hay <strong>tres webhooks</strong>, uno por tipo de agente:</p>
+<table>
+<thead>
+<tr>
+<th>Endpoint</th>
+<th>Quién lo llama</th>
+<th>Variable del secreto</th>
+<th>Si falta el secreto</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>POST /webhooks/dapta/resultado</code></td>
+<td>Manuela (voz, compradores) al terminar la llamada</td>
+<td><code>MANUELA_WEBHOOK_SECRET</code></td>
+<td>Responde, pero <strong>no guarda nada</strong></td>
+</tr>
+<tr>
+<td><code>POST /webhooks/dapta/texto?agente=…</code></td>
+<td>Manuela Texto y Camila Texto (WhatsApp)</td>
+<td><code>TEXTO_WEBHOOK_SECRET</code></td>
+<td><code>404</code> (la ruta no existe)</td>
+</tr>
+<tr>
+<td><code>POST /webhooks/dapta/captacion</code></td>
+<td>Camila (voz, B2B) al terminar</td>
+<td><code>CAPTACION_WEBHOOK_SECRET</code></td>
+<td><code>404</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="autenticacion-el-secreto-en-la-url">Autenticación: el secreto en la URL</h2>
+<p>Dapta no firma sus webhooks, así que cada agente lleva el secreto en la URL que configuramos en su panel:</p>
+<div class="codehilite"><pre><span></span><code>https://machea-api.onrender.com/webhooks/dapta/texto?k=&lt;SECRETO&gt;&amp;agente=camila
+</code></pre></div>
+
+<p>El backend compara <code>k</code> con la variable de entorno usando una comparación de <strong>tiempo constante</strong> (<code>hmac.compare_digest</code>). Reglas:</p>
+<ul>
+<li>El secreto debe tener <strong>24 o más caracteres</strong>; uno más corto se ignora.</li>
+<li>Sin <code>k</code> válido responde <code>401</code>.</li>
+<li>Nunca se registra la URL completa en logs.</li>
+</ul>
+<div class="admonition warning">
+<p class="admonition-title">Cambiar un secreto</p>
+<p>Al cambiar el valor en Render, hay que cambiarlo también en la URL del webhook de <strong>cada agente</strong> en Dapta, o el agente dejará de entregar resultados.</p>
+</div>
+<h2 id="que-trae-el-cuerpo">Qué trae el cuerpo</h2>
+<p>Dapta manda la llamada <strong>anidada</strong>. En <code>/webhooks/dapta/resultado</code> el cuerpo trae las claves <code>data</code> y <code>call</code>, y <code>to_number</code>, <code>call_status</code> y <code>call_analysis</code> viven dentro de <code>data</code>. El receptor busca la llamada en <code>data</code>, luego en <code>call</code> y por último en el nivel superior, porque Dapta ya cambió la forma una vez. <code>custom_analysis_data</code> puede llegar como objeto o como texto JSON.</p>
+<p>El cuerpo crudo se registra enmascarado (<code>grabaciones.para_registro</code>) por si cambia otra vez.</p>
+<h2 id="que-hace-el-backend-con-el-resultado">Qué hace el backend con el resultado</h2>
+<div class="codehilite"><pre><span></span><code>Dapta ─► /webhooks/dapta/resultado
+            │
+            ├─ guarda la llamada (si el secreto es válido)
+            ├─ si pidió no ser contactado ─► lista de exclusión
+            ├─ seguimiento por WhatsApp (ver abajo) ─► plantilla en horario legal
+            └─ resultado al CRM de la empresa ─► bandeja (llamada, cita, temperatura)
+</code></pre></div>
+
+<h3 id="seguimiento-por-whatsapp-despues-de-la-llamada">Seguimiento por WhatsApp después de la llamada</h3>
+<p><span class="badge ok">Existe hoy</span> (se enciende con <code>DAPTA_WHATSAPP_FLOW_URL</code>)</p>
+<p>Al terminar una llamada de Manuela, el backend decide si hay que escribirle a la persona por WhatsApp. Hay <strong>tres casos</strong>:</p>
+<table>
+<thead>
+<tr>
+<th>Caso</th>
+<th>Cuándo</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>no_contesto</code></td>
+<td>Buzón, ocupado, sin respuesta, no se pudo marcar, o colgó casi al instante</td>
+</tr>
+<tr>
+<td><code>colgo</code></td>
+<td>Contestó pero colgó o dejó de hablar sin llegar a calificar</td>
+</tr>
+<tr>
+<td><code>completa</code></td>
+<td>La llamada salió bien: se le deja el resumen y la ficha por escrito</td>
+</tr>
+</tbody>
+</table>
+<p>El mensaje sale como <strong>plantilla aprobada</strong> (la persona no ha escrito en 24 horas) a través de un <em>flow</em> de Dapta. Antes de enviar:</p>
+<ol>
+<li>Si el número está en la <strong>lista de exclusión</strong>, no se escribe.</li>
+<li>Si está <strong>fuera del horario de la Ley 2300</strong>, el envío se <strong>programa</strong> para el siguiente horario permitido (cola <code>programados</code>).</li>
+<li><strong>Un solo envío por llamada</strong> y <strong>máximo 2 al día por teléfono</strong>.</li>
+</ol>
+<p>Sin la variable <code>DAPTA_WHATSAPP_FLOW_URL</code>, no pasa nada: el código se puede desplegar y encender cuando exista la línea.</p>
+<h2 id="la-lista-de-exclusion">La lista de exclusión</h2>
+<p>Guarda solo los <strong>últimos 10 dígitos</strong> del número, sin nombre ni otros datos. La llenan Manuela y Camila cuando la persona pide no ser contactada, y la consultan Camila (antes de marcar), el seguimiento por WhatsApp y la cola de programados. Está respaldada por la tabla <code>contactos_excluidos</code> en Supabase.</p>
+<div class="admonition note">
+<p class="admonition-title">Excepción deliberada</p>
+<p>Si la persona vuelve a pedir una llamada desde el formulario, eso es una solicitud nueva y expresa, y sale de la lista. No bloquea <code>/api/llamar</code>.</p>
+</div>
+<h2 id="probar-un-webhook-a-mano">Probar un webhook a mano</h2>
+<div class="codehilite"><pre><span></span><code>curl<span class="w"> </span>-X<span class="w"> </span>POST<span class="w"> </span><span class="s2">"https://machea-api.onrender.com/webhooks/dapta/texto?k=</span><span class="nv">$TEXTO_WEBHOOK_SECRET</span><span class="s2">&amp;agente=camila"</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>-H<span class="w"> </span><span class="s2">"Content-Type: application/json"</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>-d<span class="w"> </span><span class="s1">'{"conversation_id": "prueba-1", "telefono": "+573001234567"}'</span>
+</code></pre></div>
+
+<p>Un cuerpo sin <code>conversation_id</code> reconocible responde <code>{"status": "ignorado"}</code>. Con uno válido responde <code>{"status": "ok"}</code>.</p>
+    </article>
+    <nav class="pager" aria-label="Páginas vecinas"><a class="ant" href="../senales/landing-demo.html"><span>← Anterior</span><b>Landing y demo con marca</b></a><a class="sig" href="../agentes/alta-agentes.html"><span>Siguiente →</span><b>Alta de agentes y estado de alta</b></a></nav>
+    <footer class="pie">Documentación interna de Machea · Actualizada el 23/12/2026 · <a href="../referencia/estado.html">Estado y pendientes</a></footer>
+  </main>
+  <aside class="der" aria-label="En esta página"><p class="toc-t">En esta página</p><ul><li><a href="#autenticacion-el-secreto-en-la-url">Autenticación: el secreto en la URL</a></li><li><a href="#que-trae-el-cuerpo">Qué trae el cuerpo</a></li><li><a href="#que-hace-el-backend-con-el-resultado">Qué hace el backend con el resultado</a><ul><li><a href="#seguimiento-por-whatsapp-despues-de-la-llamada">Seguimiento por WhatsApp después de la llamada</a></li></ul></li><li><a href="#la-lista-de-exclusion">La lista de exclusión</a></li><li><a href="#probar-un-webhook-a-mano">Probar un webhook a mano</a></li></ul></aside>
+</div>
+<div class="modal" role="dialog" aria-modal="true" aria-label="Buscar" hidden>
+  <div class="caja">
+    <input type="search" placeholder="Buscar en la documentación…" aria-label="Buscar" autocomplete="off">
+    <ul class="res"></ul>
+    <p class="ayuda">↑↓ para moverte · Enter para abrir · Esc para cerrar</p>
+  </div>
+</div>
+<script>window.__BASE__="../";</script>
+<script src="../assets/search-index.js"></script>
+<script src="../assets/docs.js"></script>
+</body>
+</html>

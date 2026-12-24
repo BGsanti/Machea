@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="es" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Introducción · Documentación de Machea</title>
+<meta name="description" content="Qué es Machea y cómo se conecta con WhatsApp, Meta y cada página de tu empresa.">
+<meta name="robots" content="noindex,nofollow">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="assets/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/docs.css">
+<script>try{var t=localStorage.getItem('machea-docs-tema');if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
+</head>
+<body>
+<header class="top">
+  <button class="burger" aria-label="Abrir el menú" aria-expanded="false">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+  </button>
+  <a class="brand" href="index.html"><img src="assets/favicon.svg" alt="" width="26" height="26"><b>machea</b><span>Docs</span></a>
+  <button class="buscar" type="button" aria-label="Buscar en la documentación">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+    <span>Buscar…</span><kbd>/</kbd>
+  </button>
+  <a class="ext" href="https://www.machea.co" rel="noopener">machea.co</a>
+  <button class="tema" type="button" aria-label="Cambiar entre tema claro y oscuro">
+    <svg class="i-luna" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+    <svg class="i-sol" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+  </button>
+</header>
+<div class="capa" hidden></div>
+<div class="layout">
+  <nav class="lado" aria-label="Documentación"><div class="sec"><p>Primeros pasos</p><ul><li><a class="on" aria-current="page" href="index.html">Introducción</a></li><li><a href="arquitectura.html">Arquitectura y señales</a></li></ul></div><div class="sec"><p>WhatsApp</p><ul><li><a href="whatsapp/que-es.html">WhatsApp Business Platform</a></li><li><a href="whatsapp/conectar-empresa.html">Conectar el WhatsApp de una empresa</a></li><li><a href="whatsapp/webhooks.html">Recibir mensajes (webhooks)</a></li><li><a href="whatsapp/enviar-mensajes.html">Enviar mensajes y plantillas</a></li><li><a href="whatsapp/costos-y-reglas.html">Costos y reglas</a></li></ul></div><div class="sec"><p>Meta</p><ul><li><a href="meta/lead-ads.html">Lead Ads</a></li><li><a href="meta/pixel-capi.html">Pixel y API de Conversiones</a></li><li><a href="meta/instagram-messenger.html">Instagram y Messenger</a></li></ul></div><div class="sec"><p>Señales de captación</p><ul><li><a href="senales/formulario-match.html">Formulario de match</a></li><li><a href="senales/landing-demo.html">Landing y demo con marca</a></li></ul></div><div class="sec"><p>Agentes</p><ul><li><a href="agentes/webhooks-dapta.html">Webhooks de Dapta</a></li><li><a href="agentes/alta-agentes.html">Alta de agentes y estado de alta</a></li></ul></div><div class="sec"><p>Referencia</p><ul><li><a href="referencia/endpoints.html">Endpoints</a></li><li><a href="referencia/variables.html">Variables de entorno</a></li><li><a href="referencia/seguridad.html">Seguridad y datos personales</a></li><li><a href="referencia/estado.html">Estado y pendientes</a></li></ul></div></nav>
+  <main class="art" id="contenido">
+    <article>
+      <h1 id="documentacion-de-machea">Documentación de Machea</h1>
+<p>Machea es la plataforma que <strong>atiende, perfila y agenda a cada lead de una inmobiliaria o constructora</strong> con agentes de voz y de texto, y le entrega la ficha lista al asesor dentro de un CRM propio.</p>
+<p>Esta documentación explica <strong>cómo se conecta todo por dentro</strong>: de dónde llegan las señales (un formulario, un anuncio de Meta, un mensaje de WhatsApp, una llamada), cómo las recibimos y qué pasa con ellas hasta que el lead queda en el CRM de la empresa.</p>
+<div class="admonition note">
+<p class="admonition-title">Para quién es</p>
+<p>Para el equipo de Machea (producto, automatización, web y ventas) y para quien conecte un cliente nuevo. No necesitas saber programar para entender las páginas de WhatsApp, Meta y Agentes (cada una empieza explicando el concepto); las de <strong>Referencia</strong> y los ejemplos de código son técnicos.</p>
+</div>
+<h2 id="empieza-aqui">Empieza aquí</h2>
+<div class="cards">
+<a class="card" href="arquitectura.html"><b>Arquitectura</b><span>El mapa completo: fuentes de señales, cómo entran y a dónde van.</span></a>
+<a class="card" href="whatsapp/que-es.html"><b>WhatsApp Business Platform</b><span>Qué es la API oficial, qué piezas tiene y por qué la usamos.</span></a>
+<a class="card" href="whatsapp/conectar-empresa.html"><b>Conectar el WhatsApp de una empresa</b><span>Embedded Signup y Tech Provider: el camino para no hacerlo a mano.</span></a>
+<a class="card" href="whatsapp/webhooks.html"><b>Recibir mensajes (webhooks)</b><span>Verificación, firma y cómo procesamos cada evento.</span></a>
+<a class="card" href="meta/lead-ads.html"><b>Meta Lead Ads</b><span>Cómo llega al CRM el lead de un formulario de Facebook o Instagram.</span></a>
+<a class="card" href="referencia/estado.html"><b>Estado actual</b><span>Qué ya funciona, qué está planeado y qué falta para el 13 de enero.</span></a>
+</div>
+
+<h2 id="como-leer-los-estados">Cómo leer los estados</h2>
+<p>Cada página marca lo que describe con una etiqueta, para que nadie confunda un diseño con algo que ya funciona:</p>
+<table>
+<thead>
+<tr>
+<th>Etiqueta</th>
+<th>Significa</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><span class="badge ok">Existe hoy</span></td>
+<td>Está en el código, desplegado o listo para desplegar. Se puede probar.</td>
+</tr>
+<tr>
+<td><span class="badge plan">Planeado</span></td>
+<td>Está diseñado y es el objetivo, pero <strong>no está construido</strong>. El código de ejemplo es una propuesta.</td>
+</tr>
+<tr>
+<td><span class="badge ext">Externo</span></td>
+<td>Depende de un tercero (Meta, Dapta, Twilio) o de un trámite (constituir la empresa).</td>
+</tr>
+</tbody>
+</table>
+<h2 id="las-tres-ideas-que-sostienen-todo">Las tres ideas que sostienen todo</h2>
+<ol>
+<li><strong>Una puerta por tipo de señal.</strong> Cada fuente (WhatsApp, Lead Ads, formulario, landing, Dapta) entra por un endpoint propio, con su propia verificación, y se convierte al mismo formato de <em>lead entrante</em>.</li>
+<li><strong>Todo lead pasa por la bandeja.</strong> La bandeja del CRM es idempotente: si la misma señal llega dos veces, no se duplica. Ahí se asigna asesor y corren las reglas de la empresa.</li>
+<li><strong>Cada empresa es un negocio aparte.</strong> Su propio número de WhatsApp, sus propios agentes, sus plantillas y sus datos. Nada se mezcla entre empresas.</li>
+</ol>
+<div class="admonition warning">
+<p class="admonition-title">Datos personales</p>
+<p>Todo lo que entra son datos personales de compradores (nombre, celular, correo). Se guardan solo con autorización y se llama o escribe únicamente en el horario que permite la Ley 2300 de 2023. Ver <a href="referencia/seguridad.html">Seguridad y datos personales</a>.</p>
+</div>
+    </article>
+    <nav class="pager" aria-label="Páginas vecinas"><a class="sig" href="arquitectura.html"><span>Siguiente →</span><b>Arquitectura y señales</b></a></nav>
+    <footer class="pie">Documentación interna de Machea · Actualizada el 23/12/2026 · <a href="referencia/estado.html">Estado y pendientes</a></footer>
+  </main>
+  <aside class="der" aria-label="En esta página"><p class="toc-t">En esta página</p><ul><li><a href="#empieza-aqui">Empieza aquí</a></li><li><a href="#como-leer-los-estados">Cómo leer los estados</a></li><li><a href="#las-tres-ideas-que-sostienen-todo">Las tres ideas que sostienen todo</a></li></ul></aside>
+</div>
+<div class="modal" role="dialog" aria-modal="true" aria-label="Buscar" hidden>
+  <div class="caja">
+    <input type="search" placeholder="Buscar en la documentación…" aria-label="Buscar" autocomplete="off">
+    <ul class="res"></ul>
+    <p class="ayuda">↑↓ para moverte · Enter para abrir · Esc para cerrar</p>
+  </div>
+</div>
+<script>window.__BASE__="";</script>
+<script src="assets/search-index.js"></script>
+<script src="assets/docs.js"></script>
+</body>
+</html>
