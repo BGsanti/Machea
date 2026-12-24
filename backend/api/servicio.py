@@ -35,6 +35,7 @@ from typing import Any, Dict, List, Literal, Optional, Tuple
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
 from pydantic import BaseModel, Field, ValidationError, field_validator
 
+from api import agentes
 from Model import prep
 from Model.catalogos import indice_localidad
 from Model.pipeline import recomendar, respuesta_json
@@ -204,6 +205,8 @@ class ProyectoLlamada(BaseModel):
 
 
 class PedidoLlamada(BaseModel):
+    # La empresa dueña del lead (id de su cuenta): si ya tiene su agente de voz, la llamada sale con él.
+    empresa_id: Optional[str] = Field(default=None, max_length=36)
     nombre: str = Field(min_length=1, max_length=120)
     telefono: str = Field(min_length=7, max_length=20)
     ip_visitante: str = Field(min_length=3, max_length=45)
@@ -247,7 +250,7 @@ def servicio_llamar(pedido: PedidoLlamada, tareas: BackgroundTasks):
         version_autorizacion_llamada=pedido.version_autorizacion_llamada,
         texto_autorizacion_llamada=pedido.texto_autorizacion_llamada,
         autorizacion_llamada_en=pedido.autorizacion_llamada_en,
-        # Sin marca: Manuela se presenta como Machea, igual que en el formulario de siempre.
+        # Sin marca: si la empresa no tiene agente propio, Manuela se presenta como Machea, como en el formulario de siempre.
         apartamento=principal.ApartamentoLlamada(
             nombre_proyecto=p.nombre,
             # El id del CRM no es del catálogo de Machea: con él `api/llamadas.py` buscaría un dueño equivocado.
@@ -261,4 +264,4 @@ def servicio_llamar(pedido: PedidoLlamada, tareas: BackgroundTasks):
     )
     # `api_llamar` solo usa la petición para saber la IP de la persona (topes por IP de api/limites.py).
     peticion_del_visitante = SimpleNamespace(headers={"cf-connecting-ip": pedido.ip_visitante}, client=None)
-    return principal.api_llamar(solicitud, peticion_del_visitante, tareas)
+    return principal.api_llamar(solicitud, peticion_del_visitante, tareas, agente_id=agentes.agente_de_voz(pedido.empresa_id))

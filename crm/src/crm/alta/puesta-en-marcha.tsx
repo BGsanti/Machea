@@ -4,7 +4,9 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { Boton } from "@/ui/boton";
 import { Icono } from "@/ui/icono";
-import { avisarParteHecha, enviarNumero } from "../servidor/alta";
+import { avisar } from "@/ui/avisos";
+import { avisarParteHecha, enviarNumero, reintentarAgentes } from "../servidor/alta";
+import { mensajesDeWhatsApp } from "./mensajes";
 import { DEFINICION, formatoNumeroCo, PASOS, resumenAlta, type Alta, type EstadoPaso, type PasoAlta } from "./pasos";
 
 const ETIQUETA: Record<EstadoPaso, { texto: string; clases: string; icono: string }> = {
@@ -19,7 +21,7 @@ const ETIQUETA: Record<EstadoPaso, { texto: string; clases: string; icono: strin
  * La puesta en marcha de la cuenta: lo que falta para que su agente de voz y su WhatsApp funcionen. A la persona dueña
  * le muestra qué hace Machea, qué le toca a ella y en qué va cada cosa. Quien no es dueño solo ve el avance.
  */
-export function PuestaEnMarcha({ alta, admin }: { alta: Alta; admin: boolean }) {
+export function PuestaEnMarcha({ alta, admin, empresa }: { alta: Alta; admin: boolean; empresa: string }) {
   const resumen = resumenAlta(alta);
   return (
     <section className="animate-subir rounded-xl border border-slate-200 bg-white p-5 shadow-sm" aria-labelledby="puesta-titulo">
@@ -37,13 +39,13 @@ export function PuestaEnMarcha({ alta, admin }: { alta: Alta; admin: boolean }) 
         <div className="h-full rounded-full bg-marca-500 transition-[width] duration-700 ease-out" style={{ width: `${resumen.porcentaje}%` }} />
       </div>
       <ol className="mt-4 space-y-3">
-        {PASOS.map((paso) => (alta[paso] ? <Fila key={paso} paso={paso} alta={alta} admin={admin} destacado={resumen.siguiente === paso} /> : null))}
+        {PASOS.map((paso) => (alta[paso] ? <Fila key={paso} paso={paso} alta={alta} admin={admin} empresa={empresa} destacado={resumen.siguiente === paso} /> : null))}
       </ol>
     </section>
   );
 }
 
-function Fila({ paso, alta, admin, destacado }: { paso: PasoAlta; alta: Alta; admin: boolean; destacado: boolean }) {
+function Fila({ paso, alta, admin, empresa, destacado }: { paso: PasoAlta; alta: Alta; admin: boolean; empresa: string; destacado: boolean }) {
   const def = DEFINICION[paso];
   const registro = alta[paso]!;
   const et = ETIQUETA[registro.estado];
@@ -78,6 +80,8 @@ function Fila({ paso, alta, admin, destacado }: { paso: PasoAlta; alta: Alta; ad
           {paso === "numero" ? <FormularioNumero /> : <BotonHecho paso={paso} />}
         </div>
       ) : null}
+      {paso === "agentes" && registro.estado === "error" && admin ? <BotonReintentar /> : null}
+      {paso === "plantillas" ? <Mensajes empresa={empresa} /> : null}
       {leToca && !admin ? <p className="mt-2 pl-11 text-sm text-slate-500">Esto lo hace quien creó la cuenta.</p> : null}
     </li>
   );
@@ -127,6 +131,69 @@ function FormularioNumero() {
         </p>
       ) : null}
     </form>
+  );
+}
+
+/** Los agentes no se pudieron crear: la persona dueña los vuelve a pedir sin escribirle a nadie. */
+function BotonReintentar() {
+  const router = useRouter();
+  const [error, setError] = useState<string | null>(null);
+  const [ocupado, iniciar] = useTransition();
+  return (
+    <div className="mt-3 pl-11">
+      <Boton
+        icono="RefreshCw"
+        cargando={ocupado}
+        onClick={() =>
+          iniciar(async () => {
+            setError(null);
+            const r = await reintentarAgentes();
+            if (!r.ok) setError(r.error ?? "No se pudieron pedir.");
+            else router.refresh();
+          })
+        }
+      >
+        Volver a intentar
+      </Boton>
+      {error ? (
+        <p role="alert" className="animate-bajar mt-2 w-fit rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700">
+          {error}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+/** Los mensajes ya redactados con el nombre de la empresa: los ve antes de que Machea los mande a aprobar a Meta. */
+function Mensajes({ empresa }: { empresa: string }) {
+  return (
+    <details className="group mt-3 pl-11">
+      <summary className="flex w-fit cursor-pointer list-none items-center gap-1.5 text-sm font-medium text-marca-700 hover:underline">
+        <Icono nombre="ChevronRight" className="size-4 transition-transform group-open:rotate-90" />
+        Ver tus mensajes
+      </summary>
+      <ul className="mt-3 grid gap-3 sm:grid-cols-2">
+        {mensajesDeWhatsApp(empresa).map((m) => (
+          <li key={m.nombre} className="flex flex-col rounded-lg border border-slate-200 bg-white p-3">
+            <p className="text-xs font-medium text-slate-500">{m.cuando}</p>
+            <p className="mt-1.5 flex-1 text-sm whitespace-pre-line text-slate-700">{m.cuerpo}</p>
+            <p className="mt-1.5 text-xs text-slate-500">{m.pie}</p>
+            <div className="mt-2">
+              <Boton
+                tamano="sm"
+                icono="Copy"
+                onClick={async () => {
+                  const ok = await navigator.clipboard.writeText(`${m.cuerpo}\n\n${m.pie}`).then(() => true, () => false);
+                  avisar(ok ? "Mensaje copiado." : "No se pudo copiar.");
+                }}
+              >
+                Copiar
+              </Boton>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </details>
   );
 }
 

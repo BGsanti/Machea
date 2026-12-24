@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
  */
 export async function GET(req: Request, { params }: { params: Promise<{ llamada: string }> }) {
   const usuario = await usuarioActual();
-  if (!usuario) return new Response("Inicie sesión.", { status: 401 });
+  if (!usuario) return new Response("Inicia sesión.", { status: 401 });
   const { llamada } = await params;
   const url = await conEmpresa(usuario.empresaId, () => urlDelAudio(llamada), usuario);
   if (!url) return new Response("No hay audio para esa llamada.", { status: 404 });

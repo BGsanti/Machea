@@ -33,7 +33,7 @@ export default async function Configuracion() {
         <div className="rounded-xl border border-slate-200 bg-white px-5 py-4 shadow-sm">
           <p className="text-xs text-slate-500">Configuración</p>
           <h1 className="text-xl font-semibold text-slate-800">Empresa</h1>
-          {!admin ? <p className="mt-1 text-sm text-slate-500">Solo el dueño de la cuenta puedes cambiar esta configuración.</p> : null}
+          {!admin ? <p className="mt-1 text-sm text-slate-500">Solo el dueño de la cuenta puede cambiar esta configuración.</p> : null}
         </div>
         <Tarjeta titulo="Empresa" icono={<Icono nombre="Building" className="size-4 text-slate-500" />}>
           <FormularioEmpresa
@@ -45,7 +45,7 @@ export default async function Configuracion() {
               .map((p) => ({ valor: p.id, etiqueta: p.etiqueta, descripcion: p.descripcion }))}
           />
         </Tarjeta>
-        {Object.keys(alta).length ? <PuestaEnMarcha alta={alta} admin={admin} /> : null}
+        {Object.keys(alta).length ? <PuestaEnMarcha alta={alta} admin={admin} empresa={config.nombreEmpresa} /> : null}
         <Tarjeta titulo="Equipo" icono={<Icono nombre="Users" className="size-4 text-slate-500" />}>
           <div className="flex flex-wrap items-center justify-between gap-3">
             <p className="text-sm text-slate-600">

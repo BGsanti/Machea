@@ -27,13 +27,13 @@ test("manda el secreto en la cabecera y la empresa en el cuerpo", async () => {
   const falso = (async (url: string, init: RequestInit) => { visto = { url, init }; return new Response("{}", { status: 202 }); }) as unknown as typeof fetch;
   const secreto = "s".repeat(30);
   await conSecreto(secreto, async () => {
-    assert.equal(await pedirAgentes({ cuentaId: CUENTA, nombre: "Casa Linda", sitio: "https://casalinda.co" }, falso), true);
+    assert.equal(await pedirAgentes({ cuentaId: CUENTA, nombre: "Casa Linda", sitio: "https://casalinda.co", ciudad: "Cali" }, falso), true);
   });
   assert.ok(visto);
   const v = visto as unknown as { url: string; init: RequestInit };
   assert.match(v.url, /\/api\/agentes\/aprovisionar$/);
   assert.equal((v.init.headers as Record<string, string>)["x-machea-secreto"], secreto);
-  assert.deepEqual(JSON.parse(String(v.init.body)), { cuentaId: CUENTA, nombre: "Casa Linda", sitio: "https://casalinda.co" });
+  assert.deepEqual(JSON.parse(String(v.init.body)), { cuentaId: CUENTA, nombre: "Casa Linda", sitio: "https://casalinda.co", ciudad: "Cali" });
 });
 
 test("un error del backend o de red no lanza", async () => {

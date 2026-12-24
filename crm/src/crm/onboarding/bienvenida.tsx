@@ -55,6 +55,7 @@ export function Bienvenida({ nombreInicial, persona, dias, leads }: { nombreInic
 
   const [sitio, setSitio] = useState("");
   const [nombre, setNombre] = useState(nombreInicial);
+  const [ciudad, setCiudad] = useState("");
   const [primario, setPrimario] = useState(COLORES_SUGERIDOS[0]!);
   const [acento, setAcento] = useState<string | null>(null);
   const [leyendo, setLeyendo] = useState(false);
@@ -100,7 +101,7 @@ export function Bienvenida({ nombreInicial, persona, dias, leads }: { nombreInic
   function terminar() {
     setError("");
     iniciar(async () => {
-      const r = await completarBienvenida({ nombre, sitio: sinSitio ? undefined : sitio, primario: color, acento, sistema, sistemaOtro, dolores });
+      const r = await completarBienvenida({ nombre, sitio: sinSitio ? undefined : sitio, ciudad, primario: color, acento, sistema, sistemaOtro, dolores });
       if (!r.ok) {
         setError(r.error ?? "No pudimos guardar tus respuestas. Inténtalo de nuevo.");
         return;
@@ -195,6 +196,10 @@ export function Bienvenida({ nombreInicial, persona, dias, leads }: { nombreInic
                       <input value={nombre} onChange={(e) => setNombre(e.target.value)} maxLength={80} className="mt-0.5 h-10 w-full rounded-lg border border-white/15 bg-white/8 px-3 text-base font-medium text-white focus:border-white/40 focus:outline-none" />
                     </label>
                   </div>
+                  <label className="mt-4 block">
+                    <span className="text-xs text-white/55">¿En qué ciudad vendes? (opcional)</span>
+                    <input value={ciudad} onChange={(e) => setCiudad(e.target.value)} maxLength={40} autoComplete="address-level2" placeholder="Bogotá" className="mt-0.5 h-10 w-full rounded-lg border border-white/15 bg-white/8 px-3 text-base text-white placeholder:text-white/35 focus:border-white/40 focus:outline-none" />
+                  </label>
                   <div className="mt-4">
                     <p className="text-xs text-white/55">{marca?.detectado ? "Color de tu marca (puedes cambiarlo)" : "Color de tu marca"}</p>
                     <div className="mt-2 flex flex-wrap items-center gap-2">

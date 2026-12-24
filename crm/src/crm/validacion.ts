@@ -45,7 +45,7 @@ export function convertirValor(
 ): { valor: Record<string, unknown> } | { error: string } {
   const bruto = leer(campo.nombre).trim();
   const vacio = bruto === "";
-  const requerido = () => ({ error: "Rellene este campo." });
+  const requerido = () => ({ error: "Completa este campo." });
 
   switch (campo.tipo) {
     case "casilla": {

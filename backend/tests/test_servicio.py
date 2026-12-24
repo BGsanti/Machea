@@ -178,6 +178,25 @@ class TestLlamar(Base):
         self.assertEqual(espia.call_args.kwargs["ip"], "9.9.9.9")
         self.assertEqual(len(FakeCliente.enviados), 1)
 
+    def test_la_llamada_sale_con_el_agente_de_la_empresa_si_lo_tiene(self):
+        from api import agentes
+        from api.almacen_acceso import AlmacenMemoria
+        propio, empresa = "11111111-2222-3333-4444-555555555555", "99999999-2222-3333-4444-555555555555"
+        alm = AlmacenMemoria()
+        alm.guardar_agente(empresa, "voz", "creado", propio, "v", None)
+        with mock.patch.object(agentes, "_registro", alm), mock.patch.object(m, "DAPTA_FLOW_WEBHOOK_URL", ""):
+            self.assertEqual(self.llamar(empresa_id=empresa).json()["payload_enviado"]["agente_id"], propio)
+            self.assertNotIn("agente_id", self.llamar().json()["payload_enviado"])
+
+    def test_la_ruta_publica_no_deja_elegir_el_agente(self):
+        cuerpo = {"nombre": "Ana", "telefono": "3001234567", "afiliado": False, "rango_ingreso": "x", "entorno_deseado": "",
+                  "agente_id": "11111111-2222-3333-4444-555555555555",
+                  "apartamento": {"nombre_proyecto": "P", "localidad": "Suba", "tipo_vivienda": "VIS", "precio_desde_cop": 1}}
+        with mock.patch.object(m, "DAPTA_FLOW_WEBHOOK_URL", ""):
+            r = self.c.post("/api/llamar?agente_id=11111111-2222-3333-4444-555555555555", json=cuerpo)
+        self.assertEqual(r.status_code, 200, r.text)
+        self.assertNotIn("agente_id", r.json()["payload_enviado"])
+
     def test_telefono_invalido(self):
         with mock.patch.object(m, "DAPTA_FLOW_WEBHOOK_URL", ""):
             self.assertEqual(self.llamar(telefono="1234567890").status_code, 400, "no es un móvil colombiano")

@@ -9,7 +9,9 @@ import { campoDe, obtenerObjeto } from "../objetos";
 import type { DefObjeto } from "../tipos";
 import { camposFormulario, convertirValor, validarCampos, validarFormulario } from "../validacion";
 import { type Conocidos, conocidosVacios, recordar, repetidoDe } from "./duplicados";
+import { completarFila, LIMITES_IMPORTACION, telefonoDeExcelDanado } from "../importacion";
 import { textoDeError } from "./errores";
+import { sinAcentos } from "./texto";
 import * as repo from "./repositorio";
 
 export interface EstadoAccion {
@@ -25,7 +27,7 @@ function defObjeto(objeto: string): DefObjeto {
   return def;
 }
 
-/** «Teléfono: Escriba un teléfono válido.»: en una importación, cada fila dice qué campo falló. */
+/** «Teléfono: Escribe un teléfono válido.»: en una importación, cada fila dice qué campo falló. */
 function erroresConEtiqueta(def: DefObjeto, errores: Record<string, string>): string {
   return Object.entries(errores)
     .map(([c, m]) => `${campoDe(def, c)?.etiqueta ?? c}: ${m}`)
@@ -105,6 +107,8 @@ export async function buscarOpciones(objeto: string, q: string): Promise<repo.Op
 
 export interface ResultadoImportacion extends EstadoAccion {
   creados: number;
+  /** De los fallidos, cuántos se omitieron porque ya estaban. */
+  repetidos: number;
   fallidos: { fila: number; mensaje: string }[];
 }
 
@@ -125,51 +129,61 @@ async function cargarConocidos(objeto: string): Promise<Conocidos | null> {
   return conocidos;
 }
 
-/** Importa filas ya asociadas a campos del objeto: [{ campo: valor }]. Las que ya existen (mismo teléfono o correo) se omiten. */
-export async function importarRegistros(objeto: string, filas: Record<string, string>[]): Promise<ResultadoImportacion> {
+/**
+ * Importa un lote de filas ya asociadas a campos del objeto: [{ campo: valor }]. Las que ya existen (mismo teléfono o
+ * correo) se omiten. `desde` es cuántas filas del archivo van antes de este lote, para decir el número de fila correcto.
+ */
+export async function importarRegistros(objeto: string, filas: Record<string, string>[], desde = 0): Promise<ResultadoImportacion> {
   const usuario = await requerirPermiso("importar");
   const def = defObjeto(objeto);
+  if (!def.acciones.importar) return { ok: false, creados: 0, repetidos: 0, fallidos: [], mensaje: "Este tipo de registro no se puede importar." };
+  if (filas.length > LIMITES_IMPORTACION.porLote) return { ok: false, creados: 0, repetidos: 0, fallidos: [], mensaje: "Son demasiadas filas a la vez." };
   const campos = camposFormulario(def).filter((c) => c.tipo !== "polimorfico");
   const fallidos: ResultadoImportacion["fallidos"] = [];
   let creados = 0;
+  let repetidos = 0;
   // En un CSV las búsquedas llegan por nombre ("Acme S.A.") y las listas por etiqueta ("Cliente").
   const esId = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
   const cacheBusqueda = new Map<string, string>();
-  for (const fila of filas) {
+  const conocidos = await cargarConocidos(objeto);
+  for (const [i, original] of filas.entries()) {
+    const numero = desde + i + 2;
+    const fila = completarFila(campos, original);
+    const errores: Record<string, string> = {};
     for (const c of campos) {
       const v = fila[c.nombre]?.trim();
       if (!v) continue;
+      if (c.tipo === "telefono" && telefonoDeExcelDanado(v)) errores[c.nombre] = "Excel recortó este número. Pon la columna como texto y vuelve a guardar el CSV.";
       if (c.tipo === "lista") {
-        const op = c.opciones?.find((o) => o.valor.toLowerCase() === v.toLowerCase() || o.etiqueta.toLowerCase() === v.toLowerCase());
+        const op = c.opciones?.find((o) => sinAcentos(o.valor) === sinAcentos(v) || sinAcentos(o.etiqueta) === sinAcentos(v));
         if (op) fila[c.nombre] = op.valor;
+        else errores[c.nombre] = `«${v.slice(0, 40)}» no está entre las opciones.`;
       }
       if (c.tipo === "busqueda" && c.objetoDestino && !esId.test(v)) {
-        const clave = `${c.objetoDestino}:${v.toLowerCase()}`;
+        const clave = `${c.objetoDestino}:${sinAcentos(v)}`;
         if (!cacheBusqueda.has(clave)) {
-          const opciones = await repo.buscarParaCampo(c.objetoDestino, v, 5);
-          const exacta = opciones.find((o) => o.nombre.toLowerCase() === v.toLowerCase()) ?? opciones[0];
-          cacheBusqueda.set(clave, exacta?.id ?? "");
+          // Solo el nombre exacto: con uno parecido la fila quedaría a nombre de otra persona o empresa.
+          const opciones = await repo.buscarParaCampo(c.objetoDestino, v, 20);
+          cacheBusqueda.set(clave, opciones.find((o) => sinAcentos(o.nombre) === sinAcentos(v))?.id ?? "");
         }
-        fila[c.nombre] = cacheBusqueda.get(clave) ?? "";
+        const id = cacheBusqueda.get(clave);
+        if (id) fila[c.nombre] = id;
+        else errores[c.nombre] = `No encontramos «${v.slice(0, 40)}».`;
       }
     }
-  }
-  const conocidos = await cargarConocidos(objeto);
-  let repetidos = 0;
-  for (const [i, fila] of filas.slice(0, 5000).entries()) {
     const r = validarCampos(
       campos,
       (n) => fila[n] ?? "",
       (n) => (fila[n] ?? "").split(/[;,]/).map((v) => v.trim()),
     );
-    if (!r.ok) {
-      fallidos.push({ fila: i + 2, mensaje: erroresConEtiqueta(def, r.errores) });
+    if (!r.ok || Object.keys(errores).length) {
+      fallidos.push({ fila: numero, mensaje: erroresConEtiqueta(def, { ...(r.ok ? {} : r.errores), ...errores }) });
       continue;
     }
     const yaExiste = conocidos ? repetidoDe(conocidos, { telefono: fila.telefono, email: fila.email }) : null;
     if (yaExiste) {
       repetidos++;
-      fallidos.push({ fila: i + 2, mensaje: `Omitida: ${yaExiste}` });
+      fallidos.push({ fila: numero, mensaje: `Omitida: ${yaExiste}` });
       continue;
     }
     try {
@@ -177,14 +191,9 @@ export async function importarRegistros(objeto: string, filas: Record<string, st
       creados++;
       if (conocidos) recordar(conocidos, { nombre: [fila.nombre, fila.apellidos].filter(Boolean).join(" ") || "esta misma importación", telefono: fila.telefono, email: fila.email });
     } catch (e) {
-      fallidos.push({ fila: i + 2, mensaje: e instanceof repo.ErrorValidacion ? erroresConEtiqueta(def, e.errores) : textoDeError(e) });
+      fallidos.push({ fila: numero, mensaje: e instanceof repo.ErrorValidacion ? erroresConEtiqueta(def, e.errores) : textoDeError(e) });
     }
   }
   revalidatePath("/", "layout");
-  return {
-    ok: creados > 0 || fallidos.length === repetidos,
-    creados,
-    fallidos: fallidos.slice(0, 50),
-    mensaje: `${creados} registros importados${repetidos ? `, ${repetidos} omitidos por repetidos` : ""}${fallidos.length - repetidos ? `, ${fallidos.length - repetidos} con errores` : ""}.`,
-  };
+  return { ok: creados > 0 || fallidos.length === repetidos, creados, repetidos, fallidos };
 }

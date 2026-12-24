@@ -89,16 +89,16 @@ export function ConectarFormulario({ slug, clave }: { slug: string; clave: strin
             <Copiable texto={script} etiqueta="El script" />
             <ol className="space-y-1.5 text-sm text-slate-600">
               <li>
-                <b className="text-slate-800">WordPress:</b> Apariencia → Editor (o el plugin «WPCode») → pegue el script antes de <code className="rounded bg-slate-100 px-1">&lt;/body&gt;</code>.
+                <b className="text-slate-800">WordPress:</b> Apariencia → Editor (o el plugin «WPCode») → pega el script antes de <code className="rounded bg-slate-100 px-1">&lt;/body&gt;</code>.
               </li>
               <li>
-                <b className="text-slate-800">Elementor:</b> agrega un widget «HTML» en la página del formulario y pegue el script.
+                <b className="text-slate-800">Elementor:</b> agrega un widget «HTML» en la página del formulario y pega el script.
               </li>
               <li>
-                <b className="text-slate-800">Wix:</b> Configuración → Código personalizado → Agregar código → pegue el script y elige «Cuerpo - final».
+                <b className="text-slate-800">Wix:</b> Configuración → Código personalizado → Agregar código → pega el script y elige «Cuerpo - final».
               </li>
               <li>
-                <b className="text-slate-800">Webflow o HTML propio:</b> pegue el script en el código de la página, antes de cerrar el cuerpo.
+                <b className="text-slate-800">Webflow o HTML propio:</b> pega el script en el código de la página, antes de cerrar el cuerpo.
               </li>
             </ol>
             <details className="rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-600">
@@ -132,7 +132,7 @@ export function ConectarFormulario({ slug, clave }: { slug: string; clave: strin
                 «Teléfono», «Celular», «Email», «Acepto»…
               </li>
               <li>
-                <b className="text-slate-800">Zapier o Make:</b> acción «Webhooks → POST», pegue la dirección y asigne cada campo. <b className="text-slate-800">Elementor Pro:</b> Acciones después del envío → Webhook.
+                <b className="text-slate-800">Zapier o Make:</b> acción «Webhooks → POST», pega la dirección y asigna cada campo. <b className="text-slate-800">Elementor Pro:</b> Acciones después del envío → Webhook.
               </li>
               <li>
                 <b className="text-slate-800">Respuesta:</b> <code className="rounded bg-slate-100 px-1">{`{"ok": true}`}</code> si entró; un 400 con el motivo si faltó algo.

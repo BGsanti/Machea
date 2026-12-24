@@ -4,7 +4,7 @@ import { and, count, eq, gte, lt, ne, notInArray, sql, sum } from "drizzle-orm";
 import { bd } from "@/db/cliente";
 import { empresaActual } from "@/db/empresa";
 import { candidatos, casos, eventos, formularios, oportunidades, tareas } from "@/db/esquema";
-import { soloVeLoSuyo } from "@/auth/permisos";
+import { puede, soloVeLoSuyo } from "@/auth/permisos";
 import type { Usuario } from "@/auth/sesion";
 import { Tarjeta } from "@/ui/basicos";
 import { Icono, IconoObjeto } from "@/ui/icono";
@@ -94,7 +94,7 @@ export async function PaginaInicio({ usuario, app, parametros = {} }: { usuario:
         saludo={saludo}
         nombre={usuario.nombre.split(" ")[0] ?? usuario.nombre}
         resumen={`${config.nombreEmpresa}: ${perfil.inicio.resumen}`}
-        accesos={perfil.inicio.acciones}
+        accesos={puede(usuario.rol, "escribir") ? perfil.inicio.acciones : perfil.inicio.acciones.filter((a) => !a.href.includes("nuevo=1"))}
       />
 
       {usuario.rol === "admin" ? <AvisoLeadsAtascados empresaId={empresaId} app={app} /> : null}
@@ -103,7 +103,7 @@ export async function PaginaInicio({ usuario, app, parametros = {} }: { usuario:
           equipo aparece cuando llega el primer lead. Con leads, el panel va primero y la guía queda debajo. */}
       {cuentaNueva ? null : <PanelGerente r={resumen} dias={dias} />}
 
-      {alta && usuario.rol === "admin" ? <PuestaEnMarcha alta={alta} admin /> : null}
+      {alta && usuario.rol === "admin" ? <PuestaEnMarcha alta={alta} admin empresa={config.nombreEmpresa} /> : null}
 
       {completos ? null : <PrimerosPasos pasos={pasos} esAdmin={usuario.rol === "admin"} sinLeads={cuentaNueva} oculto={primerosPasosOcultos} />}
 

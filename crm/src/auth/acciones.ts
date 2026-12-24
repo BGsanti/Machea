@@ -42,7 +42,7 @@ export async function iniciarSesion(_: EstadoLogin, formData: FormData): Promise
 
 /** Solo funciona mientras no exista ningún usuario: crea la empresa y su administrador (modo local). */
 export async function crearAdministrador(_: EstadoLogin, formData: FormData): Promise<EstadoLogin> {
-  if (await hayUsuarios()) return { error: "La cuenta de administrador ya existe. Inicie sesión." };
+  if (await hayUsuarios()) return { error: "La cuenta de administrador ya existe. Inicia sesión." };
   const datos = esquemaRegistro.safeParse({
     nombre: formData.get("nombre"),
     email: formData.get("email"),

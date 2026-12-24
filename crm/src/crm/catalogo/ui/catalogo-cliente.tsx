@@ -186,7 +186,8 @@ export function CatalogoCliente({ proyectos, catalogoSlug, urlMatch }: { proyect
                           </td>
                           <td className="px-3 py-2 text-slate-600">{[p.localidad, p.ciudad].filter(Boolean).join(", ") || "—"}</td>
                           <td className="px-3 py-2 text-slate-600">{pesos(p.precioDesde)}</td>
-                          <td className="px-3 py-2 text-slate-600">{p.tipoVivienda ? SEGMENTO[p.tipoVivienda] : "—"}</td>                        </tr>
+                          <td className="px-3 py-2 text-slate-600">{p.tipoVivienda ? SEGMENTO[p.tipoVivienda] : "—"}</td>
+                        </tr>
                       ))}
                     </tbody>
                   </table>

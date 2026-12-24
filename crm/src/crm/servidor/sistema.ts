@@ -90,7 +90,7 @@ export async function activarMarketing(activar: boolean): Promise<EstadoAccion> 
 }
 
 const esquemaConfig = z.object({
-  nombreEmpresa: z.string().trim().min(1, "Escribe el nombre de la empresa.").max(120),
+  nombreEmpresa: z.string().trim().min(1, "Escribe el nombre de la empresa.").max(120, "El nombre es muy largo: máximo 120 letras."),
   moneda: z.enum(["COP", "USD", "EUR", "MXN"]),
   pais: z.string().trim().max(80).optional(),
   impuestoPorcentaje: z.coerce.number().min(0).max(100),

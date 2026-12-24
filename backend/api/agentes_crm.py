@@ -2,7 +2,7 @@
 a este endpoint y aquí se crean sus agentes de voz y de texto en Dapta (api/agentes.py), ya con el nombre real de la
 empresa y su sitio (el registro solo guarda el usuario).
 
-  POST /api/agentes/aprovisionar      cabecera `X-Machea-Secreto`, cuerpo {cuentaId, nombre, sitio?}
+  POST /api/agentes/aprovisionar      cabecera `X-Machea-Secreto`, cuerpo {cuentaId, nombre, sitio?, ciudad?}
 
 Solo lo llama el servidor del CRM (nunca el navegador): el secreto es AGENTES_CRM_SECRET (24+ caracteres) y debe ser el
 mismo en Render y en el CRM. Sin él el endpoint responde 503. La creación en sí sigue apagada salvo AGENTES_AUTO=true
@@ -15,6 +15,8 @@ import json
 import logging
 import os
 import re
+import time
+import urllib.error
 import urllib.request
 from typing import Any, Dict, Optional, Tuple
 
@@ -41,6 +43,7 @@ class Entrada(BaseModel):
     cuentaId: str = Field(min_length=36, max_length=36)
     nombre: str = Field(min_length=1, max_length=80)
     sitio: str = Field(default="", max_length=120)
+    ciudad: str = Field(default="", max_length=40)
 
 
 def _secreto() -> str:
@@ -67,8 +70,12 @@ def _veredicto(resultados: Dict[str, Dict[str, Any]]) -> Tuple[str, str]:
     return "error", "No se pudo crear el agente de " + " y ".join(mal) + ". Machea lo revisa."
 
 
-def _avisar_al_crm(cuenta_id: str, estado: str, nota: str = "", abrir=urllib.request.urlopen) -> bool:
-    """Le dice al CRM cómo terminó el alta (paso «agentes» del estado de alta de la empresa). Nunca lanza."""
+ESPERAS_AVISO = (2, 10, 30)          # segundos entre intentos: el CRM puede estar desplegándose
+
+
+def _avisar_al_crm(cuenta_id: str, estado: str, nota: str = "", abrir=urllib.request.urlopen, dormir=time.sleep) -> bool:
+    """Le dice al CRM cómo terminó el alta (paso «agentes» del estado de alta de la empresa). Reintenta si el CRM no
+    responde o falla (5xx, 429); un 4xx no se arregla repitiendo. Corre en una tarea de fondo. Nunca lanza."""
     secreto = _secreto()
     if not secreto:
         return False
@@ -77,12 +84,24 @@ def _avisar_al_crm(cuenta_id: str, estado: str, nota: str = "", abrir=urllib.req
         cuerpo["nota"] = nota
     pedido = urllib.request.Request(_crm_url() + "/api/alta", data=json.dumps(cuerpo).encode(), method="POST",
                                     headers={"content-type": "application/json", "x-machea-secreto": secreto})
-    try:
-        with abrir(pedido, timeout=8) as r:
-            return 200 <= getattr(r, "status", 200) < 300
-    except Exception as exc:
-        logger.error("agentes: no se pudo avisar al CRM del alta de %s: %s", cuenta_id[:8], type(exc).__name__)
-        return False
+    motivo = ""
+    for espera in (*ESPERAS_AVISO, None):
+        try:
+            with abrir(pedido, timeout=8) as r:
+                if 200 <= getattr(r, "status", 200) < 300:
+                    return True
+                motivo = f"respondió {r.status}"
+        except urllib.error.HTTPError as exc:
+            motivo = f"respondió {exc.code}"
+            if exc.code < 500 and exc.code != 429:
+                break
+        except Exception as exc:
+            motivo = type(exc).__name__
+        if espera is not None:
+            dormir(espera)
+    logger.error("agentes: no se pudo avisar al CRM del alta de %s: %s", cuenta_id[:8], motivo)
+    metricas.registrar("agente_empresa", f"El CRM no recibió el aviso del alta de {cuenta_id[:8]} ({motivo})", "error")
+    return False
 
 
 def _crear(perfil: agentes.PerfilEmpresa) -> None:
@@ -121,7 +140,8 @@ def aprovisionar(datos: Entrada, tareas: BackgroundTasks,
     if not cuenta or cuenta.get("estado") != "aprobada" or cuenta.get("empresa_id"):
         raise HTTPException(404, {"codigo": "no_existe", "mensaje": "Esa empresa no existe o todavía no está aprobada."})
     perfil = agentes.PerfilEmpresa(cuenta_id=str(cuenta["id"]), nombre=datos.nombre.strip(),
-                                   tipo=str(cuenta.get("tipo") or "inmobiliaria"), sitio=datos.sitio.strip())
+                                   tipo=str(cuenta.get("tipo") or "inmobiliaria"), sitio=datos.sitio.strip(),
+                                   ciudad=datos.ciudad.strip() or "Bogotá")
     metricas.registrar("agente_empresa", f"Alta de agentes pedida por el CRM: {agentes.limpiar(perfil.nombre, 40)}", "info")
     tareas.add_task(_crear, perfil)
     return {"estado": "en_curso"}

@@ -16,6 +16,7 @@ export interface PedidoAgentes {
   cuentaId: string;
   nombre: string;
   sitio?: string | null;
+  ciudad?: string | null;
 }
 
 /** true si el backend aceptó el pedido (incluye «apagado»); false si no se pidió o falló. */
@@ -26,7 +27,7 @@ export async function pedirAgentes(p: PedidoAgentes, llamar: typeof fetch = fetc
     const r = await llamar(`${urlApi()}/api/agentes/aprovisionar`, {
       method: "POST",
       headers: { "content-type": "application/json", "x-machea-secreto": secreto },
-      body: JSON.stringify({ cuentaId: p.cuentaId, nombre: p.nombre, sitio: p.sitio ?? "" }),
+      body: JSON.stringify({ cuentaId: p.cuentaId, nombre: p.nombre, sitio: p.sitio ?? "", ciudad: p.ciudad ?? "" }),
       signal: AbortSignal.timeout(PLAZO_MS),
       cache: "no-store",
     });
