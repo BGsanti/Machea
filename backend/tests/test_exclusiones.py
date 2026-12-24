@@ -147,3 +147,54 @@ class TestCamila(Base):
 
 if __name__ == "__main__":
     unittest.main()
+
+class TestLlamadaInmediataConAutorizacion(Base):
+    """La casilla «llámame ahora» (design/legal/LLAMADAS_LEY_2300.md): fuera de horario solo salta la espera si el
+    servidor la tiene encendida, la versión es conocida y la persona la marcó."""
+
+    AUT = {"autoriza_llamada_inmediata": True, "version_autorizacion_llamada": "llamada-ahora-v1",
+           "texto_autorizacion_llamada": "Autorizo a Machea a llamarme ahora mismo.",
+           "autorizacion_llamada_en": "2026-12-23T22:00:00+00:00"}
+
+    def llamar(self, extra=None, encendida=True, en_horario=False):
+        env = {"LLAMADA_INMEDIATA_CON_AUTORIZACION": "1"} if encendida else {}
+        with mock.patch.dict(os.environ, env, clear=False), \
+                mock.patch.object(m, "_en_horario_de_llamadas", return_value=en_horario), \
+                mock.patch.object(m.llamadas, "guardar_solicitud") as guardar, \
+                mock.patch.object(m.horario, "proxima_ventana", return_value=MIERCOLES_10.replace(hour=7)):
+            if not encendida:
+                os.environ.pop("LLAMADA_INMEDIATA_CON_AUTORIZACION", None)
+            r = self.c.post("/api/llamar", json={**cuerpo(), **(extra or {})}, headers={"cf-connecting-ip": "1.1.1.1"})
+        return r.json(), guardar
+
+    def test_con_autorizacion_y_encendida_llama_ya_fuera_de_horario(self):
+        r, guardar = self.llamar(self.AUT)
+        self.assertEqual(r["status"], "enviado")
+        self.assertEqual(len(FakeCliente.enviados), 1)
+        self.assertEqual(programados.almacen().filas, [])
+        fila = guardar.call_args[0][0]
+        self.assertTrue(fila["autoriza_llamada_inmediata"])
+        self.assertEqual(fila["version_autorizacion_llamada"], "llamada-ahora-v1")
+        self.assertIn("llamarme ahora mismo", fila["texto_autorizacion_llamada"])
+
+    def test_apagada_no_salta_el_horario(self):
+        r, _ = self.llamar(self.AUT, encendida=False)
+        self.assertEqual(r["status"], "programada")
+        self.assertEqual(FakeCliente.enviados, [])
+
+    def test_sin_marcar_la_casilla_se_programa(self):
+        r, _ = self.llamar({"autoriza_llamada_inmediata": False, "version_autorizacion_llamada": "llamada-ahora-v1"})
+        self.assertEqual(r["status"], "programada")
+
+    def test_version_desconocida_no_vale(self):
+        r, _ = self.llamar({**self.AUT, "version_autorizacion_llamada": "inventada-v9"})
+        self.assertEqual(r["status"], "programada")
+
+    def test_sin_version_no_vale(self):
+        r, _ = self.llamar({"autoriza_llamada_inmediata": True})
+        self.assertEqual(r["status"], "programada")
+
+    def test_en_horario_no_guarda_la_prueba_si_no_la_marco(self):
+        r, guardar = self.llamar(en_horario=True)
+        self.assertEqual(r["status"], "enviado")
+        self.assertNotIn("autoriza_llamada_inmediata", guardar.call_args[0][0])

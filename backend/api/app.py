@@ -27,7 +27,7 @@ from typing import Any, List, Optional, Union
 from fastapi import BackgroundTasks, FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 logger = logging.getLogger("uvicorn.error")
 
@@ -448,7 +448,28 @@ class SolicitudLlamada(BaseModel):
     # Mientras el formulario no la pida, llega vacía y el lead no se comparte por el proyecto.
     autoriza_compartir: Optional[bool] = None
     version_autorizacion: Optional[str] = None
+    # Casilla aparte y opcional del formulario: «llámame ahora mismo, también fuera del horario habitual». Solo
+    # cuenta si el servidor la tiene encendida (LLAMADA_INMEDIATA_CON_AUTORIZACION=1) y la versión es conocida.
+    autoriza_llamada_inmediata: Optional[bool] = None
+    version_autorizacion_llamada: Optional[str] = Field(default=None, max_length=40)
+    texto_autorizacion_llamada: Optional[str] = Field(default=None, max_length=700)
+    autorizacion_llamada_en: Optional[str] = Field(default=None, max_length=40)
     apartamento: ApartamentoLlamada
+
+
+# Versiones del texto de la casilla que el servidor reconoce (frontend/public/experiencia/js/consentimiento.js).
+VERSIONES_LLAMADA_AHORA = {"llamada-ahora-v1"}
+
+
+def _llamada_inmediata_activa() -> bool:
+    """Apagado por defecto: se enciende solo cuando legal confirmó que la autorización expresa permite llamar fuera
+    de horario (design/legal/LLAMADAS_LEY_2300.md, pregunta 2 para el abogado)."""
+    return os.environ.get("LLAMADA_INMEDIATA_CON_AUTORIZACION", "").strip() == "1"
+
+
+def _autorizo_llamada_ahora(payload: "SolicitudLlamada") -> bool:
+    return bool(_llamada_inmediata_activa() and payload.autoriza_llamada_inmediata is True
+                and (payload.version_autorizacion_llamada or "") in VERSIONES_LLAMADA_AHORA)
 
 
 def _en_horario_de_llamadas() -> bool:
@@ -514,7 +535,9 @@ def api_llamar(payload: SolicitudLlamada, request: Request, tareas: BackgroundTa
         tipo_operacion=payload.tipo_operacion,
         tipo_inmueble=payload.tipo_inmueble, id_proyecto=str(apto.id_proyecto) if apto.id_proyecto is not None else None,
         nombre_proyecto=apto.nombre_proyecto, autoriza_compartir=payload.autoriza_compartir,
-        version_autorizacion=payload.version_autorizacion)
+        version_autorizacion=payload.version_autorizacion,
+        autorizacion_llamada=({"version": payload.version_autorizacion_llamada, "texto": payload.texto_autorizacion_llamada,
+                               "en": payload.autorizacion_llamada_en} if _autorizo_llamada_ahora(payload) else None))
 
     payload_dapta: dict[str, Any] = {
         # El nombre llega al prompt de Manuela: se limpia de todo lo que no sea un nombre.
@@ -581,7 +604,11 @@ def api_llamar(payload: SolicitudLlamada, request: Request, tareas: BackgroundTa
     exclusiones.readmitir(telefono_e164)
 
     # Ley 2300: fuera de su horario no se llama. Se programa para cuando abra y se le dice a la persona cuándo.
-    if not _en_horario_de_llamadas():
+    # Excepción: la persona marcó la casilla aparte de «llámame ahora» (y el servidor la tiene encendida).
+    if not _en_horario_de_llamadas() and _autorizo_llamada_ahora(payload):
+        metricas.registrar("llamada_con_autorizacion", "Llamada inmediata fuera de horario, con autorización expresa · "
+                           f"{enmascarar_telefono(telefono_e164)}", "info")
+    elif not _en_horario_de_llamadas():
         cuando = horario.proxima_ventana()
         if not programados.programar("llamada", telefono_e164, {"dapta": payload_dapta, "solicitud": solicitud}, cuando):
             reserva.liberar()

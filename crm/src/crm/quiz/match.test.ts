@@ -208,6 +208,25 @@ test("llamar: usa los datos del proyecto guardados en el CRM y la IP de la perso
   assert.equal((await m.match.llamadaDelQuiz(slug2, pedido, ipNueva())).status, 400, "Suba Park no es de la otra empresa");
 });
 
+test("llamar: la casilla «llámame ahora» viaja al backend con su prueba (versión, texto y hora) y solo si es booleana/corta", async () => {
+  respuesta = { status: 200, datos: { status: "mock_enqueued" } };
+  pedidos = [];
+  const pedido = {
+    nombre: "Ana Pérez", telefono: "3001234567", apartamento: { id_proyecto: ids["Suba Park"] },
+    autoriza_llamada_inmediata: true, version_autorizacion_llamada: "llamada-ahora-v1",
+    texto_autorizacion_llamada: "Autorizo a Machea a llamarme ahora mismo.", autorizacion_llamada_en: "2026-12-23T22:00:00.000Z",
+  };
+  assert.equal((await m.match.llamadaDelQuiz(slug1, pedido, ipNueva())).status, 200);
+  const enviado = pedidos[0]!.cuerpo as Record<string, unknown>;
+  assert.equal(enviado.autoriza_llamada_inmediata, true);
+  assert.equal(enviado.version_autorizacion_llamada, "llamada-ahora-v1");
+  assert.equal(enviado.texto_autorizacion_llamada, "Autorizo a Machea a llamarme ahora mismo.");
+  pedidos = [];
+  const mala = await m.match.llamadaDelQuiz(slug1, { ...pedido, texto_autorizacion_llamada: "x".repeat(701) }, ipNueva());
+  assert.equal(mala.status, 400);
+  assert.equal(pedidos.length, 0);
+});
+
 test("llamar: el formulario de una página de proyecto pide la llamada solo si marcó la casilla", async () => {
   respuesta = { status: 200, datos: { status: "mock_enqueued" } };
   const envio = (llamar: boolean) => ({

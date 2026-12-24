@@ -37,6 +37,8 @@
       consent: false,
       // Cuándo marcó la casilla del registro: va con la autorización que se guarda (js/datos.js).
       consentEn: null,
+      // Casilla aparte «llámame ahora» (js/consentimiento.js): { version, texto, aceptadaEn } o null.
+      llamadaAhora: null,
       // Hoja "Antes de llamarte" abierta (templates.js, permisoLlamada): { id, aceptado }.
       permiso: null,
       // Lo que autorizó en esa hoja, para la llamada (js/llamada.js): { version, texto } o null.
@@ -392,6 +394,18 @@
         state.consent = !state.consent;
         state.consentEn = state.consent ? new Date().toISOString() : null;
         break;
+
+      case 'toggleLlamadaAhora': {
+        var CA = window.GDF.consentimiento;
+        if (!CA || !CA.llamadaAhoraActiva()) return false;
+        if (state.llamadaAhora) {
+          state.llamadaAhora = null;
+        } else {
+          var ca = CA.llamadaAhora();
+          state.llamadaAhora = { version: ca.version, texto: ca.texto, aceptadaEn: new Date().toISOString() };
+        }
+        break;
+      }
 
       case 'startQuiz': {
         // La cédula ya no se pide (decisión de Diego, 2026-10-04): la persona

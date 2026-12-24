@@ -36,6 +36,7 @@ Aquí solo se documentan los **nombres** y para qué sirven, nunca los valores. 
 | `DAPTA_CAPTACION_FLOW_URL` | Flow de Dapta que hace las llamadas de captación de Camila | Sí |
 | `CAPTACION_API_KEY` | Clave (24+) para operar la captación desde scripts, cabecera `X-Captacion-Key` | Sí |
 | `CAPTACION_LLAMAR_DEMOS` | `true` enciende la llamada de demo de Camila (apagada por defecto) | No |
+| `LLAMADA_INMEDIATA_CON_AUTORIZACION` | `1` deja que Manuela llame **ya**, también fuera del horario, a quien marcó la casilla aparte «llámame ahora». Apagada por defecto; encender solo con el visto bueno de legal y la migración `20261223120000` aplicada | No |
 | `CAPTACION_LLAMADAS_DIA` | Tope diario de llamadas de captación (por defecto 60) | No |
 
 ### Cuentas y administración

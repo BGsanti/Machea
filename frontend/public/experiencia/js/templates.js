@@ -326,10 +326,27 @@
       '</label>' +
       '<p class="gdf-reg-error" id="consentError">' + ic('alerta', { tam: 14 }) + '<span>Necesitamos tu autorización para continuar.</span></p>' +
       '</div>' +
+      casillaLlamadaAhora(state) +
       '<button class="gdf-btn-primary' + (v.ok ? ' enabled' : '') + '" data-action="startQuiz" aria-disabled="' + (v.ok ? 'false' : 'true') + '">' +
       'Empezar ' + ic('flecha-derecha') + '</button>' +
       '<p class="gdf-hint" aria-live="polite">' + (v.ok ? 'Todo listo.' : 'Completa los campos para continuar.') + '</p>' +
       '</div>' +
+      '</div>'
+    );
+  }
+
+  // La casilla aparte «llámame ahora» (opcional, apagada por config): js/consentimiento.js.
+  function casillaLlamadaAhora(state) {
+    var C = window.GDF.consentimiento;
+    if (!C || !C.llamadaAhoraActiva()) return '';
+    var marcada = !!state.llamadaAhora;
+    return (
+      '<div class="gdf-reg-campo" data-campo="llamadaAhora">' +
+      '<label class="gdf-consent gdf-consent--ahora" data-action="toggleLlamadaAhora" role="checkbox" tabindex="0"' +
+      ' aria-checked="' + (marcada ? 'true' : 'false') + '">' +
+      '<span class="box' + (marcada ? ' checked' : '') + '">' + (marcada ? ic('check') : '') + '</span>' +
+      '<span class="text">' + C.llamadaAhora().html + '</span>' +
+      '</label>' +
       '</div>'
     );
   }
@@ -409,6 +426,7 @@
       // El texto legal sale de js/consentimiento.js (versionado), no del copy de la marca.
       '<span class="text">' + window.GDF.consentimiento.registro().html + '</span>' +
       '</label>' +
+      casillaLlamadaAhora(state) +
       '<button class="gdf-btn-primary' + (canStart ? ' enabled' : '') + '" data-action="startQuiz">Empezar a construir ' + ic('flecha-derecha') + '</button>' +
       '<p class="gdf-hint">Completa nombres, apellidos, correo, teléfono y consentimiento para continuar.</p>' +
       '</div>'

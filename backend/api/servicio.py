@@ -216,6 +216,10 @@ class PedidoLlamada(BaseModel):
     entorno_deseado: Optional[str] = Field(default=None, max_length=300)
     autoriza_compartir: Optional[bool] = None
     version_autorizacion: Optional[str] = Field(default=None, max_length=40)
+    autoriza_llamada_inmediata: Optional[bool] = None
+    version_autorizacion_llamada: Optional[str] = Field(default=None, max_length=40)
+    texto_autorizacion_llamada: Optional[str] = Field(default=None, max_length=700)
+    autorizacion_llamada_en: Optional[str] = Field(default=None, max_length=40)
 
     @field_validator("ip_visitante")
     @classmethod
@@ -239,6 +243,10 @@ def servicio_llamar(pedido: PedidoLlamada, tareas: BackgroundTasks):
         entorno_deseado=pedido.entorno_deseado or "",
         autoriza_compartir=pedido.autoriza_compartir,
         version_autorizacion=pedido.version_autorizacion,
+        autoriza_llamada_inmediata=pedido.autoriza_llamada_inmediata,
+        version_autorizacion_llamada=pedido.version_autorizacion_llamada,
+        texto_autorizacion_llamada=pedido.texto_autorizacion_llamada,
+        autorizacion_llamada_en=pedido.autorizacion_llamada_en,
         # Sin marca: Manuela se presenta como Machea, igual que en el formulario de siempre.
         apartamento=principal.ApartamentoLlamada(
             nombre_proyecto=p.nombre,

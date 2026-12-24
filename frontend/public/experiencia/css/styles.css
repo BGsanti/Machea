@@ -1679,6 +1679,16 @@ a.pt-flink:hover {
   color: var(--tinta-media);
   line-height: 1.45;
 }
+/* Casilla aparte «llámame ahora» (opcional): se lee como otra autorización, no como parte de la del registro. */
+.gdf-consent--ahora {
+  margin-top: -8px;
+}
+.gdf-consent .gdf-opcional {
+  white-space: nowrap;
+  font-weight: 700;
+  color: var(--tinta-media);
+  opacity: 0.8;
+}
 
 .gdf-btn-primary {
   width: 100%;
