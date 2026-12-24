@@ -79,6 +79,7 @@ Acepta JSON o formulario clásico (`application/x-www-form-urlencoded`):
 | `interes` | No | Nombre del proyecto |
 | `llamar` | No | `si` para pedir la llamada (ver más abajo) |
 | `fuente`, `pagina` | No | De dónde vino |
+| `utm_source`, `utm_medium`, `utm_campaign`, `utm_content`, `utm_term`, `fbclid`, `fbp`, `fbc`, `event_id` | No | Atribución del anuncio y del píxel de Meta (ver [Pixel y API de Conversiones](../meta/pixel-capi.html)). El script los manda solo |
 
 Los nombres se entienden con **alias**, sin acentos ni mayúsculas: `Teléfono`, `Celular`, `phone`, `whatsapp`, `Email`, `Message`, `Acepto`, `Proyecto`… Así un Zapier o un Elementor Pro funcionan sin renombrar nada. Lo que no se reconoce se ignora: no entra al lead.
 

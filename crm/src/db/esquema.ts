@@ -246,6 +246,11 @@ export const candidatos = crm.table(
     asignadoEn: marcaTiempo(),
     /** La primera vez que alguien lo contactó (resultado de llamada, cambio de estado). */
     primerContactoEn: marcaTiempo(),
+    /**
+     * De qué anuncio o página vino (utm_*, fbclid, cookies _fbp/_fbc, id del evento del píxel): lo que Meta necesita para
+     * unir este lead con su anuncio al avisarle lo que pasó después (src/crm/meta/).
+     */
+    atribucion: jsonb().$type<Record<string, string>>(),
   },
   (t) => [
     index().on(t.apellidos),
@@ -771,6 +776,42 @@ export const fotosProyecto = crm.table(
     creadoEn: marcaTiempo().notNull().defaultNow(),
   },
   (t) => [index().on(t.proyectoId), uniqueIndex().on(t.llave)],
+);
+
+/**
+ * La conexión de cada empresa con Meta: su píxel (dataset) y el token de la API de Conversiones. Con esto el CRM le
+ * avisa a Meta qué leads llegaron, se calificaron, agendaron o compraron (src/crm/meta/). El token va CIFRADO.
+ */
+export const metaConexiones = crm.table("meta_conexiones", {
+  empresaId: uuid()
+    .primaryKey()
+    .references(() => empresas.id, { onDelete: "cascade" }),
+  pixelId: text().notNull(),
+  /** AES-256-GCM (src/crm/meta/cifrado.ts); nunca se devuelve al navegador. */
+  tokenCifrado: text().notNull(),
+  /** El «código de prueba» del Administrador de eventos: con él los envíos de prueba no se mezclan con los reales. */
+  codigoPrueba: text(),
+  activo: boolean().notNull().default(true),
+  creadoEn: marcaTiempo().notNull().defaultNow(),
+  actualizadoEn: marcaTiempo().notNull().defaultNow(),
+  ultimoEnvioEn: marcaTiempo(),
+  ultimoError: text(),
+});
+
+/** Bitácora de lo que el CRM le mandó a Meta: sirve para ver qué pasó y para no repetir un evento. */
+export const metaEnvios = crm.table(
+  "meta_envios",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    empresaId: empresa(),
+    candidatoId: uuid().references(() => candidatos.id, { onDelete: "set null" }),
+    evento: text().notNull(),
+    eventId: text().notNull(),
+    estado: text().$type<"ok" | "error" | "prueba">().notNull(),
+    detalle: text(),
+    creadoEn: marcaTiempo().notNull().defaultNow(),
+  },
+  (t) => [index().on(t.empresaId, t.creadoEn), index().on(t.candidatoId, t.evento)],
 );
 
 /**

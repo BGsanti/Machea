@@ -18,7 +18,7 @@ Actualizado el **23 de diciembre de 2026**. Los pilotos arrancan el **13 de ener
 | Lista de exclusión y horario legal | <span class="badge ok">Existe hoy</span> | Ley 2300 |
 | WhatsApp propio por empresa (modo B) | <span class="badge plan">Planeado</span> | Espera la constitución de Machea |
 | Meta Lead Ads → CRM | <span class="badge plan">Planeado</span> | Espera App Review |
-| Pixel y API de Conversiones | <span class="badge plan">Planeado</span> | Se puede hacer sin App Review |
+| Pixel y API de Conversiones | <span class="badge ok">Hoy</span> | En el CRM (Configuración → Meta). Pide correr la migración `0011_meta_pixel`. Sin App Review: la empresa pega su ID de píxel y su token |
 | Instagram y Messenger | <span class="badge plan">Planeado</span> | Segunda fase |
 
 ## Para el 13 de enero (camino mínimo)

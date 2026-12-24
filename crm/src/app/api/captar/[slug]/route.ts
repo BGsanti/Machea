@@ -37,7 +37,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ slug: s
   }
   const clave = new URL(req.url).searchParams.get("clave") ?? req.headers.get("x-machea-clave");
   try {
-    const r = await leadExterno(slug, crudo, ipDe(req), claveValida(slug, clave));
+    const r = await leadExterno(slug, crudo, ipDe(req), claveValida(slug, clave), req.headers.get("user-agent"));
     return json(r.status, r.datos);
   } catch (e) {
     console.error("[captacion] error inesperado:", e);

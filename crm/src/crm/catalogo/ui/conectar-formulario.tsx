@@ -10,7 +10,7 @@ import { activarCaptacion } from "../servidor";
 const RAIZ = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
 
 /** Un bloque de código de una línea (o varias) con su botón de copiar. */
-function Copiable({ texto, etiqueta }: { texto: string; etiqueta: string }) {
+export function Copiable({ texto, etiqueta }: { texto: string; etiqueta: string }) {
   return (
     <div className="group/codigo relative">
       <pre className="desplazable overflow-x-auto rounded-lg bg-slate-900 px-3.5 py-3 pr-24 text-[12px] leading-relaxed text-slate-100">
