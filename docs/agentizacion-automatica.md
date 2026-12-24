@@ -18,8 +18,23 @@ Migración `20261217120000_agentes_cliente.sql` en Supabase, y en Render: `AGENT
 
 **Desde el CRM (alta con el nombre real).** Las pruebas gratis se aprueban solas (`_activar_prueba`) y esa vía no pasa por `al_aprobar`, así que los agentes no salen de ahí. Salen cuando la empresa termina su bienvenida en el CRM: `completarBienvenida` llama a `POST /api/agentes/aprovisionar` (`backend/api/agentes_crm.py`) con el nombre y el sitio que la empresa escribió. Necesita **el mismo `AGENTES_CRM_SECRET` (24+ caracteres) en Render y en el CRM (Vercel `machea2`)**, y en el CRM opcionalmente `MACHEA_API_URL` (por defecto `https://machea-api.onrender.com`). Sin el secreto el endpoint responde 503 y el CRM no pide nada; con `AGENTES_AUTO` apagado responde `apagado`. Repetir el pedido no crea otro agente.
 
+**Cuando termina (aviso al CRM).** Al acabar de crear la voz y el texto (o al fallar), el backend llama a `POST {CRM_URL}/api/alta` (por defecto `https://www.machea.co/crm/api/alta`, con el mismo secreto en la cabecera `x-machea-secreto`) y el paso «agentes» del estado de alta de esa empresa pasa a `listo` o a `error`. En `error` la nota dice qué canal falló (voz, texto o los dos) y nunca trae datos internos de Dapta. Si el aviso mismo falla, solo queda en el registro del servidor y el paso sigue en «lo estamos resolviendo»: se corrige a mano con el mismo `POST /crm/api/alta`.
+
+## El estado de alta de cada empresa (CRM)
+Tarjeta «Puesta en marcha de tu cuenta» en Inicio (hasta completarla) y en Configuración. Cuatro pasos guardados en `configuracion.onboarding.alta`, sin migración:
+
+| Paso | Quién | Se automatiza hoy |
+|---|---|---|
+| `agentes` | Machea | Sí: se crean al terminar la bienvenida y el backend marca `listo` |
+| `numero` | La empresa | No: la empresa escribe su número colombiano y Machea lo verifica con una llamada (en el panel de Dapta) |
+| `whatsapp` | La empresa | No: se conecta en una llamada de unos 15 minutos con el equipo |
+| `plantillas` | Machea | No: Meta aprueba cada mensaje (horas a días) |
+
+La empresa solo puede dejar un paso en «revisión»; **solo Machea lo pasa a `listo`**, con `POST /crm/api/alta` `{empresaId, paso, estado, nota?}` y el secreto. Cuando la empresa envía su número o marca un paso, el CRM avisa al equipo en el webhook `ALTA_AVISO_URL` (opcional, https). Para el WhatsApp propio por empresa sin depender de Dapta ver las tareas de ClickUp «WhatsApp propio por empresa» (Meta Tech Provider vía Twilio); requiere que Machea esté constituida.
+
 ## Lo que falta
 - El registro no pide nombre de empresa, ciudad, sitio ni proyectos: hoy el nombre sale del usuario. Hay que pedirlos en el alta.
+- Que el aviso al CRM se reintente si falla (hoy se intenta una vez y se registra el error).
 - Botón «reintentar» en /admin (hoy el estado `error` queda en la tabla y en la actividad; reaprobar la cuenta no reintenta porque la cuenta ya está aprobada: usar `agentes.aprovisionar_todo` desde un script).
 - Que el flow `Machea - Disparador de llamadas` reciba el `agent_id` de la empresa y llame con ese agente en vez de la única Manuela.
 - La línea de WhatsApp, las plantillas de Meta y el número de teléfono: dashboard de Dapta/Meta, no se pueden automatizar por MCP.
