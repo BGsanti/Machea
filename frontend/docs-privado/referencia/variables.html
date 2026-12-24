@@ -283,6 +283,16 @@
 <td style="text-align: center;">Sí</td>
 </tr>
 <tr>
+<td><code>META_CIFRADO_CLAVE</code></td>
+<td>Clave para cifrar el token de Meta de cada empresa (16+ caracteres). Si no existe, el CRM usa <code>AUTH_SECRET</code>. <strong>Cambiarla invalida los tokens guardados: cada empresa debe pegarlo otra vez</strong></td>
+<td style="text-align: center;">Sí</td>
+</tr>
+<tr>
+<td><code>META_GRAPH_VERSION</code></td>
+<td>Versión de la Graph API para la API de Conversiones (por defecto <code>v23.0</code>)</td>
+<td style="text-align: center;">No</td>
+</tr>
+<tr>
 <td><code>CRM_SALUD_CLAVE</code></td>
 <td>Clave opcional del chequeo de salud con detalle</td>
 <td style="text-align: center;">Sí</td>
@@ -304,7 +314,7 @@
 </ol>
     </article>
     <nav class="pager" aria-label="Páginas vecinas"><a class="ant" href="../referencia/endpoints.html"><span>← Anterior</span><b>Endpoints</b></a><a class="sig" href="../referencia/seguridad.html"><span>Siguiente →</span><b>Seguridad y datos personales</b></a></nav>
-    <footer class="pie">Documentación interna de Machea · Actualizada el 23/12/2026 · <a href="../referencia/estado.html">Estado y pendientes</a></footer>
+    <footer class="pie">Documentación interna de Machea · Actualizada el 24/12/2026 · <a href="../referencia/estado.html">Estado y pendientes</a></footer>
   </main>
   <aside class="der" aria-label="En esta página"><p class="toc-t">En esta página</p><ul><li><a href="#backend-render">Backend (Render)</a><ul><li><a href="#agentes-y-dapta">Agentes y Dapta</a></li><li><a href="#demo-correo-y-topes">Demo, correo y topes</a></li><li><a href="#cuentas-y-administracion">Cuentas y administración</a></li><li><a href="#meta-planeado">Meta Planeado</a></li></ul></li><li><a href="#crm-vercel-proyecto-machea2">CRM (Vercel, proyecto machea2)</a></li><li><a href="#como-rotar-un-secreto">Cómo rotar un secreto</a></li></ul></aside>
 </div>

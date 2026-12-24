@@ -68,7 +68,7 @@ Hay dos servicios con dominios distintos:
 | POST | `/crm/api/quiz/{slug}/recomendar` | Matches para unas respuestas | Mismo origen + topes | <span class="badge ok">Hoy</span> |
 | POST | `/crm/api/quiz/{slug}/leads` | Guardar el lead de la empresa | Mismo origen + topes + autorización | <span class="badge ok">Hoy</span> |
 | POST | `/crm/api/quiz/{slug}/llamar` | Pedir que Manuela llame a esa persona | Mismo origen + topes | <span class="badge ok">Hoy</span> |
-| GET | `/crm/api/captar/{slug}/script.js` | Script que se pega en el sitio de la empresa | Pública | <span class="badge ok">Hoy</span> |
+| GET | `/crm/api/captar/{slug}/script.js` | Script que se pega en el sitio de la empresa (captación + píxel de Meta si lo conectó) | Pública | <span class="badge ok">Hoy</span> |
 | POST | `/crm/api/captar/{slug}` | Lead del formulario nativo de la empresa (script o webhook) | Autorización + topes; webhook con clave | <span class="badge ok">Hoy</span> |
 | POST | `/crm/api/alta` | Cambiar un paso del estado de alta | `x-machea-secreto` | <span class="badge ok">Hoy</span> |
 | POST | `/crm/api/cron/bandeja` | Procesar la bandeja de leads de todas las empresas | `Authorization: Bearer CRON_SECRET` | <span class="badge ok">Hoy</span> |

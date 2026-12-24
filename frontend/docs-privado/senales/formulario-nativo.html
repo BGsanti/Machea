@@ -166,6 +166,11 @@ GET  https://www.machea.co/crm/api/captar/{slug}/script.js
 <td>No</td>
 <td>De dónde vino</td>
 </tr>
+<tr>
+<td><code>utm_source</code>, <code>utm_medium</code>, <code>utm_campaign</code>, <code>utm_content</code>, <code>utm_term</code>, <code>fbclid</code>, <code>fbp</code>, <code>fbc</code>, <code>event_id</code></td>
+<td>No</td>
+<td>Atribución del anuncio y del píxel de Meta (ver <a href="../meta/pixel-capi.html">Pixel y API de Conversiones</a>). El script los manda solo</td>
+</tr>
 </tbody>
 </table>
 <p>Los nombres se entienden con <strong>alias</strong>, sin acentos ni mayúsculas: <code>Teléfono</code>, <code>Celular</code>, <code>phone</code>, <code>whatsapp</code>, <code>Email</code>, <code>Message</code>, <code>Acepto</code>, <code>Proyecto</code>… Así un Zapier o un Elementor Pro funcionan sin renombrar nada. Lo que no se reconoce se ignora: no entra al lead.</p>
@@ -273,7 +278,7 @@ GET  https://www.machea.co/crm/api/captar/{slug}/script.js
 </ul>
     </article>
     <nav class="pager" aria-label="Páginas vecinas"><a class="ant" href="../senales/formulario-match.html"><span>← Anterior</span><b>Formulario de match</b></a><a class="sig" href="../senales/landing-demo.html"><span>Siguiente →</span><b>Landing y demo con marca</b></a></nav>
-    <footer class="pie">Documentación interna de Machea · Actualizada el 23/12/2026 · <a href="../referencia/estado.html">Estado y pendientes</a></footer>
+    <footer class="pie">Documentación interna de Machea · Actualizada el 24/12/2026 · <a href="../referencia/estado.html">Estado y pendientes</a></footer>
   </main>
   <aside class="der" aria-label="En esta página"><p class="toc-t">En esta página</p><ul><li><a href="#1-el-script">1. El script</a></li><li><a href="#2-el-webhook">2. El webhook</a></li><li><a href="#que-pasa-con-el-lead">Qué pasa con el lead</a></li><li><a href="#la-llamada-al-enviar">La llamada al enviar</a></li><li><a href="#limites-y-defensas">Límites y defensas</a></li><li><a href="#probarlo">Probarlo</a></li><li><a href="#donde-esta-en-el-codigo">Dónde está en el código</a></li></ul></aside>
 </div>

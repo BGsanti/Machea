@@ -33,7 +33,7 @@
   <main class="art" id="contenido">
     <article>
       <h1 id="pixel-y-api-de-conversiones">Pixel y API de Conversiones</h1>
-<p><span class="badge plan">Planeado</span></p>
+<p><span class="badge ok">Existe hoy</span> en el CRM (necesita la migración <code>0011_meta_pixel</code>).</p>
 <p>Meta optimiza los anuncios de una empresa según los eventos que recibe: <code>Lead</code> (dejó sus datos), <code>Schedule</code> (agendó una visita), <code>Purchase</code> (compró). Para que esa señal sea confiable y no se pierda por bloqueadores de anuncios, se envía <strong>dos veces</strong>: desde el navegador (<strong>Pixel</strong>) y desde el servidor (<strong>API de Conversiones</strong>, <em>CAPI</em>), y Meta las une.</p>
 <div class="admonition note">
 <p class="admonition-title">Por qué importa para Machea</p>
@@ -186,11 +186,111 @@
 <li><a href="https://developers.facebook.com/documentation/ads-commerce/conversions-api/parameters/server-event">Parámetros del evento de servidor</a></li>
 <li><a href="https://developers.facebook.com/documentation/ads-commerce/conversions-api/guides/end-to-end-implementation">Implementación de principio a fin</a></li>
 </ul>
+<h2 id="como-quedo-armado-en-el-crm">Cómo quedó armado en el CRM</h2>
+<p>Cada empresa conecta <strong>su</strong> píxel en <strong>Configuración → Meta: píxel y API de conversiones</strong> (solo el dueño de la cuenta). Son tres datos y un script:</p>
+<table>
+<thead>
+<tr>
+<th>Qué</th>
+<th>Dónde se saca</th>
+<th>Para qué</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>ID del píxel</strong></td>
+<td>Administrador de eventos → el píxel (o <em>Conectar orígenes de datos → Web</em> para crearlo)</td>
+<td>A qué píxel se le cuenta</td>
+</tr>
+<tr>
+<td><strong>Token de acceso</strong></td>
+<td>Ese píxel → <em>Configuración → API de Conversiones → Generar token de acceso</em></td>
+<td>Permiso para enviar eventos desde el servidor</td>
+</tr>
+<tr>
+<td><strong>Código de prueba</strong> (opcional)</td>
+<td><em>Probar eventos</em> → código <code>TEST…</code></td>
+<td>Probar sin ensuciar los datos de los anuncios</td>
+</tr>
+<tr>
+<td><strong>Script</strong></td>
+<td>El panel lo muestra listo para copiar</td>
+<td>Cargar el píxel en su sitio, guardar de qué anuncio viene cada visita y mandar el lead</td>
+</tr>
+</tbody>
+</table>
+<p>El token se guarda <strong>cifrado</strong> (AES-256-GCM, clave <code>META_CIFRADO_CLAVE</code> o, si no existe, <code>AUTH_SECRET</code>) y nunca vuelve completo al navegador: el panel solo muestra los últimos cuatro caracteres. <strong>Probar conexión</strong> manda un <code>Lead</code> de prueba con el código <code>TEST…</code>; sin ese código no envía nada.</p>
+<h3 id="que-hace-el-script">Qué hace el script</h3>
+<p>El mismo script del <a href="../senales/formulario-nativo.html">formulario nativo</a> (<code>/api/captar/{slug}/script.js</code>) ahora también:</p>
+<ol>
+<li><strong>Carga el píxel</strong> de la empresa si su sitio aún no lo tiene (<code>fbq('init')</code> + <code>PageView</code>). Si el sitio ya tiene el píxel de Meta, no lo duplica: solo agrega el de la empresa si falta. <code>data-sin-pixel</code> en la etiqueta lo desactiva.</li>
+<li><strong>Guarda de dónde viene la visita</strong>: <code>utm_source</code>, <code>utm_medium</code>, <code>utm_campaign</code>, <code>utm_content</code>, <code>utm_term</code> y <code>fbclid</code>, durante 30 días en el navegador. Si llegó de un anuncio y Meta aún no puso su cookie <code>_fbc</code>, la arma con el formato oficial (<code>fb.1.{tiempo}.{fbclid}</code>).</li>
+<li><strong>Al enviar el formulario con la autorización marcada</strong> crea un <code>event_id</code>, dispara <code>fbq('trackSingle', pixel, 'Lead', {}, { eventID })</code> y manda ese mismo <code>event_id</code>, más <code>_fbp</code>, <code>_fbc</code> y los <code>utm_*</code>, junto con el lead. El servidor usa <strong>el mismo <code>event_id</code></strong>, así que Meta cuenta <strong>un solo</strong> <code>Lead</code>.</li>
+</ol>
+<p>Un webhook (Zapier, Make, Elementor Pro) puede mandar esos mismos nombres de campo (<code>event_id</code>, <code>fbp</code>, <code>fbc</code>, <code>utm_*</code>, <code>fbclid</code>) para conservar la atribución.</p>
+<h3 id="que-eventos-se-envian-y-cuando">Qué eventos se envían y cuándo</h3>
+<table>
+<thead>
+<tr>
+<th>Evento</th>
+<th>Cuándo</th>
+<th><code>action_source</code></th>
+<th><code>event_id</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Lead</code></td>
+<td>Entra un lead nuevo por un formulario (no si la misma persona vuelve a escribir)</td>
+<td><code>website</code> si se conoce la página; si no, <code>system_generated</code></td>
+<td>El del navegador; si no hay, <code>lead-{id}</code></td>
+</tr>
+<tr>
+<td><code>LeadCalificado</code></td>
+<td>El lead pasa a <strong>Calificado</strong></td>
+<td><code>system_generated</code></td>
+<td><code>leadcalificado-{id}</code></td>
+</tr>
+<tr>
+<td><code>LeadCaliente</code></td>
+<td>Su valoración pasa a <strong>Caliente</strong> (la pone la llamada de Manuela)</td>
+<td><code>system_generated</code></td>
+<td><code>leadcaliente-{id}</code></td>
+</tr>
+<tr>
+<td><code>Schedule</code></td>
+<td>Se crea una cita ligada al lead (a mano o por la llamada de Manuela)</td>
+<td><code>system_generated</code></td>
+<td><code>schedule-{id}</code></td>
+</tr>
+<tr>
+<td><code>Purchase</code></td>
+<td>La oportunidad nacida de ese lead pasa a <strong>Cerrada ganada</strong>, con su importe en COP</td>
+<td><code>system_generated</code></td>
+<td><code>purchase-{id}</code></td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>Cada evento sale <strong>una sola vez por lead</strong> (salvo <code>Purchase</code>). Si Meta lo rechazó, no cuenta como enviado y se puede reintentar.</li>
+<li>Todo dato personal va con <strong>SHA-256</strong> ya normalizado: teléfono con <code>57</code>, correo en minúsculas, nombre y apellido sin acentos, ciudad sin espacios, país <code>co</code>, y el id del lead como <code>external_id</code>. <code>fbp</code>, <code>fbc</code>, la IP y el agente del navegador van sin hash, como pide Meta.</li>
+<li>Si un evento tiene más de 7 días se acerca al límite en vez de hacer fallar toda la solicitud.</li>
+<li><strong>Nada de esto puede romper el CRM.</strong> Sin conexión, sin internet, con Meta caído o con el token vencido, el lead se guarda igual y el motivo queda en la bitácora (<code>crm.meta_envios</code>, visible en el panel como «Últimos envíos»).</li>
+<li>Los errores de Meta se explican en español sin repetir el token: 190 (token vencido), 100/803 (píxel inexistente o sin permiso), 200/10 (sin permiso), 4/17/32 (límite de solicitudes).</li>
+</ul>
+<h3 id="crear-el-pixel-automaticamente">Crear el píxel automáticamente</h3>
+<p><code>crearPixelEnCuenta()</code> (<code>crm/src/crm/meta/capi.ts</code>) crea el píxel con <code>POST /act_{cuenta}/adspixels</code> y está probado, pero <strong>no se ofrece en el panel todavía</strong>: necesita un token con permiso <code>ads_management</code> sobre la cuenta publicitaria de la empresa. Ese token solo se obtiene con <strong>«Iniciar sesión con Facebook»</strong> desde una app de Machea con <em>acceso avanzado</em> a <code>ads_management</code> (revisión de la app de Meta y verificación del negocio) o con un usuario del sistema del Business Manager de la empresa. Mientras tanto, la empresa copia el ID y el token en dos minutos desde el Administrador de eventos.</p>
+<h3 id="lo-que-falta">Lo que falta</h3>
+<ul>
+<li>Enviar la IP y el agente del navegador en los eventos que siguen al primero (hoy solo el agente, que se guarda con el lead).</li>
+<li>Lead Ads de Facebook (ver <a href="lead-ads.html">Lead Ads</a>) y la atribución del formulario de match de <code>/experiencia</code>.</li>
+<li>«Iniciar sesión con Facebook» para crear el píxel y el token sin pasos manuales.</li>
+</ul>
     </article>
     <nav class="pager" aria-label="Páginas vecinas"><a class="ant" href="../meta/lead-ads.html"><span>← Anterior</span><b>Lead Ads</b></a><a class="sig" href="../meta/instagram-messenger.html"><span>Siguiente →</span><b>Instagram y Messenger</b></a></nav>
-    <footer class="pie">Documentación interna de Machea · Actualizada el 23/12/2026 · <a href="../referencia/estado.html">Estado y pendientes</a></footer>
+    <footer class="pie">Documentación interna de Machea · Actualizada el 24/12/2026 · <a href="../referencia/estado.html">Estado y pendientes</a></footer>
   </main>
-  <aside class="der" aria-label="En esta página"><p class="toc-t">En esta página</p><ul><li><a href="#las-dos-mitades">Las dos mitades</a></li><li><a href="#pixel-en-el-formulario">Pixel: en el formulario</a></li><li><a href="#api-de-conversiones-desde-el-servidor">API de Conversiones: desde el servidor</a></li><li><a href="#que-eventos-enviaremos">Qué eventos enviaremos</a></li><li><a href="#atribucion-capturar-de-donde-viene-el-lead">Atribución: capturar de dónde viene el lead</a></li><li><a href="#configuracion-por-empresa">Configuración por empresa</a></li><li><a href="#fuente-oficial">Fuente oficial</a></li></ul></aside>
+  <aside class="der" aria-label="En esta página"><p class="toc-t">En esta página</p><ul><li><a href="#las-dos-mitades">Las dos mitades</a></li><li><a href="#pixel-en-el-formulario">Pixel: en el formulario</a></li><li><a href="#api-de-conversiones-desde-el-servidor">API de Conversiones: desde el servidor</a></li><li><a href="#que-eventos-enviaremos">Qué eventos enviaremos</a></li><li><a href="#atribucion-capturar-de-donde-viene-el-lead">Atribución: capturar de dónde viene el lead</a></li><li><a href="#configuracion-por-empresa">Configuración por empresa</a></li><li><a href="#fuente-oficial">Fuente oficial</a></li><li><a href="#como-quedo-armado-en-el-crm">Cómo quedó armado en el CRM</a><ul><li><a href="#que-hace-el-script">Qué hace el script</a></li><li><a href="#que-eventos-se-envian-y-cuando">Qué eventos se envían y cuándo</a></li><li><a href="#crear-el-pixel-automaticamente">Crear el píxel automáticamente</a></li><li><a href="#lo-que-falta">Lo que falta</a></li></ul></li></ul></aside>
 </div>
 <div class="modal" role="dialog" aria-modal="true" aria-label="Buscar" hidden>
   <div class="caja">

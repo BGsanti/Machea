@@ -71,6 +71,8 @@ Aquí solo se documentan los **nombres** y para qué sirven, nunca los valores. 
 | `ALTA_AVISO_URL` | Webhook https para avisar al equipo cuando una empresa avanza | Sí |
 | `CRON_SECRET` | Autoriza al cron que procesa la bandeja (24+) | Sí |
 | `FORMULARIOS_SECRETO` | Secreto con el que se firman los formularios públicos y se calcula la clave del webhook de cada empresa. Si no existe usa `AUTH_SECRET`. **Cambiarlo cambia la clave de todas las empresas** | Sí |
+| `META_CIFRADO_CLAVE` | Clave para cifrar el token de Meta de cada empresa (16+ caracteres). Si no existe, el CRM usa `AUTH_SECRET`. **Cambiarla invalida los tokens guardados: cada empresa debe pegarlo otra vez** | Sí |
+| `META_GRAPH_VERSION` | Versión de la Graph API para la API de Conversiones (por defecto `v23.0`) | No |
 | `CRM_SALUD_CLAVE` | Clave opcional del chequeo de salud con detalle | Sí |
 | `MACHEA_FRONT_URL`, `CRM_ORIGENES` | Orígenes permitidos para los formularios del quiz | No |
 

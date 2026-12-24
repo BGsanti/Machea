@@ -13,6 +13,7 @@ import { normalizarTelefono, type EnvioValido, type RespuestaForm } from "../for
 import { ajustesGuardados, paraElQuiz, respuestasLegibles, type AjustesMatch } from "./preguntas";
 import { esErrorPrueba } from "../servidor/prueba";
 import { envioDeExterno, esquemaExterno, normalizarCuerpo, textoDeAutorizacion, VERSION_AUTORIZACION_EXTERNA } from "./captacion";
+import { limpiarAtribucion } from "../meta/tipos";
 import { pedirAlServicio, ServicioNoDisponible } from "./servicio";
 
 /**
@@ -305,7 +306,7 @@ const TOPE_DIARIO_EXTERNO = { navegador: 150, conClave: 600 } as const;
  * Mismas defensas que el resto: autorización obligatoria, teléfono válido, topes por IP y por día, robots descartados.
  * `conClave`: el pedido trae la clave de la empresa (webhook), así que no se limita por IP, solo por el tope del día.
  */
-export async function leadExterno(slug: string, cuerpo: unknown, ip: string, conClave: boolean): Promise<Respuesta> {
+export async function leadExterno(slug: string, cuerpo: unknown, ip: string, conClave: boolean, agente?: string | null): Promise<Respuesta> {
   if (!esSlug(slug)) return error(404, "Este formulario no existe.");
   const db = await bd();
   const [c] = await db.select({ empresaId: configuracion.empresaId, nombre: configuracion.nombreEmpresa }).from(configuracion).where(eq(configuracion.catalogoSlug, slug));
@@ -328,10 +329,12 @@ export async function leadExterno(slug: string, cuerpo: unknown, ip: string, con
 
   const envio = envioDeExterno(datos, tel);
   const fuente = datos.fuente || FUENTE_EXTERNA;
+  // De dónde vino (utm, fbclid, cookies del píxel, id del evento): el script lo manda; un webhook puede mandarlo con los mismos nombres.
+  const atribucion = limpiarAtribucion({ ...(cuerpo && typeof cuerpo === "object" ? cuerpo : {}), pagina: datos.pagina, agente });
   const aceptadaEn = new Date().toISOString();
   try {
     await conEmpresa(c.empresaId, async () => {
-      const { candidatoId, nuevo } = await guardarLead(c.empresaId, envio, fuente);
+      const { candidatoId, nuevo } = await guardarLead(c.empresaId, envio, fuente, atribucion);
       await db.insert(eventosQuiz).values({
         empresaId: c.empresaId,
         tipo: "lead",

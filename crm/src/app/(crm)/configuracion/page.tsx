@@ -4,6 +4,8 @@ import { ejemplosPermitidos } from "@/auth/servidor";
 import { requerirUsuario } from "@/auth/sesion";
 import { leerAlta } from "@/crm/alta/pasos";
 import { PuestaEnMarcha } from "@/crm/alta/puesta-en-marcha";
+import { conexionVisible, ultimosEnvios } from "@/crm/meta/conexion";
+import { ConexionMeta } from "@/crm/meta/ui/conexion-meta";
 import { monedas } from "@/crm/opciones";
 import { PERFILES } from "@/crm/perfiles";
 import { consumoDelMes } from "@/crm/servidor/consumo";
@@ -22,6 +24,8 @@ export default async function Configuracion() {
   const admin = puede(usuario.rol, "configurar");
   const alta = leerAlta(config.onboarding);
   const consumo = admin ? await consumoDelMes() : null;
+  // Meta (píxel y API de conversiones): solo el dueño de la cuenta lo ve y lo cambia.
+  const [conexionMeta, enviosMeta] = admin ? await Promise.all([conexionVisible(usuario.empresaId), ultimosEnvios(usuario.empresaId)]) : [null, []];
 
   return (
     <main className="desplazable min-h-0 flex-1 overflow-y-auto p-4">
@@ -54,6 +58,15 @@ export default async function Configuracion() {
             ) : null}
           </div>
         </Tarjeta>
+        {admin ? (
+          <Tarjeta titulo="Meta: píxel y API de conversiones" icono={<Icono nombre="Plug" className="size-4 text-slate-500" />}>
+            <ConexionMeta
+              conexion={conexionMeta ? { ...conexionMeta, ultimoEnvioEn: conexionMeta.ultimoEnvioEn?.toISOString() ?? null } : null}
+              envios={enviosMeta.map((e) => ({ ...e, creadoEn: e.creadoEn.toISOString() }))}
+              slug={config.catalogoSlug ?? null}
+            />
+          </Tarjeta>
+        ) : null}
         {consumo ? (
           <Tarjeta titulo="Consumo del mes" icono={<Icono nombre="Gauge" className="size-4 text-slate-500" />}>
             <ConsumoMes consumo={consumo} />

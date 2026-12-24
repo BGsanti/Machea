@@ -2,6 +2,8 @@ import { and, eq } from "drizzle-orm";
 import { bd } from "@/db/cliente";
 import { candidatos, leadsMachea, notificaciones, usuarios } from "@/db/esquema";
 import { fechaLocal } from "../fechas";
+import { enviarEventoDeLead, guardarAtribucion } from "../meta/eventos";
+import type { Atribucion } from "../meta/tipos";
 import { avisar, elegirAsesor } from "../servidor/reparto";
 import * as repo from "../servidor/repositorio";
 import type { EnvioValido } from "./validar";
@@ -14,7 +16,7 @@ import type { EnvioValido } from "./validar";
  * NO es "use server" a propósito: exportada desde un archivo así sería una acción que cualquiera podría invocar.
  * Debe correr dentro de `conEmpresa(empresaId, ...)`.
  */
-export async function guardarLead(empresaId: string, envio: EnvioValido, fuente: string): Promise<{ candidatoId: string; nuevo: boolean }> {
+export async function guardarLead(empresaId: string, envio: EnvioValido, fuente: string, atribucion?: Atribucion): Promise<{ candidatoId: string; nuevo: boolean }> {
   const db = await bd();
   const admins = await adminsDe(empresaId);
   const responsable = admins[0]?.id ?? (await db.select({ id: usuarios.id }).from(usuarios).where(eq(usuarios.empresaId, empresaId)).limit(1))[0]?.id;
@@ -84,6 +86,9 @@ export async function guardarLead(empresaId: string, envio: EnvioValido, fuente:
   await db.insert(leadsMachea).values({ empresaId, telefonoDigitos: digitos, candidatoId }).onConflictDoNothing();
   await repo.crear("tareas", { asunto: `Contactar a ${nombreVisible} (${fuente})`, tipo: "llamada", fechaVencimiento: fechaLocal(), prioridad: "alta", quienObjeto: "candidatos", quienId: candidatoId }, asesor?.usuarioId ?? responsable);
   if (asesor) await avisar(asesor.usuarioId, `Nuevo lead para ti: ${nombreVisible}`, `Por el formulario «${fuente}»${lead.interes ? ` · ${lead.interes}` : ""}`, `/ventas/o/candidatos/${candidatoId}`);
+  // Meta: de dónde vino y el aviso de «Lead» (con el mismo id del píxel del navegador, para que no se cuente dos veces).
+  if (atribucion) await guardarAtribucion(empresaId, candidatoId, atribucion);
+  await enviarEventoDeLead(empresaId, candidatoId, "Lead");
   return { candidatoId, nuevo: true };
 }
 
