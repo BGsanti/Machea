@@ -65,6 +65,7 @@ lo que recomendó Ariel (`design/login/REVISION_LEGAL.md`).
 | "No me llame más" en Manuela | El número entra a la **lista de exclusión** (`api/exclusiones.py`) y no se le manda el WhatsApp de esa llamada | Aplicar la migración `20261109120000_exclusiones_y_programados.sql` |
 | "No me llame más" en Camila | Estado `no_contactar` y además entra a la lista | Igual: la migración |
 | Quién consulta la lista | Camila antes de marcar, el WhatsApp de seguimiento y la cola de programados | Nada |
+| Llamada inmediata con autorización expresa | **Construida y apagada.** Casilla aparte y opcional en el registro (`LLAMADA_INMEDIATA` en `config.js` del formulario) y salto del horario en `/api/llamar` solo con `LLAMADA_INMEDIATA_CON_AUTORIZACION=1`. Guarda versión, texto y hora (migración `20261223120000`) | Respuesta del abogado a la pregunta 2; luego aplicar la migración y encender las dos variables |
 | Si vuelve a pedir la llamada | `/api/llamar` la saca de la lista y la llama: es una solicitud nueva y expresa (decisión de Diego, 2026-11-09) | Confirmarlo con el abogado |
 | RNE | No se consulta | Consulta antes de cada campaña de Camila |
 

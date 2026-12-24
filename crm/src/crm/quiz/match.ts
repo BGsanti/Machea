@@ -305,6 +305,11 @@ interface Persona {
   entorno_deseado?: string;
   autoriza_compartir?: boolean;
   version_autorizacion?: string;
+  // Casilla aparte «llámame ahora» (js/consentimiento.js del formulario): el backend decide si cuenta.
+  autoriza_llamada_inmediata?: boolean;
+  version_autorizacion_llamada?: string;
+  texto_autorizacion_llamada?: string;
+  autorizacion_llamada_en?: string;
 }
 
 async function pedirLlamada(empresaId: string, p: Fila, persona: Persona, ip: string): Promise<Respuesta> {
@@ -336,6 +341,10 @@ const esquemaLlamada = z.object({
   entorno_deseado: z.string().max(300).optional(),
   autoriza_compartir: z.boolean().optional(),
   version_autorizacion: z.string().max(40).optional(),
+  autoriza_llamada_inmediata: z.boolean().optional(),
+  version_autorizacion_llamada: z.string().max(40).optional(),
+  texto_autorizacion_llamada: z.string().max(700).optional(),
+  autorizacion_llamada_en: z.string().max(40).optional(),
   apartamento: z.object({ id_proyecto: z.string().uuid().optional() }).passthrough(),
 });
 

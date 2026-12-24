@@ -163,6 +163,13 @@
       payload.autoriza_compartir = true;
       payload.version_autorizacion = state.autorizaCompartir.version;
     }
+    // La casilla aparte «llámame ahora»: va con la prueba (versión, texto y hora). El servidor decide si la acepta.
+    if (state.llamadaAhora) {
+      payload.autoriza_llamada_inmediata = true;
+      payload.version_autorizacion_llamada = state.llamadaAhora.version;
+      payload.texto_autorizacion_llamada = state.llamadaAhora.texto;
+      payload.autorizacion_llamada_en = state.llamadaAhora.aceptadaEn;
+    }
     if (window.GDF_DEMO && window.GDF_DEMO.token) payload.demo = window.GDF_DEMO.token;
 
     var url = crm ? crm.base + '/llamar' : base.replace(/\/$/, '') + '/api/llamar';

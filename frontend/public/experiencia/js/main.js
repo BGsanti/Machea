@@ -148,13 +148,23 @@
         updateStartButton();
       });
     }
-    var consentimiento = document.querySelector('.gdf-registro .gdf-consent');
+    var consentimiento = document.querySelector('.gdf-registro .gdf-consent:not(.gdf-consent--ahora)');
     if (consentimiento) {
       consentimiento.addEventListener('keydown', function (e) {
         if (e.key !== ' ' && e.key !== 'Enter') return;
         e.preventDefault();
         dispatch('toggleConsent', {});
-        var nuevo = document.querySelector('.gdf-registro .gdf-consent');
+        var nuevo = document.querySelector('.gdf-registro .gdf-consent:not(.gdf-consent--ahora)');
+        if (nuevo) nuevo.focus();
+      });
+    }
+    var ahora = document.querySelector('.gdf-registro .gdf-consent--ahora');
+    if (ahora) {
+      ahora.addEventListener('keydown', function (e) {
+        if (e.key !== ' ' && e.key !== 'Enter') return;
+        e.preventDefault();
+        dispatch('toggleLlamadaAhora', {});
+        var nuevo = document.querySelector('.gdf-registro .gdf-consent--ahora');
         if (nuevo) nuevo.focus();
       });
     }

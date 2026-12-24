@@ -230,9 +230,10 @@ def marcar_whatsapp(pedido: Dict[str, Any]) -> None:
 def nueva_solicitud(*, telefono_e164: str, nombre: Optional[str], marca: str, tipo_operacion: str,
                     tipo_inmueble: Optional[str],
                     id_proyecto: Optional[str], nombre_proyecto: str, autoriza_compartir: Optional[bool],
-                    version_autorizacion: Optional[str]) -> Dict[str, Any]:
+                    version_autorizacion: Optional[str],
+                    autorizacion_llamada: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
     """La fila de la solicitud, con su id ya puesto: el id viaja a Dapta como external_lead_id."""
-    return {
+    fila = {
         "id": str(uuid.uuid4()),
         "telefono": telefono_e164,
         "telefono_digitos": digitos_telefono(telefono_e164),
@@ -246,6 +247,16 @@ def nueva_solicitud(*, telefono_e164: str, nombre: Optional[str], marca: str, ti
         "autoriza_compartir": autoriza_compartir,
         "version_autorizacion": (version_autorizacion or "")[:40] or None,
     }
+    # La prueba de la casilla «llámame ahora»: qué versión y qué texto vio, y cuándo la marcó. Solo viaja cuando existe,
+    # así una base sin la migración 20261223120000 sigue guardando las solicitudes normales.
+    if autorizacion_llamada:
+        fila.update({
+            "autoriza_llamada_inmediata": True,
+            "version_autorizacion_llamada": (autorizacion_llamada.get("version") or "")[:40] or None,
+            "texto_autorizacion_llamada": (autorizacion_llamada.get("texto") or "")[:700] or None,
+            "autorizacion_llamada_en": autorizacion_llamada.get("en") or datetime.now(timezone.utc).isoformat(),
+        })
+    return fila
 
 
 def guardar_solicitud(fila: Dict[str, Any]) -> None:

@@ -19,6 +19,7 @@
     registroMachea: 'registro-machea-v1',
     registroMarca: 'registro-marca-v1',
     compartir: 'compartir-v1',
+    llamadaAhora: 'llamada-ahora-v1',
     demoMarca: 'demo-marca-v1',
   };
   // Nombre para mostrar de las constructoras del catálogo (proyectos_bogota.json trae el slug).
@@ -100,6 +101,23 @@
     };
   }
 
+  /** ¿Se muestra la casilla «llámame ahora»? Solo con el interruptor encendido y nunca en una demostración. */
+  function llamadaAhoraActiva() {
+    return !!config().LLAMADA_INMEDIATA && !esDemoDeMarca() && !window.GDF_DEMO_PUBLICA;
+  }
+
+  /**
+   * La casilla APARTE y opcional de la llamada inmediata: { version, texto, html }. No va mezclada con la del
+   * registro: la ley pide que la autorización para otro horario sea un documento separado.
+   */
+  function llamadaAhora() {
+    var n = esFormularioMachea() ? 'Machea' : nombreMarca();
+    var texto =
+      'Autorizo a ' + n + (esFormularioMachea() ? '' : ' y a Machea, su asistente virtual de voz,') +
+      ' a llamarme ahora mismo, también fuera del horario habitual, al número que dejé y a grabar la llamada.';
+    return { version: VERSION.llamadaAhora, texto: texto, html: esc(texto) + ' <span class="gdf-opcional">(Opcional)</span>' };
+  }
+
   function titulo(slug) {
     return String(slug || '')
       .split(/[-_\s]+/)
@@ -159,6 +177,8 @@
     VERSION: VERSION,
     esDemoDeMarca: esDemoDeMarca,
     registro: registro,
+    llamadaAhoraActiva: llamadaAhoraActiva,
+    llamadaAhora: llamadaAhora,
     duenoDeElegido: duenoDeElegido,
     requierePermiso: requierePermiso,
     compartir: compartir,

@@ -62,6 +62,10 @@ window.GDF_CONFIG = {
   // que haya empresas clientes con acuerdo: sin eso la hoja pediría permiso para compartir con empresas
   // que nunca recibirían el lead (Ariel, mensaje 2).
   COMPARTIR_CON_DUENOS: false,
+  // Muestra la casilla aparte «llámame ahora mismo, también fuera del horario habitual» en el registro. Va apagada hasta
+  // que Carlos confirme con el abogado que la autorización expresa permite llamar fuera de horario y se encienda
+  // LLAMADA_INMEDIATA_CON_AUTORIZACION=1 en el backend (design/legal/LLAMADAS_LEY_2300.md).
+  LLAMADA_INMEDIATA: false,
   SUPABASE_URL: 'https://ndfsrstnzttbmcxukixw.supabase.co',
   SUPABASE_ANON_KEY: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5kZnNyc3RuenR0Ym1jeHVraXh3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTEzMDU2NzcsImV4cCI6MjEwNjg4MTY3N30.rs6s2sgh6a7v6PiNqlcmpyATmf9_byjK_ilshg6qBGQ',
 };
