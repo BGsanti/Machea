@@ -104,6 +104,15 @@ class Plantilla(Base):
                 self.assertTrue(v["choices"])
 
 
+class SoloSuEmpresa(Base):
+    def test_ningun_agente_se_presenta_como_de_machea(self):
+        perfil = agentes.PerfilEmpresa(cuenta_id="c1", nombre="Casa Linda", tipo="constructora", ciudad="Cali")
+        for ruta in (agentes.RUTA_PLANTILLA, agentes.RUTA_PLANTILLA_TEXTO):
+            texto = agentes.renderizar(ruta.read_text(encoding="utf-8"), perfil)
+            self.assertNotIn("Manuela de Machea", texto)
+            self.assertNotIn("asistente virtual de Machea", texto)
+
+
 class Aprovisionar(Base):
     def test_apagado_por_defecto_no_toca_dapta(self):
         f = Falso()

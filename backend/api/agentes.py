@@ -47,8 +47,8 @@ logger = logging.getLogger("uvicorn.error")
 
 RUTA_PLANTILLA = Path(__file__).resolve().parent.parent / "dapta" / "plantilla-manuela-empresa.md"
 RUTA_PLANTILLA_TEXTO = Path(__file__).resolve().parent.parent / "dapta" / "plantilla-manuela-texto-empresa.md"
-VERSION_PLANTILLA = "manuela-empresa-2"
-VERSION_PLANTILLA_TEXTO = "manuela-texto-empresa-1"
+VERSION_PLANTILLA = "manuela-empresa-3"
+VERSION_PLANTILLA_TEXTO = "manuela-texto-empresa-2"
 URL_MCP = "https://mcp.dapta.ai/mcp"
 VOZ_MANUELA = "custom_voice_0586aed08dfec4bef4c9f8b25d"        # «Andrea vendedora paisa», la voz de Manuela hoy
 HORARIO_ASESORES = "de lunes a viernes de 8:00 a. m. a 6:00 p. m. y los sábados de 9:00 a. m. a 1:00 p. m."
