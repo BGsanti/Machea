@@ -85,6 +85,13 @@
       "when": 1798091636930,
       "tag": "0011_meta_pixel",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1798149834360,
+      "tag": "0012_canales",
+      "breakpoints": true
     }
   ]
 }

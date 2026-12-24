@@ -6,6 +6,9 @@ import { desdeHoraLocal, fechaLocal } from "../fechas";
 import { partirNombre } from "../formularios/validar";
 import * as repo from "./repositorio";
 import { MAX_INTENTOS } from "./atascados";
+import { claveDeOrigen } from "../canales/clasificar";
+import { registrarToque } from "../canales/datos";
+import { limpiarAtribucion } from "../meta/tipos";
 import { avisar, elegirAsesor, usuarioSistema } from "./reparto";
 
 /**
@@ -137,6 +140,7 @@ async function asegurarCandidato(empresaId: string, usuario: Usuario, d: Datos, 
     id = ya.id;
   }
   await db.insert(leadsMachea).values({ empresaId, telefonoDigitos: digitos, candidatoId: id }).onConflictDoNothing();
+  await registrarToque(empresaId, id, { entrada: "machea", atribucion: limpiarAtribucion(d.atribucion) });
   if (asesor) await avisar(asesor.usuarioId, "Nuevo lead para ti", [nombre, apellido].filter(Boolean).join(" ") || "Un interesado", `/ventas/o/candidatos/${id}`);
   return (await candidatoDe(empresaId, digitos)) ?? id;
 }
@@ -315,6 +319,7 @@ async function asegurarProspecto(empresaId: string, usuario: Usuario, digitos: s
     id = ya.id;
   }
   await db.insert(leadsMachea).values({ empresaId, telefonoDigitos: digitos, candidatoId: id }).onConflictDoNothing();
+  await registrarToque(empresaId, id, { entrada: "machea", canal: claveDeOrigen(valores.origen) });
   if (asesor) await avisar(asesor.usuarioId, "Nuevo lead para ti", String(valores.compania ?? valores.nombre ?? "Un interesado"), `/ventas/o/candidatos/${id}`);
   return { id: (await candidatoDe(empresaId, digitos)) ?? id, nuevo: true };
 }

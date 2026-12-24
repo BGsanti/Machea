@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { catalogoPublico } from "@/crm/catalogo/publico";
+import { VisitaPublica } from "@/crm/canales/ui/visita-publica";
 import { CabeceraMarca, estiloMarca, FuenteDeMarca, PieMachea, TarjetaProyectoPublica, urlDelMatch } from "@/crm/catalogo/ui/publico";
 
 export const dynamic = "force-dynamic";
@@ -19,6 +20,7 @@ export default async function PaginaCatalogo({ params }: { params: Promise<{ slu
   const { marca, proyectos } = c;
   return (
     <div style={estiloMarca(marca)} className="min-h-screen bg-[#fafaf9]">
+      <VisitaPublica clave={marca.catalogoSlug} pixel={c.pixel} />
       <FuenteDeMarca marca={marca} />
       <CabeceraMarca marca={marca} />
       <section className="bg-[var(--secundario)] pb-10 text-[var(--secundario-texto)]">

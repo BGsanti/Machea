@@ -3,6 +3,7 @@ import { sql } from "drizzle-orm";
 import { bd } from "@/db/cliente";
 import { MAX_INTENTOS } from "@/crm/servidor/atascados";
 import { procesarBandeja } from "@/crm/servidor/ingesta";
+import { reintentarPendientes } from "@/crm/meta/eventos";
 import { usuarioSistema } from "@/crm/servidor/reparto";
 
 export const dynamic = "force-dynamic";
@@ -37,5 +38,10 @@ export async function POST(req: Request) {
       console.error("[crm] cron de la bandeja:", e);
     }
   }
-  return Response.json({ ok: true, empresas: empresas.rows.length, procesadas, conError }, { headers: cabeceras });
+  // Los avisos que Meta no recibió. Su falla no puede tapar que los leads sí entraron.
+  const meta = await reintentarPendientes().catch((e) => {
+    console.error("[meta] no se pudieron reintentar los envíos:", e instanceof Error ? e.message : e);
+    return null;
+  });
+  return Response.json({ ok: true, empresas: empresas.rows.length, procesadas, conError, meta }, { headers: cabeceras });
 }

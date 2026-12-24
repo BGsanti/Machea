@@ -52,7 +52,7 @@ const OTROS_NOMBRES: Record<string, string[]> = {
   telefono: ["celular", "movil", "whatsapp", "tel", "phone", "phonenumber", "numerodetelefono", "numerodecelular", "telefonocelular"],
   email: ["correo", "mail", "correoelectronico", "emailaddress"],
   interes: ["proyecto", "inmueble", "proyectodeinteres"],
-  origen: ["fuente", "canal"],
+  canalId: ["canal", "fuente", "medio", "portal", "canaldeorigen"],
   compania: ["empresa"],
   ciudad: ["municipio", "city"],
 };

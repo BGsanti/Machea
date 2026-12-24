@@ -46,6 +46,8 @@ export interface UsuarioMeta {
   fbp?: string | null;
   fbc?: string | null;
   ip?: string | null;
+  /** El id del lead en un formulario instantáneo de Meta. Va sin hash y como número. */
+  leadId?: string | null;
   agente?: string | null;
 }
 
@@ -66,6 +68,7 @@ export function datosDeUsuario(u: UsuarioMeta): Record<string, unknown> {
   if (u.idExterno) d.external_id = [sha256(u.idExterno)];
   if (u.fbp && /^fb\.\d\.\d+\.\d+$/.test(u.fbp)) d.fbp = u.fbp;
   if (u.fbc && /^fb\.\d\.\d+\..+$/.test(u.fbc)) d.fbc = u.fbc;
+  if (u.leadId) d.lead_id = Number.isSafeInteger(Number(u.leadId)) ? Number(u.leadId) : u.leadId;
   if (u.ip) d.client_ip_address = u.ip;
   if (u.agente) d.client_user_agent = u.agente.slice(0, 500);
   return d;
@@ -127,7 +130,7 @@ export function explicarErrorMeta(codigo: number | undefined, mensaje: string | 
   if (codigo === 190) return "Meta dice que el token venció o no es válido. Genera uno nuevo en el Administrador de eventos y pégalo otra vez.";
   if (codigo === 100 || codigo === 803) return "Meta no encontró ese píxel, o el token no tiene permiso sobre él. Revisa el ID del píxel y que el token sea de ese mismo píxel.";
   if (codigo === 200 || codigo === 10) return "El token no tiene permiso para enviar eventos a ese píxel.";
-  if (codigo === 4 || codigo === 17 || codigo === 32) return "Meta está limitando las solicitudes por un momento. Se reintentará con el siguiente evento.";
+  if (codigo === 4 || codigo === 17 || codigo === 32) return "Meta está limitando las solicitudes por un momento. Se reintenta solo en unos minutos.";
   return `Meta rechazó el evento${mensaje ? `: ${mensaje.replace(/access_token=[^&\s]+/g, "access_token=…").slice(0, 200)}` : "."}`;
 }
 

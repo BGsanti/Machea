@@ -9,6 +9,7 @@ import { campoDe, obtenerObjeto } from "../objetos";
 import type { DefObjeto } from "../tipos";
 import { camposFormulario, convertirValor, validarCampos, validarFormulario } from "../validacion";
 import { type Conocidos, conocidosVacios, recordar, repetidoDe } from "./duplicados";
+import { canalPorNombre } from "../canales/datos";
 import { completarFila, LIMITES_IMPORTACION, telefonoDeExcelDanado } from "../importacion";
 import { textoDeError } from "./errores";
 import { sinAcentos } from "./texto";
@@ -164,7 +165,9 @@ export async function importarRegistros(objeto: string, filas: Record<string, st
         if (!cacheBusqueda.has(clave)) {
           // Solo el nombre exacto: con uno parecido la fila quedaría a nombre de otra persona o empresa.
           const opciones = await repo.buscarParaCampo(c.objetoDestino, v, 20);
-          cacheBusqueda.set(clave, opciones.find((o) => sinAcentos(o.nombre) === sinAcentos(v))?.id ?? "");
+          const exacta = opciones.find((o) => sinAcentos(o.nombre) === sinAcentos(v))?.id;
+          // Un canal que no existe todavía se crea: la lista ya dice por dónde llegó la persona y no se puede perder.
+          cacheBusqueda.set(clave, exacta ?? (c.objetoDestino === "canales" ? await canalPorNombre(usuario.empresaId, v) : null) ?? "");
         }
         const id = cacheBusqueda.get(clave);
         if (id) fila[c.nombre] = id;

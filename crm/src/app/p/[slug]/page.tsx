@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { proyectoPublico } from "@/crm/catalogo/publico";
 import { CabeceraMarca, estiloMarca, FuenteDeMarca, pesos, PieMachea, urlFoto } from "@/crm/catalogo/ui/publico";
+import { VisitaPublica } from "@/crm/canales/ui/visita-publica";
 import { CAMPO_PROYECTO } from "@/crm/formularios/plantillas";
 import { FormularioPublico } from "@/crm/formularios/ui/formulario-publico";
 
@@ -33,6 +34,7 @@ export default async function PaginaProyecto({ params }: { params: Promise<{ slu
 
   return (
     <div style={estiloMarca(marca)} className="min-h-screen bg-[#fafaf9]">
+      <VisitaPublica clave={marca.catalogoSlug} pixel={r.pixel} />
       <FuenteDeMarca marca={marca} />
       <CabeceraMarca marca={marca} />
 
@@ -105,6 +107,7 @@ export default async function PaginaProyecto({ params }: { params: Promise<{ slu
                 slug={formulario.slug}
                 token={formulario.token}
                 nombreEmpresa={marca.nombre}
+                visita={{ clave: marca.catalogoSlug, pixel: r.pixel }}
                 fijos={{ [CAMPO_PROYECTO]: p.nombre }}
               />
             ) : (

@@ -465,7 +465,7 @@ function Publicar({ slug, estado, pendientes, envios, onPublicar, cargando }: { 
   const [origen, setOrigen] = useState("");
   useEffect(() => setOrigen(window.location.origin), []);
   const enlace = `${origen}${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}${rutaPublica(slug)}`;
-  const codigo = `<iframe src="${enlace}" title="Formulario" width="100%" height="760" style="border:0;max-width:640px"></iframe>\n<script>\nwindow.addEventListener("message", function (e) {\n  if (e.data && e.data.type === "machea-form-height") {\n    document.querySelectorAll('iframe[src="${enlace}"]').forEach(function (f) { f.style.height = e.data.height + "px"; });\n  }\n});\n</script>`;
+  const codigo = `<iframe src="${enlace}" title="Formulario" width="100%" height="760" style="border:0;max-width:640px"></iframe>\n<script>\n// Pasa al formulario de qué anuncio vino la visita.\nif (location.search) document.querySelectorAll('iframe[src="${enlace}"]').forEach(function (f) { f.src = "${enlace}" + location.search; });\nwindow.addEventListener("message", function (e) {\n  if (e.data && e.data.type === "machea-form-height") {\n    document.querySelectorAll('iframe[src^="${enlace}"]').forEach(function (f) { f.style.height = e.data.height + "px"; });\n  }\n});\n</script>`;
   const copiar = async (texto: string, mensaje: string) => {
     await navigator.clipboard.writeText(texto).catch(() => undefined);
     avisar(mensaje);

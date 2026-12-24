@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import {
+  type AnyPgColumn,
   boolean,
   date,
   index,
@@ -251,8 +252,17 @@ export const candidatos = crm.table(
      * unir este lead con su anuncio al avisarle lo que pasó después (src/crm/meta/).
      */
     atribucion: jsonb().$type<Record<string, string>>(),
+    /** Por qué canal llegó la primera vez (src/crm/canales/). Null: no se sabe, y se muestra así en vez de adivinar. */
+    canalId: uuid().references((): AnyPgColumn => canales.id, { onDelete: "set null" }),
+    /** Cómo se supo el canal, en palabras: «Trae el código de tu enlace», «Lo eligió alguien del equipo»… */
+    canalMotivo: text(),
+    /** La campaña, el conjunto y el anuncio del primer contacto, con el nombre que tenían en Meta o Google. */
+    campana: text(),
+    conjunto: text(),
+    anuncio: text(),
   },
   (t) => [
+    index().on(t.empresaId, t.canalId),
     index().on(t.apellidos),
     index().on(t.estado),
     index().on(t.propietarioId),
@@ -810,8 +820,101 @@ export const metaEnvios = crm.table(
     estado: text().$type<"ok" | "error" | "prueba">().notNull(),
     detalle: text(),
     creadoEn: marcaTiempo().notNull().defaultNow(),
+    /** Cuándo pasó de verdad: un reintento manda esta hora y no la del reintento. */
+    momento: marcaTiempo(),
+    valor: moneda(),
+    intentos: integer().notNull().default(1),
+    /** Si falló: cuándo volver a intentarlo. Null: ya salió bien o no se intenta más. */
+    proximoIntentoEn: marcaTiempo(),
   },
-  (t) => [index().on(t.empresaId, t.creadoEn), index().on(t.candidatoId, t.evento)],
+  (t) => [index().on(t.empresaId, t.creadoEn), index().on(t.candidatoId, t.evento), index().on(t.proximoIntentoEn).where(sql`${t.proximoIntentoEn} is not null`)],
+);
+
+// ---------------------------------------------------------------------------
+// Canales: por dónde llega cada lead (src/crm/canales/)
+// ---------------------------------------------------------------------------
+
+/**
+ * Un canal de la empresa: Meta Ads, Metrocuadrado, el WhatsApp de la valla… Los conocidos se crean solos la primera vez
+ * que llega un lead por ellos (`clave` = su nombre en el catálogo de tipos.ts); los propios los crea la empresa.
+ */
+export const canales = crm.table(
+  "canales",
+  {
+    ...comunes(),
+    nombre: text().notNull(),
+    tipo: text().notNull().default("otro"),
+    /** Cuál es en el catálogo (meta_ads, metrocuadrado…). Null: un canal propio de la empresa. */
+    clave: text(),
+    /** El código que va en sus enlaces (?mc=…) y en el mensaje de WhatsApp: con él no hay que adivinar. */
+    codigo: text()
+      .notNull()
+      .default(sql`substr(md5(gen_random_uuid()::text), 1, 8)`),
+    activo: boolean().notNull().default(true),
+    /** Celular al que lleva su enlace de WhatsApp, y el mensaje con el que empieza la conversación. */
+    whatsapp: text(),
+    mensaje: text(),
+    notas: text(),
+  },
+  (t) => [uniqueIndex().on(t.codigo), uniqueIndex().on(t.empresaId, t.clave).where(sql`${t.clave} is not null`)],
+);
+
+/** Cada vez que una persona llegó (la primera y las siguientes): de dónde, por qué se sabe y de qué anuncio. */
+export const toquesLead = crm.table(
+  "toques_lead",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    empresaId: empresa(),
+    candidatoId: uuid()
+      .notNull()
+      .references(() => candidatos.id, { onDelete: "cascade" }),
+    canalId: uuid().references(() => canales.id, { onDelete: "set null" }),
+    /** Por dónde entró al CRM: el formulario, el webhook, el aviso de un portal… */
+    entrada: text().notNull(),
+    motivo: text().notNull(),
+    campana: text(),
+    conjunto: text(),
+    anuncio: text(),
+    campanaExternaId: text(),
+    conjuntoExternoId: text(),
+    anuncioExternoId: text(),
+    atribucion: jsonb().$type<Record<string, string>>(),
+    creadoEn: marcaTiempo().notNull().defaultNow(),
+  },
+  (t) => [index().on(t.candidatoId, t.creadoEn), index().on(t.empresaId, t.creadoEn)],
+);
+
+/** Clics en los enlaces de un canal, sumados por día: no se guarda nada de quien hizo clic. */
+export const clicsCanal = crm.table(
+  "clics_canal",
+  {
+    empresaId: empresa(),
+    canalId: uuid()
+      .notNull()
+      .references(() => canales.id, { onDelete: "cascade" }),
+    dia: date({ mode: "string" }).notNull(),
+    total: integer().notNull().default(0),
+  },
+  (t) => [primaryKey({ columns: [t.canalId, t.dia] }), index().on(t.empresaId, t.dia)],
+);
+
+/** Lo que se invirtió en un canal (o en una de sus campañas) entre dos fechas: con esto sale el costo por lead y por cita. */
+export const gastosCanal = crm.table(
+  "gastos_canal",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    empresaId: empresa(),
+    canalId: uuid()
+      .notNull()
+      .references(() => canales.id, { onDelete: "cascade" }),
+    campana: text(),
+    desde: date({ mode: "string" }).notNull(),
+    hasta: date({ mode: "string" }).notNull(),
+    valor: moneda().notNull(),
+    creadoPorId: text().references(() => usuarios.id, { onDelete: "set null" }),
+    creadoEn: marcaTiempo().notNull().defaultNow(),
+  },
+  (t) => [index().on(t.empresaId, t.desde)],
 );
 
 /**
@@ -824,7 +927,7 @@ export const eventosQuiz = crm.table(
   {
     id: uuid().primaryKey().defaultRandom(),
     empresaId: empresa(),
-    tipo: text().$type<"match" | "lead" | "llamada">().notNull(),
+    tipo: text().$type<"match" | "lead" | "llamada" | "portal">().notNull(),
     ipHash: text().notNull(),
     candidatoId: uuid().references(() => candidatos.id, { onDelete: "set null" }),
     datos: jsonb().$type<Record<string, unknown>>(),

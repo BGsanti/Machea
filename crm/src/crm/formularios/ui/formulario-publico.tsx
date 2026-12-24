@@ -2,6 +2,7 @@
 
 import clsx from "clsx";
 import { useEffect, useRef, useState, useTransition, type CSSProperties } from "react";
+import type { MacheaVisita } from "../../canales/visita";
 import { enviarFormulario } from "../enviar";
 import type { CampoForm, ConfigFormulario } from "../tipos";
 
@@ -33,6 +34,7 @@ export function FormularioPublico({
   nombreEmpresa,
   vistaPrevia = false,
   fijos,
+  visita,
 }: {
   config: ConfigFormulario;
   catalogo: string[];
@@ -42,6 +44,8 @@ export function FormularioPublico({
   vistaPrevia?: boolean;
   /** Respuestas que ya vienen dadas y no se preguntan (en la página de un proyecto: cuál es el proyecto). */
   fijos?: Record<string, string>;
+  /** Para saber de dónde vino la persona y avisarle al píxel (canales/ui/visita-publica.tsx). */
+  visita?: { clave: string; pixel: string | null };
 }) {
   const [valores, setValores] = useState<Record<string, string>>(fijos ?? {});
   const [autoriza, setAutoriza] = useState(false);
@@ -78,8 +82,12 @@ export function FormularioPublico({
     if (vistaPrevia || pendiente) return;
     setAviso(null);
     iniciar(async () => {
-      const r = await enviarFormulario(slug, token, valores, autoriza, trampa);
+      // Si un bloqueador quitó el script, el formulario funciona igual y el lead queda «Sin identificar».
+      const v = visita ? (window as { MacheaVisita?: MacheaVisita }).MacheaVisita : undefined;
+      const evento = v?.id();
+      const r = await enviarFormulario(slug, token, valores, autoriza, trampa, v ? { ...v.leer(visita!.clave), event_id: evento } : undefined);
       if (r.ok) {
+        if (evento && !trampa) v!.lead(visita!.pixel, evento);
         setEnviado(true);
         const destino = config.textos.redireccion;
         if (destino) {

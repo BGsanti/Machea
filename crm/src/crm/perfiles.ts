@@ -57,13 +57,15 @@ const citas = (etiqueta = "Agenda"): EnlaceNav => ({
 });
 // Formularios es el corazón del producto: este botón NO se quita (hay una prueba que lo vigila).
 const formularios: EnlaceNav = { id: "formularios", etiqueta: "Formularios", icono: "ClipboardList", href: "/formularios", prefijos: ["/formularios"] };
+// De dónde llega cada lead: portales, pauta, WhatsApp…
+const canales: EnlaceNav = { id: "canales", etiqueta: "Canales", icono: "Share2", href: "/canales", prefijos: ["/canales"] };
 const configuracion: EnlaceNav = { id: "configuracion", etiqueta: "Configuración", icono: "Settings", href: "/configuracion", prefijos: ["/configuracion"] };
 
 /** La barra de esta versión del CRM: la misma para toda empresa, sin catálogo, negocios, análisis ni automatización. */
-const barra = (etiquetaCitas?: string): EnlaceNav[] => [inicio, leads(), citas(etiquetaCitas), formularios, configuracion];
+const barra = (etiquetaCitas?: string): EnlaceNav[] => [inicio, leads(), citas(etiquetaCitas), formularios, canales, configuracion];
 
-const columnasCompradores = ["nombre", "telefono", "interes", "valoracion", "estado", "origen", "creadoEn", "propietarioId"];
-const resaltadosCompradores = ["telefono", "email", "interes", "valoracion", "origen"];
+const columnasCompradores = ["nombre", "telefono", "interes", "valoracion", "estado", "canalId", "creadoEn", "propietarioId"];
+const resaltadosCompradores = ["telefono", "email", "interes", "valoracion", "canalId"];
 
 export const PERFILES: Record<PerfilId, Perfil> = {
   inmobiliaria: {
@@ -107,7 +109,7 @@ export const PERFILES: Record<PerfilId, Perfil> = {
     catalogo: null,
     nav: barra(),
     leads: {
-      columnas: ["nombre", "compania", "cargo", "telefono", "valoracion", "estado", "origen", "creadoEn"],
+      columnas: ["nombre", "compania", "cargo", "telefono", "valoracion", "estado", "canalId", "creadoEn"],
       resaltados: ["compania", "cargo", "telefono", "email", "valoracion"],
       singular: "Lead",
       plural: "Leads",
