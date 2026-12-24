@@ -11,6 +11,8 @@ import { avisarAdminsDelLead, guardarLead } from "../formularios/lead";
 import { CAMPO_LLAMADA } from "../formularios/plantillas";
 import { normalizarTelefono, type EnvioValido, type RespuestaForm } from "../formularios/validar";
 import { ajustesGuardados, paraElQuiz, respuestasLegibles, type AjustesMatch } from "./preguntas";
+import { esErrorPrueba } from "../servidor/prueba";
+import { envioDeExterno, esquemaExterno, normalizarCuerpo, textoDeAutorizacion, VERSION_AUTORIZACION_EXTERNA } from "./captacion";
 import { pedirAlServicio, ServicioNoDisponible } from "./servicio";
 
 /**
@@ -292,6 +294,63 @@ export async function leadDelQuiz(slug: string, cuerpo: unknown, ip: string): Pr
     console.error("[quiz] no se pudo guardar un lead:", x);
     return error(500, "No pudimos guardar tus datos. Intenta de nuevo en un momento.");
   }
+}
+
+// --- El formulario nativo de la empresa (paquete de captación) ---------------------------------------------------------
+const FUENTE_EXTERNA = "Formulario de su sitio";
+const TOPE_DIARIO_EXTERNO = { navegador: 150, conClave: 600 } as const;
+
+/**
+ * Un lead que llega del formulario que la empresa ya tiene en su sitio (por el script de captación o por un webhook).
+ * Mismas defensas que el resto: autorización obligatoria, teléfono válido, topes por IP y por día, robots descartados.
+ * `conClave`: el pedido trae la clave de la empresa (webhook), así que no se limita por IP, solo por el tope del día.
+ */
+export async function leadExterno(slug: string, cuerpo: unknown, ip: string, conClave: boolean): Promise<Respuesta> {
+  if (!esSlug(slug)) return error(404, "Este formulario no existe.");
+  const db = await bd();
+  const [c] = await db.select({ empresaId: configuracion.empresaId, nombre: configuracion.nombreEmpresa }).from(configuracion).where(eq(configuracion.catalogoSlug, slug));
+  if (!c) return error(404, "Este formulario no existe.");
+  const r = esquemaExterno.safeParse(normalizarCuerpo(cuerpo));
+  if (!r.success) return error(400, "Faltan datos: se necesitan al menos el nombre y el celular.");
+  const datos = r.data;
+  if (datos.trampa) return respuesta(200, { ok: true }); // un robot llenó el campo escondido: todo salió "bien" y no se guarda nada
+  if (!datos.autoriza) return error(400, "Falta la autorización de la persona para guardar sus datos.");
+  const tel = normalizarTelefono(datos.telefono);
+  if (!tel) return error(400, "Ese número no parece un celular válido.");
+  if (datos.correo && !EMAIL.test(datos.correo)) return error(400, "Ese correo no parece válido.");
+  const ipHash = huellaDe(ip);
+  if (!conClave && (await superaTope(c.empresaId, "lead", ipHash))) return error(429, "Ya enviaste varias solicitudes. Intenta de nuevo más tarde.");
+  const [dia] = await db
+    .select({ n: count() })
+    .from(eventosQuiz)
+    .where(and(eq(eventosQuiz.empresaId, c.empresaId), eq(eventosQuiz.tipo, "lead"), gte(eventosQuiz.creadoEn, new Date(Date.now() - 24 * HORA))));
+  if ((dia?.n ?? 0) >= (conClave ? TOPE_DIARIO_EXTERNO.conClave : TOPE_DIARIO_EXTERNO.navegador)) return error(429, "Este formulario recibió demasiadas solicitudes hoy.");
+
+  const envio = envioDeExterno(datos, tel);
+  const fuente = datos.fuente || FUENTE_EXTERNA;
+  const aceptadaEn = new Date().toISOString();
+  try {
+    await conEmpresa(c.empresaId, async () => {
+      const { candidatoId, nuevo } = await guardarLead(c.empresaId, envio, fuente);
+      await db.insert(eventosQuiz).values({
+        empresaId: c.empresaId,
+        tipo: "lead",
+        ipHash,
+        candidatoId,
+        datos: { via: conClave ? "webhook" : "script", pagina: datos.pagina ?? null },
+        consentimiento: { version: VERSION_AUTORIZACION_EXTERNA, texto: datos.texto_autorizacion || textoDeAutorizacion(c.nombre), aceptadaEn },
+      });
+      await avisarAdminsDelLead(c.empresaId, envio, fuente, candidatoId, nuevo);
+    });
+  } catch (x) {
+    // La prueba gratis llegó a su tope o venció: el lead no entra, y a quien llenó el formulario no se le explica nada interno.
+    if (esErrorPrueba(x)) return error(403, "Este formulario no está recibiendo solicitudes por ahora.");
+    console.error("[captacion] no se pudo guardar un lead del formulario del sitio:", x);
+    return error(500, "No pudimos guardar tus datos. Intenta de nuevo en un momento.");
+  }
+  // «Quiero que me llamen ahora»: solo si el interés es un proyecto activo de la empresa. Un fallo no deshace el lead.
+  await llamadaDesdeFormulario(c.empresaId, envio, ip);
+  return respuesta(200, { ok: true });
 }
 
 // --- Llamada de Manuela ------------------------------------------------------------------------------------------------

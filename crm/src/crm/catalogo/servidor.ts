@@ -102,6 +102,22 @@ export async function importarCatalogo(formData: FormData): Promise<ResultadoImp
   }
 }
 
+/**
+ * Crea la dirección de la empresa (su «slug») sin necesidad de subir proyectos: el formulario nativo la necesita para saber
+ * a qué CRM mandar cada lead. Solo la pide quien tiene permiso sobre los formularios, con un clic.
+ */
+export async function activarCaptacion(): Promise<EstadoAccion> {
+  try {
+    const usuario = await requerirPermiso("formularios");
+    const config = await obtenerConfiguracion();
+    await asegurarSlugCatalogo(usuario.empresaId, config.nombreEmpresa);
+    revalidatePath("/formularios");
+    return { ok: true };
+  } catch (e) {
+    return { ok: false, mensaje: textoDeError(e) };
+  }
+}
+
 /** Borra un proyecto (y sus fotos) de la empresa de la sesión. */
 export async function eliminarProyecto(proyectoId: string): Promise<EstadoAccion> {
   try {

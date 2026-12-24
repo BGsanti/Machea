@@ -2,10 +2,12 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { requerirPagina } from "@/auth/sesion";
 import { estadoDePasos, formularioDeProyectos, listarCatalogo, marcaDeLaEmpresa } from "@/crm/catalogo/datos";
+import { ActivarConexion, ConectarFormulario } from "@/crm/catalogo/ui/conectar-formulario";
 import { CopiarEnlace } from "@/crm/catalogo/ui/copiar-enlace";
 import { PasosFormulario } from "@/crm/catalogo/ui/pasos";
 import { ProyectosConFotos } from "@/crm/catalogo/ui/proyectos-con-fotos";
 import { urlDelMatch } from "@/crm/catalogo/ui/publico";
+import { claveDeCaptacion } from "@/crm/quiz/captacion";
 import { completarFormularios, matchDeLaEmpresa } from "@/crm/quiz/panel";
 import { Insignia, Tarjeta } from "@/ui/basicos";
 import { clasesBoton } from "@/ui/boton";
@@ -92,6 +94,13 @@ export default async function PaginaFormularios() {
             </Tarjeta>
           </>
         )}
+
+        <Tarjeta titulo="Conecte el formulario que ya tiene en su sitio" icono={<Icono nombre="Plug" className="size-4 text-marca-700" />}>
+          <p className="mb-3 text-sm text-slate-600">
+            ¿Su sitio ya tiene un formulario de contacto? No tiene que cambiarlo: haga que mande una copia de cada envío a su CRM y los leads llegan aquí, con su autorización guardada.
+          </p>
+          {slug ? <ConectarFormulario slug={slug} clave={usuario.rol === "admin" ? claveDeCaptacion(slug) : null} /> : <ActivarConexion />}
+        </Tarjeta>
       </div>
     </main>
   );
