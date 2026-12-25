@@ -7,7 +7,10 @@ import { obtenerObjeto } from "../objetos";
 import { buscarOpciones } from "../servidor/acciones";
 import type { OpcionBusqueda } from "../servidor/repositorio";
 
-/** Campo de búsqueda de un registro relacionado. Envía el id en un input oculto. */
+/**
+ * Campo de búsqueda de un registro relacionado. Envía el id en un input oculto. Dentro de una ventana, la lista empuja lo de
+ * abajo en vez de flotar: flotando, la ventana la recortaba y no se veía.
+ */
 export function BusquedaRegistro({
   nombre,
   objeto,
@@ -113,7 +116,7 @@ export function BusquedaRegistro({
         </div>
       )}
       {abierto && !valor ? (
-        <ul role="listbox" className="absolute z-30 mt-1 max-h-64 w-full overflow-auto rounded-md border border-slate-200 bg-white py-1 shadow-lg">
+        <ul role="listbox" className="absolute z-30 mt-1 max-h-64 w-full in-[[role=dialog]]:static overflow-auto rounded-md border border-slate-200 bg-white py-1 shadow-lg">
           {opciones.length === 0 ? (
             <li className="px-3 py-2 text-sm text-slate-500">Sin resultados.</li>
           ) : (
@@ -171,7 +174,7 @@ export function BusquedaPolimorfica({
           setObjeto(e.target.value);
           setClave((k) => k + 1);
         }}
-        className={`${claseInput} w-40! shrink-0`}
+        className={`${claseInput} w-28! shrink-0 sm:w-40!`}
       >
         {objetos.map((o) => (
           <option key={o} value={o}>

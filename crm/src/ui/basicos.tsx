@@ -2,9 +2,19 @@ import clsx from "clsx";
 import type { ReactNode } from "react";
 import { Icono } from "./icono";
 
-export function Insignia({ children, color }: { children: ReactNode; color?: string }) {
+export function Insignia({ children, color, icono, simple = false }: { children: ReactNode; color?: string; icono?: string; simple?: boolean }) {
+  if (simple) {
+    // El color va en el ícono; el texto, en tinta normal, se lee igual de bien en claro y en oscuro.
+    return (
+      <span className="inline-flex items-center gap-1 text-xs font-medium whitespace-nowrap text-slate-700">
+        {icono ? <Icono nombre={icono} className={clsx("size-3.5 shrink-0", color)} /> : null}
+        {children}
+      </span>
+    );
+  }
   return (
-    <span className={clsx("inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium", color ?? "bg-slate-100 text-slate-700")}>
+    <span className={clsx("inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium whitespace-nowrap", color ?? "bg-slate-100 text-slate-700")}>
+      {icono ? <Icono nombre={icono} className="size-3 shrink-0" /> : null}
       {children}
     </span>
   );

@@ -1,3 +1,4 @@
+import { POR_DECIDIR } from "./calificacion";
 import { TIPOS_CANAL } from "./canales/tipos";
 import * as op from "./opciones";
 import type { Campo, DefObjeto, VistaLista } from "./tipos";
@@ -129,14 +130,14 @@ const contactos: DefObjeto = {
 // ---------------------------------------------------------------------------
 
 const camposCandidato: Campo[] = [
-  { nombre: "estado", etiqueta: "Estado del lead", tipo: "lista", opciones: op.estadosCandidato, requerido: true, porDefecto: "nuevo" },
+  { nombre: "estado", etiqueta: "Estado", tipo: "lista", opciones: op.estadosCandidato, requerido: true, porDefecto: "nuevo" },
   { nombre: "tratamiento", etiqueta: "Tratamiento", tipo: "lista", opciones: op.tratamientos },
   { nombre: "nombre", etiqueta: "Nombre", tipo: "texto" },
   { nombre: "apellidos", etiqueta: "Apellidos", tipo: "texto", requerido: true },
   { nombre: "compania", etiqueta: "Empresa (opcional)", tipo: "texto" },
   { nombre: "cargo", etiqueta: "Cargo", tipo: "texto" },
   { nombre: "sitioWeb", etiqueta: "Sitio web", tipo: "url" },
-  { nombre: "descripcion", etiqueta: "Descripción", tipo: "areaTexto" },
+  { nombre: "descripcion", etiqueta: "Notas", tipo: "areaTexto" },
   { nombre: "valoracion", etiqueta: "Temperatura", tipo: "lista", opciones: op.valoraciones },
   { nombre: "interes", etiqueta: "Interés", tipo: "texto", ayuda: "El proyecto, inmueble o producto por el que preguntó." },
   { nombre: "telefono", etiqueta: "Teléfono", tipo: "telefono" },
@@ -161,7 +162,8 @@ const camposCandidato: Campo[] = [
   { nombre: "cuentaConvertidaId", etiqueta: "Cuenta convertida", tipo: "busqueda", objetoDestino: "cuentas", soloLectura: true },
   { nombre: "contactoConvertidoId", etiqueta: "Contacto convertido", tipo: "busqueda", objetoDestino: "contactos", soloLectura: true },
   { nombre: "oportunidadConvertidaId", etiqueta: "Oportunidad convertida", tipo: "busqueda", objetoDestino: "oportunidades", soloLectura: true },
-  ...sistema,
+  // Con las palabras de quien vende: «Asesor» y «Llegó», no «Propietario» y «Fecha de creación».
+  ...sistema.map((x) => (x.nombre === "propietarioId" ? { ...x, etiqueta: "Asesor" } : x.nombre === "creadoEn" ? { ...x, etiqueta: "Llegó" } : x)),
 ];
 
 const candidatos: DefObjeto = {
@@ -199,6 +201,34 @@ const candidatos: DefObjeto = {
       condiciones: [
         { campo: "convertido", operador: "falso" },
         { campo: "valoracion", operador: "igual", valor: "caliente" },
+        { campo: "estado", operador: "distinto", valor: "no_calificado" },
+      ],
+    },
+    {
+      id: "por_calificar",
+      etiqueta: "Por calificar",
+      orden: masNuevos,
+      condiciones: [
+        { campo: "convertido", operador: "falso" },
+        { campo: "estado", operador: "en", valor: [...POR_DECIDIR] },
+      ],
+    },
+    {
+      id: "calificados",
+      etiqueta: "Leads calificados",
+      orden: masNuevos,
+      condiciones: [
+        { campo: "convertido", operador: "falso" },
+        { campo: "estado", operador: "igual", valor: "calificado" },
+      ],
+    },
+    {
+      id: "no_calificados",
+      etiqueta: "No calificados",
+      orden: masNuevos,
+      condiciones: [
+        { campo: "convertido", operador: "falso" },
+        { campo: "estado", operador: "igual", valor: "no_calificado" },
       ],
     },
     {
@@ -211,7 +241,7 @@ const candidatos: DefObjeto = {
       ],
     },
     { id: "mios", etiqueta: "Mis leads", soloMios: true, orden: masNuevos, condiciones: [{ campo: "convertido", operador: "falso" }] },
-    { id: "convertidos", etiqueta: "Leads convertidos", orden: masNuevos, condiciones: [{ campo: "convertido", operador: "verdadero" }] },
+    { id: "convertidos", etiqueta: "Pasados a contactos", orden: masNuevos, condiciones: [{ campo: "convertido", operador: "verdadero" }] },
     { ...todos("Todos los leads"), orden: masNuevos },
     recientes,
   ],
@@ -221,10 +251,11 @@ const candidatos: DefObjeto = {
   campoRuta: "estado",
   campoKanban: "estado",
   actividades: true,
-  acciones: { nuevo: true, importar: true, agregarCampana: true, enviarCorreo: true, cambiarPropietario: true },
+  // Sin «Enviar correo» ni «Agregar a campaña»: solo dejaban anotado un correo que nunca salía.
+  acciones: { nuevo: true, importar: true, cambiarPropietario: true },
   vacio: {
-    titulo: "Céntrate en los leads correctos",
-    texto: "Los leads son personas interesadas en comprar. Sigue su progreso y mira cuáles tienen más probabilidades de cerrarse.",
+    titulo: "Aquí van a aparecer tus leads",
+    texto: "Un lead es alguien que preguntó por lo que vendes. Cuando llegue, dinos si califica y ponle cita.",
     boton: "Agregar un lead",
   },
 };
@@ -398,7 +429,7 @@ const productosOportunidad: DefObjeto = {
 
 const camposActividad = (incluirNombre: boolean): Campo[] => [
   ...(incluirNombre
-    ? [{ nombre: "quien", etiqueta: "Nombre", tipo: "polimorfico", objetosPermitidos: ["contactos", "candidatos"] } satisfies Campo]
+    ? [{ nombre: "quien", etiqueta: "Con quién", tipo: "polimorfico", objetosPermitidos: ["contactos", "candidatos"] } satisfies Campo]
     : []),
   {
     nombre: "relacionado",
@@ -410,30 +441,32 @@ const camposActividad = (incluirNombre: boolean): Campo[] => [
 
 const eventos: DefObjeto = {
   api: "eventos",
-  etiqueta: "Evento",
-  etiquetaPlural: "Eventos",
-  genero: "m",
+  etiqueta: "Cita",
+  etiquetaPlural: "Citas",
+  genero: "f",
   icono: "CalendarDays",
   color: "bg-pink-500",
   camposNombre: ["asunto"],
   campos: [
     { nombre: "asunto", etiqueta: "Asunto", tipo: "texto", requerido: true, sugerencias: op.asuntosEvento },
-    { nombre: "descripcion", etiqueta: "Descripción", tipo: "areaTexto" },
+    { nombre: "descripcion", etiqueta: "Notas", tipo: "areaTexto" },
     { nombre: "inicio", etiqueta: "Inicio", tipo: "fechaHora", requerido: true },
     { nombre: "fin", etiqueta: "Fin", tipo: "fechaHora", requerido: true },
     ...camposActividad(true),
-    { nombre: "ubicacion", etiqueta: "Ubicación", tipo: "texto" },
-    { nombre: "todoElDia", etiqueta: "Evento de todo el día", tipo: "casilla" },
+    { nombre: "ubicacion", etiqueta: "Lugar", tipo: "texto" },
+    { nombre: "todoElDia", etiqueta: "Todo el día", tipo: "casilla" },
     { nombre: "privado", etiqueta: "Privado", tipo: "casilla" },
     ...sistema,
   ],
   secciones: [
-    { titulo: "Evento", campos: ["asunto", "descripcion", "inicio", "fin"] },
+    { titulo: "Cita", campos: ["asunto", "descripcion", "inicio", "fin"] },
     { titulo: "Registros relacionados", campos: ["quien", "relacionado"] },
     { titulo: "Información adicional", campos: ["ubicacion", "todoElDia", "privado"] },
   ],
+  // Alta rápida: qué, con quién, cuándo y dónde.
+  seccionesAlta: [{ titulo: "Nueva cita", campos: ["asunto", "quien", "inicio", "fin", "ubicacion", "descripcion"] }],
   columnas: ["asunto", "inicio", "fin", "ubicacion", "propietarioId"],
-  vistas: [mios("Mis eventos"), todos("Todos los eventos"), recientes],
+  vistas: [mios("Mis citas"), todos("Todas las citas"), recientes],
   vistaPorDefecto: "mios",
   busqueda: ["asunto", "ubicacion"],
   camposResaltados: ["inicio", "fin", "ubicacion"],

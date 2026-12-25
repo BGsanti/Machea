@@ -18,7 +18,7 @@ const TEMAS: { valor: Tema; etiqueta: string; icono: string }[] = [
 ];
 
 /** La cuenta de la persona, abajo de la barra lateral: su correo, el tema, los atajos y cerrar sesión. */
-export function CuentaMenu({ usuario, urlMachea }: { usuario: { nombre: string; email: string; rol: string }; urlMachea?: string }) {
+export function CuentaMenu({ usuario, urlMachea, conNombre = false }: { usuario: { nombre: string; email: string; rol: string }; urlMachea?: string; conNombre?: boolean }) {
   const [abierto, setAbierto] = useState(false);
   const [tema, setTema] = useState<Tema>("claro");
   const contenedor = useRef<HTMLDivElement>(null);
@@ -53,7 +53,7 @@ export function CuentaMenu({ usuario, urlMachea }: { usuario: { nombre: string; 
         className="flex w-full items-center gap-2.5 rounded-xl p-1.5 text-left transition-colors duration-150 hover:bg-white/8"
       >
         <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-white/12 text-xs font-semibold text-white">{iniciales(usuario.nombre)}</span>
-        <span className="hidden min-w-0 flex-1 lg:block group-data-[colapsada=true]/barra:hidden">
+        <span className={clsx("min-w-0 flex-1", !conNombre && "hidden lg:block group-data-[colapsada=true]/barra:hidden")}>
           <span className="block truncate text-sm font-medium text-white">{usuario.nombre}</span>
           <span className="block truncate text-[11px] text-riel-suave">{usuario.email}</span>
         </span>

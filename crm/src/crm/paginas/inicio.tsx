@@ -21,6 +21,8 @@ import { EncabezadoInicio } from "./encabezado-inicio";
 import { ListaParaHoy } from "./inicio-hoy";
 import { PaginaMiDia } from "./mi-dia";
 import { AvisoLeadsAtascados } from "./leads-atascados";
+import { calificadosSinCita, contarPorCalificar } from "../servidor/calificacion-datos";
+import { EmpezarACalificar } from "./calificados-sin-cita";
 import { PanelGerente } from "./panel-gerente";
 import { PrimerosPasos, type PasoInicial } from "./inicio-cliente";
 import { leerAlta, resumenAlta } from "../alta/pasos";
@@ -72,8 +74,8 @@ export async function PaginaInicio({ usuario, app, parametros = {} }: { usuario:
   const paso = {
     formulario: { id: "formulario", titulo: perfil.id === "machea" ? "Crea el formulario de demo" : "Crea tu primer formulario", texto: "Arma las preguntas, pon tu marca y publícalo.", href: "/formularios", icono: "ClipboardList", hecho: (conFormularios?.n ?? 0) > 0 },
     leads: { id: "leads", titulo: perfil.id === "machea" ? "Agrega tus primeros prospectos" : "Agrega tus primeros leads", texto: "Crea uno o importa una lista en CSV.", href: "/ventas/o/candidatos?importar=1", icono: "UserPlus", hecho: (conLeads?.n ?? 0) > 0 },
-    llamada: { id: "llamada", titulo: "Registra una llamada", texto: "Con un clic deja el resultado y el seguimiento.", href: "/ventas/o/candidatos", icono: "PhoneCall", hecho: (conLlamadas?.n ?? 0) > 0 },
-    cita: { id: "cita", titulo: perfil.id === "machea" ? "Agenda una demo" : perfil.id === "constructora" ? "Agenda una visita" : "Agenda una visita", texto: "Aparece en el calendario y en «Mis citas».", href: "/ventas/p/calendario", icono: "CalendarPlus", hecho: (conEventos?.n ?? 0) > 0 },
+    llamada: { id: "llamada", titulo: "Califica un lead", texto: "Mira lo que busca y responde si sirve o no.", href: "/calificar", icono: "BadgeCheck", hecho: (conLlamadas?.n ?? 0) > 0 },
+    cita: { id: "cita", titulo: "Agenda una cita", texto: "Queda en la agenda, con recordatorio.", href: "/ventas/p/calendario", icono: "CalendarPlus", hecho: (conEventos?.n ?? 0) > 0 },
     tarea: { id: "tarea", titulo: "Crea una tarea de seguimiento", texto: "Te aparece aquí el día que toca.", href: "/ventas/o/tareas?nuevo=1", icono: "ListChecks", hecho: (conTareas?.n ?? 0) > 0 },
   };
   const pasos: PasoInicial[] =
@@ -86,7 +88,9 @@ export async function PaginaInicio({ usuario, app, parametros = {} }: { usuario:
   const saludo = hora < 5 ? "Buenas noches" : hora < 12 ? "Buenos días" : hora < 19 ? "Buenas tardes" : "Buenas noches";
 
   const dias = periodoDe(parametros.dias);
-  const resumen = await resumenPanel(dias, config.slaMinutos);
+  const [resumen, porCalificar, sinCita] = await Promise.all([resumenPanel(dias, config.slaMinutos), contarPorCalificar(), calificadosSinCita(6)]);
+  const escribe = puede(usuario.rol, "escribir");
+  const sinAsesor = `/ventas/o/candidatos?${new URLSearchParams({ f: JSON.stringify([{ campo: "propietarioId", operador: "vacio" }]) })}`;
 
   return (
     <div className="space-y-6">
@@ -94,14 +98,38 @@ export async function PaginaInicio({ usuario, app, parametros = {} }: { usuario:
         saludo={saludo}
         nombre={usuario.nombre.split(" ")[0] ?? usuario.nombre}
         resumen={`${config.nombreEmpresa}: ${perfil.inicio.resumen}`}
-        accesos={puede(usuario.rol, "escribir") ? perfil.inicio.acciones : perfil.inicio.acciones.filter((a) => !a.href.includes("nuevo=1"))}
+        accesos={escribe ? perfil.inicio.acciones.map((a) => (cuentaNueva ? a : { ...a, primario: false })) : perfil.inicio.acciones.filter((a) => !a.href.includes("nuevo=1"))}
       />
+
+      {cuentaNueva ? null : (
+        <EmpezarACalificar
+          total={porCalificar.todos}
+          calientes={porCalificar.calientes}
+          puede={escribe}
+          aviso={
+            resumen.totalAtrasados > 0 || resumen.sinAsignar > 0 ? (
+              <>
+                {resumen.totalAtrasados > 0 ? (
+                  <Link href="/ventas/o/candidatos?vista=sin_contactar" className="inline-flex items-center gap-1 font-medium text-rose-700 hover:underline">
+                    <Icono nombre="AlarmClock" className="size-3.5" /> {resumen.totalAtrasados.toLocaleString("es-CO")} sin contactar hace más de {resumen.slaMinutos} min
+                  </Link>
+                ) : null}
+                {resumen.sinAsignar > 0 ? (
+                  <Link href={sinAsesor} className="inline-flex items-center gap-1 font-medium text-slate-700 hover:underline">
+                    <Icono nombre="UserX" className="size-3.5" /> {resumen.sinAsignar.toLocaleString("es-CO")} sin asesor
+                  </Link>
+                ) : null}
+              </>
+            ) : undefined
+          }
+        />
+      )}
 
       {usuario.rol === "admin" ? <AvisoLeadsAtascados empresaId={empresaId} app={app} /> : null}
 
       {/* Una cuenta nueva (sin ningún lead) ve primero qué hacer, no una pared de ceros: la guía va arriba y el panel del
           equipo aparece cuando llega el primer lead. Con leads, el panel va primero y la guía queda debajo. */}
-      {cuentaNueva ? null : <PanelGerente r={resumen} dias={dias} />}
+      {cuentaNueva ? null : <PanelGerente r={resumen} dias={dias} sinCita={sinCita} />}
 
       {alta && usuario.rol === "admin" ? <PuestaEnMarcha alta={alta} admin empresa={config.nombreEmpresa} /> : null}
 
@@ -122,7 +150,7 @@ export async function PaginaInicio({ usuario, app, parametros = {} }: { usuario:
             icono={<Icono nombre="CalendarDays" className="size-4 text-marca-700" />}
             acciones={
               <Link href="/ventas/p/calendario" className="text-xs text-marca-700 hover:underline">
-                Ver calendario
+                Ver agenda
               </Link>
             }
             sinRelleno
@@ -211,7 +239,7 @@ export async function PaginaInformacionGeneral({ usuario, app }: { usuario: Usua
   const kpis = [
     { etiqueta: "Pipeline abierto", valor: formatoMoneda(Number(pipeline?.total ?? 0), config.moneda), detalle: `${pipeline?.n ?? 0} oportunidades`, icono: "Crown", href: "/ventas/o/oportunidades?vista=abiertas" },
     { etiqueta: "Ganado este mes", valor: formatoMoneda(Number(ganado?.total ?? 0), config.moneda), detalle: `${ganado?.n ?? 0} cerradas`, icono: "CircleCheck", href: "/ventas/o/oportunidades?vista=ganadas" },
-    { etiqueta: "Leads abiertos", valor: String(abiertos?.n ?? 0), detalle: "sin convertir", icono: "UserPlus", href: "/ventas/o/candidatos" },
+    { etiqueta: "Leads abiertos", valor: String(abiertos?.n ?? 0), detalle: "en proceso", icono: "UserPlus", href: "/ventas/o/candidatos" },
     { etiqueta: "Casos abiertos", valor: String(casosAbiertos?.n ?? 0), detalle: "por resolver", icono: "Briefcase", href: "/servicio/o/casos" },
     { etiqueta: "Mis tareas para hoy", valor: String(paraHoy?.n ?? 0), detalle: "incluye vencidas", icono: "ListChecks", href: "/ventas/o/tareas?vista=vencidas" },
   ];
@@ -231,9 +259,9 @@ export async function PaginaInformacionGeneral({ usuario, app }: { usuario: Usua
         ))}
       </div>
       <div className="escalera grid gap-4 lg:grid-cols-2">
-        <Tarjeta titulo="Mis próximos eventos (7 días)" icono={<IconoObjeto icono="CalendarDays" color="bg-pink-500" tamano="sm" />} sinRelleno>
+        <Tarjeta titulo="Mis próximas citas (7 días)" icono={<IconoObjeto icono="CalendarDays" color="bg-pink-500" tamano="sm" />} sinRelleno>
           {proximos.length === 0 ? (
-            <p className="px-4 py-6 text-sm text-slate-500">No tienes eventos esta semana.</p>
+            <p className="px-4 py-6 text-sm text-slate-500">No tienes citas esta semana.</p>
           ) : (
             <ul className="divide-y divide-slate-100">
               {proximos.map((e) => (

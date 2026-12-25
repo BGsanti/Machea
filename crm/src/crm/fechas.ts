@@ -78,3 +78,15 @@ export function inicioMes(): string {
 export function diaSemana(fecha: string): number {
   return new Date(`${fecha}T12:00:00Z`).getUTCDay();
 }
+
+/**
+ * La hora que se propone al agendar: la siguiente media hora si es horario de atención (8 a. m. a 6 p. m.); si no, las 10 a. m.
+ * del día que sigue. Proponer «ahora» de noche dejaba citas a las 3 a. m. si nadie se fijaba.
+ */
+export function proximaHoraDeCita(ahora: Date): Date {
+  const media = new Date(Math.ceil(ahora.getTime() / 1_800_000) * 1_800_000);
+  const { h, min } = enZona(media);
+  if (h >= 8 && h * 60 + min <= 17 * 60) return media;
+  const hoy = fechaLocal(media);
+  return desdeHoraLocal(`${h < 8 ? hoy : sumarDias(hoy, 1)}T10:00`)!;
+}

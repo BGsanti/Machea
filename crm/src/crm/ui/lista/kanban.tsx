@@ -5,9 +5,15 @@ import Link from "next/link";
 import { useState, useTransition } from "react";
 import { avisar } from "@/ui/avisos";
 import { Icono } from "@/ui/icono";
-import { formatoMoneda, formatoNumero, nombreVisible, type FilaConNombres } from "../../formato";
+import { formatoCita, formatoMoneda, formatoNumero, nombreVisible, type FilaConNombres } from "../../formato";
 import { campoDe, obtenerObjeto } from "../../objetos";
 import { actualizarCampo } from "../../servidor/acciones";
+import { Insignia } from "@/ui/basicos";
+import { POR_DECIDIR, sugerirDecision } from "../../calificacion";
+import { AccionesContacto } from "../acciones-contacto";
+import { useCalificar } from "../calificar/contexto";
+import { AgendarBoton, CalificarBoton } from "../calificar/opciones";
+import { AvatarLead } from "../insignias-lead";
 import { ValorCampo } from "../valor-campo";
 
 export interface ColumnaKanban {
@@ -27,6 +33,8 @@ export function Kanban({
   columnas,
   moneda,
   editable = true,
+  alAbrir,
+  citas = {},
 }: {
   objeto: string;
   app: string;
@@ -34,10 +42,16 @@ export function Kanban({
   columnas: ColumnaKanban[];
   moneda: string;
   editable?: boolean;
+  /** Un clic en el nombre abre la vista rápida en vez de la ficha (leads). */
+  alAbrir?: (fila: FilaConNombres) => void;
+  /** La próxima cita de cada lead calificado. */
+  citas?: Record<string, string>;
 }) {
   const def = obtenerObjeto(objeto)!;
   const campo = campoDe(def, def.campoKanban!)!;
   const suma = def.campoSumaKanban;
+  const esLeads = objeto === "candidatos";
+  const { calificar } = useCalificar();
   const [locales, setLocales] = useState<Record<string, string>>({});
   const [previas, setPrevias] = useState(filas);
   const [sobre, setSobre] = useState<string | null>(null);
@@ -45,7 +59,7 @@ export function Kanban({
   const [, iniciar] = useTransition();
   const guardado = (f: FilaConNombres) => String(f[campo.nombre] ?? "");
   const valorDe = (f: FilaConNombres) => locales[f.id] ?? guardado(f);
-  const secundarios = def.columnas.filter((c) => c !== def.camposNombre[0] && c !== campo.nombre && c !== "propietarioId").slice(0, 3);
+  const secundarios = esLeads ? ["interes", "valoracion"] : def.columnas.filter((c) => c !== def.camposNombre[0] && c !== campo.nombre && c !== "propietarioId").slice(0, 3);
 
   // Llegaron datos frescos: lo que el servidor ya guardó deja de ser un cambio local.
   if (previas !== filas) {
@@ -56,6 +70,13 @@ export function Kanban({
   const guardar = (id: string, valor: string, deshacerA: string | null) => {
     setLocales((l) => ({ ...l, [id]: valor }));
     iniciar(async () => {
+      // Soltar un lead en «Calificado» o «No calificado» es decidir: queda anotado quién y cuándo, igual que con el botón.
+      if (esLeads && (valor === "calificado" || valor === "no_calificado")) {
+        const f = filas.find((x) => x.id === id)!;
+        const r = await calificar({ id, nombre: nombreVisible(def, f) }, valor === "calificado" ? "si" : "no");
+        if (!r.ok) setLocales(({ [id]: _quitado, ...resto }) => resto);
+        return;
+      }
       const r = await actualizarCampo(objeto, id, campo.nombre, valor);
       if (!r.ok) {
         avisar(r.mensaje ?? "No se pudo mover la tarjeta.", "error");
@@ -103,13 +124,17 @@ export function Kanban({
               mover(e.dataTransfer.getData("text/plain"), op.valor);
             }}
             className={clsx(
-              "flex max-h-[calc(100vh-17rem)] min-h-64 w-72 shrink-0 snap-start flex-col rounded-xl bg-slate-100/70 transition-[box-shadow,background-color] duration-150",
-              sobre === op.valor && "bg-marca-50 ring-2 ring-marca-500",
+              "flex max-h-[calc(100vh-17rem)] min-h-64 shrink-0 snap-start flex-col rounded-xl bg-slate-100/70 transition-[box-shadow,background-color] duration-150",
+              // Las cinco columnas de leads caben en un portátil; así «Calificado» nunca queda fuera de la pantalla.
+              esLeads ? "w-72 lg:w-auto lg:min-w-44 lg:flex-1" : "w-72",
+              sobre === op.valor && (op.valor === "calificado" ? "bg-si-suave ring-2 ring-si" : "bg-marca-50 ring-2 ring-marca-500"),
             )}
           >
             <header className="px-3 pt-3 pb-2">
               <div className="flex items-center justify-between gap-2">
-                <span className={clsx("rounded-full px-2.5 py-0.5 text-xs font-semibold", op.color ?? "bg-slate-200 text-slate-700")}>{op.etiqueta}</span>
+                <Insignia color={op.color ?? "bg-slate-200 text-slate-700"} icono={op.icono}>
+                  {op.etiqueta}
+                </Insignia>
                 <span className="text-sm font-semibold tabular-nums text-slate-700">{formatoNumero(total)}</span>
               </div>
               {suma ? <p className="mt-1 text-xs text-slate-500">{formatoMoneda((col?.suma ?? 0) + importe(llegaron) - importe(salieron), moneda)}</p> : null}
@@ -135,8 +160,18 @@ export function Kanban({
                     arrastrando === f.id && "scale-95 opacity-40",
                   )}
                 >
-                  <Link href={`/${app}/o/${objeto}/${f.id}`} draggable={false} className="line-clamp-2 text-sm font-semibold break-words text-slate-800 hover:text-marca-700">
-                    {nombreVisible(def, f)}
+                  <Link
+                    href={`/${app}/o/${objeto}/${f.id}`}
+                    draggable={false}
+                    onClick={(e) => {
+                      if (!alAbrir || e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+                      e.preventDefault();
+                      alAbrir(f);
+                    }}
+                    className="flex items-center gap-2.5 text-sm font-semibold text-slate-800 hover:text-marca-700"
+                  >
+                    {esLeads ? <AvatarLead nombre={nombreVisible(def, f)} estado={valorDe(f)} /> : null}
+                    <span className="line-clamp-2 min-w-0 break-words">{nombreVisible(def, f)}</span>
                   </Link>
                   <dl className="mt-1.5 space-y-1 text-xs text-slate-600">
                     {secundarios.map((n) => {
@@ -152,19 +187,31 @@ export function Kanban({
                       ) : null;
                     })}
                   </dl>
-                  {editable ? (
-                    <label className="relative mt-2 flex items-center gap-1 text-xs text-slate-500 hover:text-slate-800">
-                      <Icono nombre="ArrowRightLeft" className="size-3" />
-                      <span aria-hidden>Mover</span>
-                      <select aria-label={`Mover ${nombreVisible(def, f)} a`} value={valorDe(f)} onChange={(e) => mover(f.id, e.target.value)} className="absolute inset-0 w-full cursor-pointer opacity-0">
-                        {campo.opciones?.map((o) => (
-                          <option key={o.valor} value={o.valor}>
-                            {o.etiqueta}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
+                  {esLeads && editable && POR_DECIDIR.includes(valorDe(f)) ? (
+                    <CalificarBoton clase="mt-2.5 w-full justify-center" lead={{ id: f.id, nombre: nombreVisible(def, f) }} sugerencia={sugerirDecision({ valoracion: f.valoracion ? String(f.valoracion) : null, cita: false })} />
+                  ) : esLeads && valorDe(f) === "calificado" && citas[f.id] ? (
+                    <p className="mt-2 flex items-center gap-1.5 text-xs font-medium whitespace-nowrap text-si-texto">
+                      <Icono nombre="CalendarCheck" className="size-3.5 shrink-0" /> <span className="sr-only">Cita:</span> {formatoCita(citas[f.id]!)}
+                    </p>
+                  ) : esLeads && editable && valorDe(f) === "calificado" && !f.convertido ? (
+                    <AgendarBoton clase="mt-2.5 w-full justify-center" lead={{ id: f.id, nombre: nombreVisible(def, f) }} />
                   ) : null}
+                  <div className="mt-2 flex items-center justify-between gap-2">
+                    {editable ? (
+                      <label className="relative flex items-center gap-1 text-xs text-slate-500 hover:text-slate-800">
+                        <Icono nombre="ArrowRightLeft" className="size-3" />
+                        <span aria-hidden>Mover</span>
+                        <select aria-label={`Mover ${nombreVisible(def, f)} a`} value={valorDe(f)} onChange={(e) => mover(f.id, e.target.value)} className="absolute inset-0 w-full cursor-pointer opacity-0">
+                          {campo.opciones?.map((o) => (
+                            <option key={o.valor} value={o.valor}>
+                              {o.etiqueta}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                    ) : null}
+                    {esLeads ? <AccionesContacto telefono={f.telefono} nombre={nombreVisible(def, f)} soloIconos /> : null}
+                  </div>
                 </article>
               ))}
               {restantes > 0 && col ? (

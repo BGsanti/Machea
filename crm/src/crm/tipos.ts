@@ -22,6 +22,10 @@ export interface Opcion {
   etiqueta: string;
   /** Clase de Tailwind para la insignia de la opción. */
   color?: string;
+  /** Ícono que la acompaña: con él, un estado se reconoce por su forma y no solo por su color. */
+  icono?: string;
+  /** Sin fondo: solo el ícono con su color y el texto. Para que la temperatura no parezca otro estado. */
+  simple?: boolean;
 }
 
 export interface Campo {

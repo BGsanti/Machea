@@ -1,4 +1,15 @@
 import {
+  BadgeCheck,
+  Thermometer,
+  Snowflake,
+  CalendarCheck,
+  CalendarClock,
+  SkipForward,
+  ArrowRight,
+  RotateCcw,
+  MessageSquare,
+  Ban,
+  Wallet,
   Link2,
   ArrowDown,
   ArrowRightLeft,
@@ -137,6 +148,17 @@ import {
 } from "lucide-react";
 
 const iconos: Record<string, LucideIcon> = {
+  BadgeCheck,
+  Thermometer,
+  Snowflake,
+  CalendarCheck,
+  CalendarClock,
+  SkipForward,
+  ArrowRight,
+  RotateCcw,
+  MessageSquare,
+  Ban,
+  Wallet,
   Monitor,
   ChevronsLeft,
   ChevronsRight,

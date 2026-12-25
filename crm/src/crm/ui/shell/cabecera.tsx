@@ -22,6 +22,9 @@ interface Notificacion {
 
 /** El título de la pantalla en la que se está: el de la barra lateral si es una de sus secciones; si no, el de la app. */
 function tituloDe(ruta: string, perfil: string): string {
+  // El equipo se administra desde Configuración, aunque tenga su propia dirección.
+  if (ruta.startsWith("/equipo")) return "Equipo";
+  if (ruta.startsWith("/calificar")) return "Calificar leads";
   const activo = enlaceActivo(ruta, perfilDe(perfil).nav);
   if (activo) return activo.etiqueta;
   const app = ruta.split("/")[1] ?? "";
@@ -67,7 +70,8 @@ export function Cabecera({ perfil, notificaciones, sinLeer }: { perfil: string; 
               <div className="p-4 text-sm text-slate-600">
                 <p className="font-semibold text-slate-800">Ayuda de Machea</p>
                 <ul className="mt-2 space-y-1.5">
-                  <li>Usa la barra lateral para cambiar de sección: Inicio, Leads, Citas, Formularios y Configuración.</li>
+                  <li>Usa la barra lateral para cambiar de sección: Inicio, Leads, Agenda, Formularios, Canales, Conexiones y Configuración.</li>
+                  <li>«Calificar leads» te los muestra uno por uno: respondes y pasa solo al siguiente.</li>
                   <li>Busca cualquier lead, contacto o empresa con el buscador (Ctrl o ⌘ + K). Pulsa «?» para ver todos los atajos.</li>
                   <li>El tema claro u oscuro se cambia en tu cuenta, abajo a la izquierda.</li>
                 </ul>
@@ -112,7 +116,7 @@ export function Cabecera({ perfil, notificaciones, sinLeer }: { perfil: string; 
               </div>
               <ul className="desplazable max-h-96 overflow-y-auto">
                 {notificaciones.length === 0 ? (
-                  <li className="px-4 py-8 text-center text-sm text-slate-500">No tiene notificaciones.</li>
+                  <li className="px-4 py-8 text-center text-sm text-slate-500">No tienes notificaciones.</li>
                 ) : (
                   notificaciones.map((n) => (
                     <li key={n.id} className={`border-b border-slate-50 ${n.leida ? "" : "bg-marca-50/60"}`}>

@@ -304,7 +304,7 @@ export function ResumenEquipo({ miembros }: { miembros: MiembroVista[] }) {
   const tiles: { etiqueta: string; valor: number; icono: string; tono: string; nota?: string }[] = [
     { etiqueta: "Personas activas", valor: activos.length, icono: "Users", tono: "text-slate-700 bg-slate-100" },
     { etiqueta: "En el reparto", valor: enReparto, icono: "ArrowRightLeft", tono: "text-emerald-700 bg-emerald-100", nota: enReparto === 0 ? "Los leads quedan con el dueño" : undefined },
-    { etiqueta: "Leads sin contactar", valor: sinContactar, icono: "Inbox", tono: "text-sky-700 bg-sky-100" },
+    { etiqueta: "Leads sin contactar", valor: sinContactar, icono: "Inbox", tono: "text-sky-700 bg-sky-100", nota: "Contando solo los que ya tienen asesor" },
     { etiqueta: "Atrasados", valor: atrasados, icono: "AlarmClock", tono: atrasados > 0 ? "text-rose-700 bg-rose-100" : "text-slate-500 bg-slate-100", nota: atrasados > 0 ? "Pasaron el tiempo de respuesta" : undefined },
   ];
   return (
@@ -500,7 +500,7 @@ function FilaMiembro({
         ) : null}
       </div>
 
-      <div ref={refMenu} className="relative ml-auto">
+      <div ref={refMenu} className="relative ml-auto min-w-8">
         {!esYo && !esDueno && (puedeEditar || puedeRepartir) ? (
           <>
             <button

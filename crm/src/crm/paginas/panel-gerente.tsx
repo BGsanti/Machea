@@ -8,16 +8,18 @@ import { enlaceRegistro } from "../apps";
 import { formatoNumero } from "../formato";
 import { estadosCandidato } from "../opciones";
 import { PERIODOS, type Periodo, type ResumenPanel } from "../servidor/panel";
+import type { CalificadoSinCita } from "../servidor/calificacion-datos";
 import { AccionesContacto } from "../ui/acciones-contacto";
 import { GraficoTendencia } from "../ui/tendencia";
+import { CalificadosSinCita } from "./calificados-sin-cita";
 import { Anillo, BarraValor, duracionCorta, Variacion } from "../ui/graficos-panel";
 
 const COLOR_ESTADO: Record<string, string> = {
   nuevo: "bg-sky-500",
   contactado: "bg-violet-500",
   en_seguimiento: "bg-amber-500",
-  calificado: "bg-emerald-500",
-  no_calificado: "bg-rose-400",
+  calificado: "bg-si",
+  no_calificado: "bg-slate-400",
 };
 
 /** La lista de leads abiertos en un estado: lo mismo que cuenta la barra del embudo. */
@@ -30,7 +32,7 @@ function iniciales(nombre: string) {
 }
 
 /** El panel del gerente: cómo está atendiendo el equipo los leads. Se calcula en el servidor, sin que el navegador pida nada. */
-export function PanelGerente({ r, dias }: { r: ResumenPanel; dias: Periodo }) {
+export function PanelGerente({ r, dias, sinCita }: { r: ResumenPanel; dias: Periodo; sinCita: { total: number; leads: CalificadoSinCita[] } }) {
   const maxAsignados = Math.max(1, ...r.porAsesor.map((a) => a.asignados));
   const maxFuente = Math.max(1, ...r.porFuente.map((f) => f.total));
   const totalEmbudo = r.embudo.reduce((s, e) => s + e.total, 0);
@@ -58,31 +60,7 @@ export function PanelGerente({ r, dias }: { r: ResumenPanel; dias: Periodo }) {
         </nav>
       </div>
 
-      {r.totalAtrasados > 0 || r.sinAsignar > 0 ? (
-        <div role="status" className="animate-subir flex flex-wrap items-center gap-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-900">
-          <span className="animate-alerta inline-flex size-2.5 shrink-0 rounded-full bg-rose-600" aria-hidden />
-          <p className="min-w-0 flex-1">
-            {r.totalAtrasados > 0 ? (
-              <>
-                <strong>
-                  {formatoNumero(r.totalAtrasados)} lead{r.totalAtrasados === 1 ? "" : "s"} nuevo{r.totalAtrasados === 1 ? "" : "s"}
-                </strong>{" "}
-                {r.totalAtrasados === 1 ? "lleva" : "llevan"} más de {r.slaMinutos} min sin contactar.
-              </>
-            ) : null}{" "}
-            {r.sinAsignar > 0 ? (
-              <>
-                <strong>{r.sinAsignar}</strong> sin asesor asignado.
-              </>
-            ) : null}
-          </p>
-          <Link href={r.totalAtrasados > 0 ? "/ventas/o/candidatos?vista=sin_contactar" : `/ventas/o/candidatos?${new URLSearchParams({ f: JSON.stringify([{ campo: "propietarioId", operador: "vacio" }]) })}`} className="rounded-md bg-rose-600 px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-rose-700">
-            Ver leads
-          </Link>
-        </div>
-      ) : null}
-
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         <Tile etiqueta="Leads nuevos" icono="UserPlus" href="/ventas/o/candidatos" indice={0}>
           <p className="text-3xl font-semibold text-slate-800">
             <NumeroAnimado valor={r.nuevos} />
@@ -90,27 +68,29 @@ export function PanelGerente({ r, dias }: { r: ResumenPanel; dias: Periodo }) {
           <div className="mt-1 flex items-center justify-between gap-2">
             <Variacion actual={r.nuevos} antes={r.nuevosAntes} />
           </div>
-          <p className="mt-1 text-xs text-slate-500">en {dias} días · {r.calientesAbiertos} calientes abiertos</p>
+          <p className="mt-1 text-xs text-slate-500">en {dias} días</p>
         </Tile>
 
-        <Tile etiqueta="Contactados a tiempo" icono="Timer" href="/ventas/o/candidatos" indice={1}>
+        <Tile etiqueta="Calificados" icono="BadgeCheck" href="/ventas/o/candidatos?vista=calificados" indice={1}>
+          <p className="text-3xl font-semibold text-slate-800">
+            <NumeroAnimado valor={calificados} />
+          </p>
+          <p className="mt-1 text-xs text-slate-500">{calificados === 0 ? "todavía ninguno" : sinCita.total > 0 ? `${formatoNumero(sinCita.total)} todavía sin cita` : "a todos ya se les puso cita"}</p>
+        </Tile>
+
+        <Tile etiqueta="Contactados a tiempo" icono="Timer" href="/ventas/o/candidatos?vista=sin_contactar" indice={2}>
           <div className="flex items-center gap-3">
             <Anillo pct={r.pctEnTiempo} color={colorPct}>
               {r.pctEnTiempo === null ? "—" : `${r.pctEnTiempo}%`}
             </Anillo>
             <div className="min-w-0">
               <Variacion actual={r.pctEnTiempo} antes={r.pctEnTiempoAntes} puntos />
-              <p className="mt-1 text-xs text-slate-500">en menos de {r.slaMinutos} min</p>
+              <p className="mt-1 text-xs text-slate-500">
+                en menos de {r.slaMinutos} min
+                {r.medianaMin === null ? "" : `; lo normal es ${duracionCorta(r.medianaMin)}`}
+              </p>
             </div>
           </div>
-        </Tile>
-
-        <Tile etiqueta="Tiempo de respuesta" icono="Gauge" href="/ventas/o/candidatos" indice={2}>
-          <p className="text-3xl font-semibold text-slate-800">{duracionCorta(r.medianaMin)}</p>
-          <div className="mt-1">
-            <Variacion actual={r.medianaMin} antes={r.medianaMinAntes} mejorSiSube={false} />
-          </div>
-          <p className="mt-1 text-xs text-slate-500">mediana, del lead al primer contacto</p>
         </Tile>
 
         <Tile etiqueta="Citas agendadas" icono="CalendarDays" href="/ventas/p/calendario" indice={3}>
@@ -124,43 +104,10 @@ export function PanelGerente({ r, dias }: { r: ResumenPanel; dias: Periodo }) {
         </Tile>
       </div>
 
-      <div className="grid gap-4 xl:grid-cols-3">
-        <Tarjeta titulo="Leads por día" icono={<Icono nombre="TrendingUp" className="size-4 text-slate-500" />} className="xl:col-span-2">
-          <GraficoTendencia datos={r.serie} />
-        </Tarjeta>
-        <Tarjeta titulo="En qué punto van" icono={<Icono nombre="Funnel" className="size-4 text-slate-500" />}>
-          {totalEmbudo === 0 ? (
-              <p className="py-4 text-center text-sm text-slate-500">Aún no hay leads abiertos.</p>
-            ) : (
-              <>
-              <ul className="space-y-2.5">
-                {estadosCandidato.map((e) => {
-                  const n = r.embudo.find((x) => x.estado === e.valor)?.total ?? 0;
-                  return (
-                    <li key={e.valor}>
-                      <Link href={enlaceEstado(e.valor)} className="group/fila -mx-2 block rounded-lg px-2 py-1 transition-colors hover:bg-slate-50">
-                      <div className="flex items-baseline justify-between text-xs">
-                        <span className="font-medium text-slate-700">{e.etiqueta}</span>
-                        <span className="tabular-nums text-slate-500">
-                          {formatoNumero(n)} · {Math.round((n / totalEmbudo) * 100)}%
-                        </span>
-                      </div>
-                      <BarraValor valor={n} max={maxEmbudo} color={COLOR_ESTADO[e.valor] ?? "bg-slate-400"} className="mt-1" />
-                      </Link>
-                    </li>
-                  );
-                })}
-              </ul>
-              <p className="mt-4 border-t border-slate-100 pt-3 text-xs text-slate-500">
-                <strong className="text-sm font-semibold text-slate-800">{formatoNumero(calificados)}</strong> de {formatoNumero(totalEmbudo)} leads abiertos ya están calificados.
-              </p>
-              </>
-            )}
-        </Tarjeta>
-      </div>
-
+      <div className={clsx("grid items-start gap-4", sinCita.total > 0 && "xl:grid-cols-2")}>
+        {sinCita.total > 0 ? <CalificadosSinCita total={sinCita.total} leads={sinCita.leads} conAsesor /> : null}
       <Tarjeta
-        titulo="Leads esperando respuesta"
+        titulo="Esperando el primer contacto"
         icono={<Icono nombre="AlarmClock" className={clsx("size-4", r.totalAtrasados > 0 ? "text-rose-600" : "text-emerald-600")} />}
         sinRelleno
         acciones={r.totalAtrasados > 8 ? <span className="text-xs text-slate-500">Los 8 más viejos de {r.totalAtrasados}</span> : undefined}
@@ -179,18 +126,58 @@ export function PanelGerente({ r, dias }: { r: ResumenPanel; dias: Periodo }) {
             {r.atrasados.map((l) => (
               <li key={l.id} className="animate-aparecer flex flex-wrap items-center gap-3 px-4 py-3">
                 <span className="animate-alerta inline-flex size-2.5 shrink-0 rounded-full bg-rose-600" aria-hidden />
-                <Link href={enlaceRegistro("candidatos", l.id)} className="min-w-0 flex-1 basis-48">
+                <Link href={enlaceRegistro("candidatos", l.id)} className="min-w-0 flex-1 basis-32">
                   <span className="block truncate text-sm font-medium text-slate-800 hover:text-marca-700">{l.nombre}</span>
                   <span className="block truncate text-xs text-slate-500">{[l.interes, l.telefono].filter(Boolean).join(" · ") || "Sin datos de contacto"}</span>
                 </Link>
                 <span className="rounded bg-rose-100 px-2 py-0.5 text-xs font-semibold text-rose-700">Espera {duracionCorta(l.minutos)}</span>
                 {l.asesor ? <span className="text-xs text-slate-500">{l.asesor}</span> : <span className="rounded bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800">Sin asesor</span>}
-                <AccionesContacto telefono={l.telefono} nombre={l.nombre} />
+                <AccionesContacto telefono={l.telefono} nombre={l.nombre} soloIconos />
               </li>
             ))}
           </ul>
         )}
       </Tarjeta>
+      </div>
+
+      <div className="grid gap-4 xl:grid-cols-3">
+        <Tarjeta titulo="Leads por día" icono={<Icono nombre="TrendingUp" className="size-4 text-slate-500" />} className="xl:col-span-2">
+          <GraficoTendencia datos={r.serie} />
+        </Tarjeta>
+        <Tarjeta titulo="En qué punto van" icono={<Icono nombre="Funnel" className="size-4 text-slate-500" />}>
+          {totalEmbudo === 0 ? (
+              <p className="py-4 text-center text-sm text-slate-500">Aún no hay leads abiertos.</p>
+            ) : (
+              <>
+              <ul className="space-y-2.5">
+                {estadosCandidato.map((e) => {
+                  const n = r.embudo.find((x) => x.estado === e.valor)?.total ?? 0;
+                  return (
+                    <li key={e.valor}>
+                      <Link href={enlaceEstado(e.valor)} className="group/fila -mx-2 block rounded-lg px-2 py-1 transition-colors hover:bg-slate-50">
+                      <div className="flex items-baseline justify-between text-xs">
+                        <span className="inline-flex items-center gap-1.5 font-medium text-slate-700">
+                          {e.icono ? <Icono nombre={e.icono} className={clsx("size-3.5", e.valor === "calificado" ? "text-si" : "text-slate-500")} /> : null}
+                          {e.etiqueta}
+                        </span>
+                        <span className="tabular-nums text-slate-500">
+                          {formatoNumero(n)} · {Math.round((n / totalEmbudo) * 100)}%
+                        </span>
+                      </div>
+                      <BarraValor valor={n} max={maxEmbudo} color={COLOR_ESTADO[e.valor] ?? "bg-slate-400"} className="mt-1" />
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+              <p className="mt-4 border-t border-slate-100 pt-3 text-xs text-slate-500">
+                <strong className="text-sm font-semibold text-slate-800">{formatoNumero(calificados)}</strong> de {formatoNumero(totalEmbudo)} leads ya calificaron.
+              </p>
+              </>
+            )}
+        </Tarjeta>
+      </div>
+
       <div className="grid gap-4 xl:grid-cols-3">
         <Tarjeta titulo="Equipo" icono={<Icono nombre="Users" className="size-4 text-slate-500" />} className="xl:col-span-2" sinRelleno>
           {r.porAsesor.length === 0 ? (

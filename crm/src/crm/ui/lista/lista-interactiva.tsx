@@ -13,6 +13,7 @@ import { formatoNumero, nombreVisible, type FilaConNombres } from "../../formato
 import { campoDe, obtenerObjeto } from "../../objetos";
 import { urlLista, type EstadoLista } from "../../parametros";
 import { eliminarRegistros } from "../../servidor/acciones";
+import { calificarVarios, deshacerVarios } from "../../servidor/calificar";
 import { cambiarEstadoArticulos } from "../../servidor/especiales";
 import { FormularioRegistro } from "../formulario-registro";
 import { ValorCampo } from "../valor-campo";
@@ -22,6 +23,7 @@ import { ImportarCsv } from "./importar-csv";
 import { Kanban, type ColumnaKanban } from "./kanban";
 import { describirFiltro, PanelFiltros } from "./panel-filtros";
 import { PanelLead } from "./panel-lead";
+import { TablaLeads } from "./tabla-leads";
 
 type Modal = "nuevo" | "importar" | "propietario" | "campana" | "correo" | { editar: FilaConNombres } | null;
 
@@ -35,6 +37,8 @@ const iniciales = (nombre: string) =>
     .slice(0, 2)
     .map((p) => p[0]!.toUpperCase())
     .join("") || "?";
+
+const ETIQUETA_CORTA: Record<string, string> = { abiertos: "Todos", por_calificar: "Por calificar", calientes: "Calientes", calificados: "Calificados", sin_contactar: "Sin contactar", mios: "Míos" };
 
 export function ListaInteractiva({
   objeto,
@@ -51,6 +55,10 @@ export function ListaInteractiva({
   grafico,
   campoGrafico,
   columnas: columnasPropias,
+  vistasRapidas = [],
+  cuentas = {},
+  citas = {},
+  ahora = "",
   abrirNuevo = false,
   abrirImportar = false,
   importarDe,
@@ -71,6 +79,13 @@ export function ListaInteractiva({
   campoGrafico: string | null;
   /** Columnas distintas de las del objeto (por ejemplo, las de los leads según el tipo de empresa). */
   columnas?: string[];
+  /** Vistas que se muestran como pestañas, con cuántos hay en cada una. */
+  vistasRapidas?: string[];
+  cuentas?: Record<string, number>;
+  /** La próxima cita de cada lead calificado. */
+  citas?: Record<string, string>;
+  /** La hora del servidor, para escribir «hace 3 h» igual en ambos lados. */
+  ahora?: string;
   abrirNuevo?: boolean;
   abrirImportar?: boolean;
   /** El CRM de donde sale la lista que se va a importar (Conexiones). */
@@ -118,6 +133,10 @@ export function ListaInteractiva({
     };
   }, [menuFila]);
 
+  const abrirMenu = (fila: FilaConNombres, boton: HTMLElement) => {
+    const r = boton.getBoundingClientRect();
+    setMenuFila({ fila, x: Math.max(8, r.right - 176), y: r.bottom + 140 > window.innerHeight ? r.top - (objeto === "candidatos" ? 128 : 92) : r.bottom + 4 });
+  };
   const eliminar = async (ids: string[]) => {
     const uno = ids.length === 1 ? filas.find((f) => f.id === ids[0]) : undefined;
     const si = await confirmar({
@@ -135,9 +154,22 @@ export function ListaInteractiva({
   };
 
   const plural = (total === 1 ? def.etiqueta : def.etiquetaPlural).toLowerCase();
-  // En leads las vistas de todos los días van a la vista, no dentro de un menú.
-  const vistasRapidas = objeto === "candidatos" ? def.vistas.filter((v) => ["abiertos", "sin_contactar", "calientes", "mios"].includes(v.id)) : [];
-  const etiquetaCorta: Record<string, string> = { abiertos: "Abiertos", sin_contactar: "Sin contactar", calientes: "Calientes", mios: "Míos" };
+  const esLeads = objeto === "candidatos";
+  const porCalificar = cuentas.por_calificar ?? 0;
+  // La fila que llegó en la última carga: tras calificar, el panel muestra el estado nuevo y no el de cuando se abrió.
+  const filaRapida = rapido ? (filas.find((f) => f.id === rapido.id) ?? rapido) : null;
+  const puestoRapido = rapido ? filas.findIndex((f) => f.id === rapido.id) : -1;
+
+  const calificarSeleccion = (decision: "si" | "no") =>
+    iniciar(async () => {
+      const r = await calificarVarios(seleccion, decision);
+      const hechos = r.deshacer;
+      avisar(r.mensaje ?? "", !r.ok ? "error" : decision === "si" ? "califico" : "info", {
+        accion: hechos ? { texto: "Deshacer", alClic: () => void deshacerVarios(hechos).then((x) => avisar(x.mensaje ?? "", x.ok ? "info" : "error")) } : undefined,
+        duracion: 9000,
+      });
+      if (r.ok) setSeleccion([]);
+    });
   const urlVista = (id: string) => urlLista(base, { ...estado, filtros: [], q: "", pagina: 1, orden: undefined, direccion: undefined }, { vista: id });
 
   return (
@@ -153,7 +185,7 @@ export function ListaInteractiva({
                 <button
                   type="button"
                   onClick={() => setMenuVista(!menuVista)}
-                  className="flex items-center gap-1.5 text-xl font-semibold text-slate-800 hover:text-marca-800"
+                  className="flex items-center gap-1.5 text-left text-xl font-semibold text-slate-800 hover:text-marca-800"
                   aria-haspopup="listbox"
                   aria-expanded={menuVista}
                 >
@@ -187,6 +219,16 @@ export function ListaInteractiva({
             {seleccion.length > 0 ? (
               <>
                 <span className="mr-1 text-sm text-slate-600">{seleccion.length} seleccionado{seleccion.length === 1 ? "" : "s"}</span>
+                {esLeads && permisos.escribir ? (
+                  <>
+                    <button type="button" disabled={pendiente} onClick={() => calificarSeleccion("si")} className="inline-flex h-9 items-center gap-1.5 rounded-[10px] bg-si px-4 text-sm font-semibold text-si-sobre transition-colors hover:bg-si-fuerte disabled:opacity-60">
+                      <Icono nombre="BadgeCheck" /> Sí {seleccion.length === 1 ? "califica" : "califican"}
+                    </button>
+                    <Boton icono="Ban" disabled={pendiente} onClick={() => calificarSeleccion("no")}>
+                      No {seleccion.length === 1 ? "califica" : "califican"}
+                    </Boton>
+                  </>
+                ) : null}
                 {def.acciones.enviarCorreo ? (
                   <Boton icono="Mail" onClick={() => setModal("correo")}>
                     Enviar correo electrónico
@@ -199,7 +241,7 @@ export function ListaInteractiva({
                 ) : null}
                 {def.acciones.cambiarPropietario && permisos.repartir ? (
                   <Boton icono="UserCog" onClick={() => setModal("propietario")}>
-                    Cambiar propietario
+                    {esLeads ? "Cambiar asesor" : "Cambiar propietario"}
                   </Boton>
                 ) : null}
                 {objeto === "articulos" ? (
@@ -229,7 +271,7 @@ export function ListaInteractiva({
                   </>
                 ) : null}
                 {permisos.eliminar ? (
-                  <Boton variante="peligro" icono="Trash" cargando={pendiente} onClick={() => eliminar(seleccion)}>
+                  <Boton variante={esLeads ? "fantasma" : "peligro"} icono="Trash" cargando={pendiente} onClick={() => eliminar(seleccion)}>
                     Eliminar
                   </Boton>
                 ) : null}
@@ -237,7 +279,7 @@ export function ListaInteractiva({
             ) : (
               <>
                 {def.acciones.importar && permisos.importar ? (
-                  <Boton icono="Upload" onClick={() => setModal("importar")}>
+                  <Boton icono="Upload" className={esLeads ? "max-sm:hidden" : undefined} onClick={() => setModal("importar")}>
                     Importar
                   </Boton>
                 ) : null}
@@ -252,10 +294,15 @@ export function ListaInteractiva({
                       <Icono nombre="Plus" /> {nuevoTexto}
                     </Link>
                   ) : (
-                    <Boton variante="primario" icono="Plus" onClick={() => setModal("nuevo")}>
-                      {nuevoTexto}
+                    <Boton variante={esLeads && porCalificar > 0 ? "secundario" : "primario"} icono="Plus" onClick={() => setModal("nuevo")}>
+                      {esLeads ? "Nuevo lead" : nuevoTexto}
                     </Boton>
                   )
+                ) : null}
+                {esLeads && permisos.escribir && porCalificar > 0 ? (
+                  <Link href={estado.vista === "calientes" ? "/calificar?cola=calientes" : estado.vista === "sin_contactar" ? "/calificar?cola=nuevos" : "/calificar"} className={clasesBoton("primario")}>
+                    <Icono nombre="BadgeCheck" /> Calificar leads
+                  </Link>
                 ) : null}
               </>
             )}
@@ -266,23 +313,25 @@ export function ListaInteractiva({
         <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
           <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2">
             {vistasRapidas.length ? (
-              <nav aria-label="Vistas rápidas" className="desplazable flex max-w-full gap-1 overflow-x-auto rounded-full bg-slate-100 p-1">
-                {vistasRapidas.map((v) => (
+              <nav aria-label="Vistas rápidas" className="sin-barra flex max-w-full gap-1 overflow-x-auto rounded-full bg-slate-100 p-1">
+                {vistasRapidas.map((id) => (
                   <Link
-                    key={v.id}
-                    href={urlVista(v.id)}
-                    aria-current={v.id === estado.vista ? "true" : undefined}
+                    key={id}
+                    href={urlVista(id)}
+                    aria-current={id === estado.vista ? "true" : undefined}
                     className={clsx(
-                      "rounded-full px-3 py-1 text-xs font-medium whitespace-nowrap transition-colors duration-150",
-                      v.id === estado.vista ? "bg-white text-slate-900 shadow-sm" : "text-slate-600 hover:text-slate-900",
+                      "inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium whitespace-nowrap transition-colors duration-150",
+                      id === estado.vista ? "bg-white text-slate-900 shadow-sm" : "text-slate-600 hover:text-slate-900",
                     )}
                   >
-                    {etiquetaCorta[v.id] ?? v.etiqueta}
+                    {id === "calificados" ? <Icono nombre="BadgeCheck" className="size-3.5 text-si" /> : id === "calientes" ? <Icono nombre="Flame" className="size-3.5 text-orange-600" /> : null}
+                    {ETIQUETA_CORTA[id] ?? id}
+                    <span className="text-slate-500 tabular-nums">{formatoNumero(cuentas[id] ?? 0)}</span>
                   </Link>
                 ))}
               </nav>
             ) : null}
-            <p className="text-xs text-slate-500" aria-live="polite">
+            <p className={clsx("text-xs text-slate-500", vistasRapidas.includes(estado.vista) && !estado.q && !estado.filtros.length && "sr-only")} aria-live="polite">
               <strong className="font-semibold tabular-nums text-slate-700">{formatoNumero(total)}</strong> {plural}
               {estado.q ? ` con «${estado.q.length > 40 ? `${estado.q.slice(0, 40)}…` : estado.q}»` : ""}
             </p>
@@ -389,7 +438,25 @@ export function ListaInteractiva({
               ) : null}
             </EstadoVacio>
           ) : estado.modo === "kanban" && def.campoKanban ? (
-            <Kanban objeto={objeto} app={app} filas={filas} columnas={columnasKanban} moneda={moneda} editable={permisos.escribir} />
+            <Kanban objeto={objeto} app={app} filas={filas} columnas={columnasKanban} moneda={moneda} editable={permisos.escribir} alAbrir={esLeads ? setRapido : undefined} citas={citas} />
+          ) : esLeads ? (
+            <TablaLeads
+              def={def}
+              base={base}
+              app={app}
+              moneda={moneda}
+              filas={filas}
+              columnas={columnas}
+              citas={citas}
+              ahora={ahora}
+              seleccion={seleccion}
+              alSeleccionar={setSeleccion}
+              orden={ordenActual}
+              direccion={direccionActual}
+              urlOrden={(campo, dir) => url({ orden: campo, dir, pagina: null })}
+              alAbrir={setRapido}
+              alMenu={abrirMenu}
+            />
           ) : (
             <div className="desplazable relative overflow-x-auto">
               <table className="w-full min-w-[720px] border-collapse text-sm">
@@ -442,15 +509,9 @@ export function ListaInteractiva({
                           {j === 0 ? (
                             <Link
                               href={`${base}/${fila.id}`}
-                              onClick={(e) => {
-                                // Un clic normal abre la vista rápida; con Ctrl, ⌘ o clic central se abre la ficha como siempre.
-                                if (objeto !== "candidatos" || e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
-                                e.preventDefault();
-                                setRapido(fila);
-                              }}
                               className="group/nombre flex items-center gap-2.5 font-medium text-slate-800 hover:text-marca-700"
                             >
-                              {objeto === "candidatos" || objeto === "contactos" ? (
+                              {objeto === "contactos" ? (
                                 <span aria-hidden className="inline-flex size-7 shrink-0 items-center justify-center rounded-full bg-slate-100 text-[10px] font-semibold text-slate-600 transition-colors group-hover/nombre:bg-marca-50 group-hover/nombre:text-marca-800">
                                   {iniciales(nombreVisible(def, fila))}
                                 </span>
@@ -465,10 +526,7 @@ export function ListaInteractiva({
                       <td className="relative px-3 py-2">
                         <button
                           type="button"
-                          onClick={(e) => {
-                            const r = e.currentTarget.getBoundingClientRect();
-                            setMenuFila({ fila, x: Math.max(8, r.right - 176), y: r.bottom + 100 > window.innerHeight ? r.top - 92 : r.bottom + 4 });
-                          }}
+                          onClick={(e) => abrirMenu(fila, e.currentTarget)}
                           aria-haspopup="menu"
                           className="rounded p-1 text-slate-500 hover:bg-slate-200"
                           aria-label="Acciones de la fila"
@@ -510,6 +568,11 @@ export function ListaInteractiva({
         <>
           <button type="button" className="fixed inset-0 z-40 cursor-default" aria-label="Cerrar" onClick={() => setMenuFila(null)} />
           <div role="menu" style={{ left: menuFila.x, top: menuFila.y }} className="animate-bajar fixed z-50 w-44 rounded-xl border border-slate-200 bg-white p-1 shadow-xl">
+            {esLeads && permisos.escribir ? (
+              <Link role="menuitem" href={`${base}/${menuFila.fila.id}`} className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm text-slate-700 hover:bg-slate-100">
+                <Icono nombre="ExternalLink" /> Abrir ficha
+              </Link>
+            ) : null}
             {esFlujo ? (
               <Link role="menuitem" href={`/${app}/p/flujo?id=${menuFila.fila.id}`} className="block rounded-lg px-3 py-2 text-sm hover:bg-slate-100">
                 Modificar
@@ -548,7 +611,19 @@ export function ListaInteractiva({
         </>
       ) : null}
 
-      {rapido ? <PanelLead fila={rapido} def={def} app={app} moneda={moneda} columnas={columnas} alCerrar={() => setRapido(null)} /> : null}
+      {filaRapida ? (
+        <PanelLead
+          key={filaRapida.id}
+          fila={filaRapida}
+          def={def}
+          app={app}
+          moneda={moneda}
+          columnas={columnas}
+          alCerrar={() => setRapido(null)}
+          alAnterior={puestoRapido > 0 ? () => setRapido(filas[puestoRapido - 1]!) : undefined}
+          alSiguiente={puestoRapido >= 0 && puestoRapido < filas.length - 1 ? () => setRapido(filas[puestoRapido + 1]!) : undefined}
+        />
+      ) : null}
       {modal === "nuevo" ? <FormularioRegistro objeto={objeto} app={app} abierto alCerrar={() => setModal(null)} /> : null}
       {modal && typeof modal === "object" ? (
         <FormularioRegistro objeto={objeto} app={app} abierto registro={modal.editar} alCerrar={() => setModal(null)} />

@@ -27,6 +27,8 @@ export function FormularioRegistro({
   irAlRegistro = true,
   app,
   alGuardar,
+  titulo: tituloPropio,
+  textoGuardar = "Guardar",
 }: {
   objeto: string;
   abierto: boolean;
@@ -36,6 +38,9 @@ export function FormularioRegistro({
   irAlRegistro?: boolean;
   app?: string;
   alGuardar?: (id: string) => void;
+  /** Con un título propio («Agendar cita») el formulario es para una sola cosa: no ofrece «Guardar y nuevo». */
+  titulo?: string;
+  textoGuardar?: string;
 }) {
   const router = useRouter();
   const def = obtenerObjeto(objeto);
@@ -45,12 +50,14 @@ export function FormularioRegistro({
   const [mensaje, setMensaje] = useState<string | null>(null);
   const [version, setVersion] = useState(0);
   const [guardando, iniciar] = useTransition();
+  const fila: Partial<FilaConNombres> = registro ?? valoresIniciales ?? {};
+  const inicioAnterior = useRef(fila.inicio ? new Date(fila.inicio as string | Date) : null);
   if (!def) return null;
 
-  const fila: Partial<FilaConNombres> = registro ?? valoresIniciales ?? {};
   const editando = Boolean(registro);
-  const titulo = editando ? `Modificar ${def.etiqueta.toLowerCase()}` : `${def.genero === "f" ? "Nueva" : "Nuevo"} ${def.etiqueta.toLowerCase()}`;
-  const secciones = !editando && def.seccionesAlta ? def.seccionesAlta : def.secciones;
+  const titulo = tituloPropio ? tituloPropio : editando ? `Modificar ${def.etiqueta.toLowerCase()}` : `${def.genero === "f" ? "Nueva" : "Nuevo"} ${def.etiqueta.toLowerCase()}`;
+  // El alta rápida no pide «Relacionado con»: si ya viene puesto (desde un negocio o una empresa), se usa el formulario entero para no perderlo.
+  const secciones = !editando && def.seccionesAlta && !valoresIniciales?.relacionadoId ? def.seccionesAlta : def.secciones;
 
   const fijar = (campo: string, valor: string) => {
     const el = formulario.current?.elements.namedItem(campo);
@@ -67,9 +74,16 @@ export function FormularioRegistro({
       fijar("probabilidad", String(valoresPorEtapa[valor].probabilidad));
       fijar("categoriaPrevision", valoresPorEtapa[valor].categoria);
     }
-    if (objeto === "eventos" && campo.nombre === "inicio" && valor && !leer("fin")) {
+    if (objeto === "eventos" && campo.nombre === "inicio" && valor) {
+      // La cita se mueve entera: al cambiar el inicio, el fin conserva la duración que tenía (una hora si no había).
       const inicio = desdeHoraLocal(valor);
-      if (inicio) fijar("fin", aHoraLocal(new Date(inicio.getTime() + 60 * 60 * 1000)));
+      const fin = desdeHoraLocal(leer("fin"));
+      const antes = inicioAnterior.current;
+      const duracion = antes && fin && fin > antes ? fin.getTime() - antes.getTime() : 60 * 60 * 1000;
+      if (inicio) {
+        fijar("fin", aHoraLocal(new Date(inicio.getTime() + duracion)));
+        inicioAnterior.current = inicio;
+      }
     }
   };
   const alSeleccionar = (campo: Campo, opcion: OpcionBusqueda | null) => {
@@ -136,8 +150,9 @@ export function FormularioRegistro({
           <Boton onClick={alCerrar} disabled={guardando}>
             Cancelar
           </Boton>
-          {!editando ? (
+          {!editando && !tituloPropio ? (
             <Boton
+              className="max-sm:hidden"
               disabled={guardando}
               onClick={() => formulario.current && enviar(new FormData(formulario.current), true)}
             >
@@ -145,7 +160,7 @@ export function FormularioRegistro({
             </Boton>
           ) : null}
           <Boton variante="primario" cargando={guardando} onClick={() => formulario.current?.requestSubmit()}>
-            Guardar
+            {textoGuardar}
           </Boton>
         </>
       }
@@ -165,9 +180,9 @@ export function FormularioRegistro({
         </p>
         {mensaje ? <div className="rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">{mensaje}</div> : null}
         {secciones.map((seccion) => (
-          <fieldset key={seccion.titulo}>
-            <legend className="mb-3 w-full rounded bg-slate-100 px-3 py-1.5 text-sm font-semibold text-slate-700">{seccion.titulo}</legend>
-            <div className="grid gap-4 sm:grid-cols-2">
+          <fieldset key={seccion.titulo} className="min-w-0">
+            <legend className={secciones.length === 1 ? "sr-only" : "mb-3 w-full rounded bg-slate-100 px-3 py-1.5 text-sm font-semibold text-slate-700"}>{seccion.titulo}</legend>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               {seccion.campos.map((c) =>
                 typeof c === "string" ? (
                   renderCampo(c)
@@ -177,7 +192,7 @@ export function FormularioRegistro({
                       {c.campos.some((n) => campoDe(def, n)?.requerido) ? <span className="mr-0.5 text-rose-600">*</span> : null}
                       {c.grupo}
                     </p>
-                    <div className="grid gap-3 sm:grid-cols-3">{c.campos.map((n) => renderCampo(n))}</div>
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">{c.campos.map((n) => renderCampo(n))}</div>
                   </div>
                 ),
               )}

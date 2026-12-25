@@ -45,6 +45,15 @@
   --color-emerald-800: #35503e;
   --color-emerald-900: #28402f;
 
+  /* «Sí califica»: un verde propio, mucho más vivo que el «cerro», para que un lead calificado se reconozca de un vistazo en
+     cualquier pantalla. Solo se usa para eso; el rojo queda para lo atrasado y lo que borra. */
+  --color-si: #14804a;
+  --color-si-fuerte: #0f6a3c;
+  --color-si-sobre: #ffffff;
+  --color-si-suave: #e3f5eb;
+  --color-si-borde: #a9dcc0;
+  --color-si-texto: #0d5e36;
+
   /* Formas: esquinas más redondas y sombras suaves en dos capas, como las apps actuales. */
   --radius-md: 0.625rem;
   --radius-lg: 0.8125rem;
@@ -101,6 +110,19 @@
     from { stroke-dashoffset: var(--anillo-largo); }
   }
   --animate-alerta: alerta 1.6s ease-in-out infinite;
+  /* El sello de «Calificado» cae en su sitio: se nota que algo bueno pasó, sin detener a nadie. */
+  @keyframes sello {
+    0% { opacity: 0; transform: scale(0.5) rotate(-14deg); }
+    60% { opacity: 1; transform: scale(1.12) rotate(3deg); }
+    100% { transform: none; }
+  }
+  --animate-sello: sello 420ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  /* Pasar de un lead al siguiente. */
+  @keyframes entra-lado {
+    from { opacity: 0; transform: translateX(28px); }
+    to { opacity: 1; transform: none; }
+  }
+  --animate-entra-lado: entra-lado 260ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
 }
 
 /* El anillo del panel se llena al aparecer. */
@@ -206,6 +228,14 @@ svg.lucide {
   border-radius: 4px;
 }
 
+/* Pestañas que se deslizan con el dedo: sin barra gris debajo, que parecía parte del diseño. */
+.sin-barra {
+  scrollbar-width: none;
+}
+.sin-barra::-webkit-scrollbar {
+  display: none;
+}
+
 /* Contenido de artículos (Markdown ya saneado) */
 .contenido-articulo h1,
 .contenido-articulo h2,
@@ -299,6 +329,13 @@ html[data-tema="oscuro"] {
   --color-marca-600: #ff6259;
   --color-marca-700: #ff6259;
   --color-marca-800: #ff8a83;
+
+  --color-si: #34c77b;
+  --color-si-fuerte: #56d693;
+  --color-si-sobre: #06170e;
+  --color-si-suave: #11301f;
+  --color-si-borde: #1f5a3a;
+  --color-si-texto: #86e5b3;
 
   /* Colores de estado: fondos translúcidos oscuros y textos claros. */
   --color-emerald-50: #16291f;

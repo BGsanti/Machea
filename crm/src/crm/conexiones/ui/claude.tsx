@@ -39,9 +39,9 @@ export function ConClaude({ url, listo, accesos }: { url: string; listo: boolean
           <p className="text-sm text-slate-700">Pregúntale a Claude por tus leads, tu agenda y tus resultados, y pídele que cree tareas y citas por ti.</p>
           {listo ? (
             <>
-              <a href={enlaceClaude(url)} target="_blank" rel="noreferrer" className={clasesBoton("primario", "md", "mt-4")}>
+              <a href={enlaceClaude(url)} target="_blank" rel="noreferrer" className={clasesBoton(accesos.some((a) => !a.de) ? "secundario" : "primario", "md", "mt-4")}>
                 <FichaMarca marca="claude" tamano="xs" />
-                Conectar con Claude
+                {accesos.some((a) => !a.de) ? "Conectar otro Claude" : "Conectar con Claude"}
               </a>
               <p className="mt-2 text-xs text-slate-500">Se abre Claude con todo lleno. Pulsa «Agregar», luego «Conectar», y dale permiso con tu cuenta de Machea.</p>
               <div className="mt-4 flex flex-wrap gap-1.5">

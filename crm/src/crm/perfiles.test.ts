@@ -48,7 +48,8 @@ test("el botón de configuración lleva a /configuracion", () => {
   for (const id of perfiles) {
     const e = PERFILES[id].nav.find((n) => n.id === "configuracion");
     assert.equal(e?.href, "/configuracion", id);
-    assert.deepEqual(e?.prefijos, ["/configuracion"], id);
+    // El equipo se administra desde Configuración: su página también la deja marcada.
+    assert.deepEqual(e?.prefijos, ["/configuracion", "/equipo"], id);
   }
 });
 

@@ -25,10 +25,12 @@ function Cifras({ f, moneda, max }: { f: Embudo; moneda: string; max: number }) 
         <BarraValor valor={f.leads} max={max} className="mt-1 ml-auto w-12" />
       </td>
       <td className={CELDA}>
-        {N.format(f.calificados)} <span className="text-xs text-slate-400">{pct(f.calificados, f.leads)}</span>
+        {N.format(f.calificados)}
+        {f.calificados > 0 ? <span className="ml-1.5 text-xs text-slate-500">({pct(f.calificados, f.leads)})</span> : null}
       </td>
       <td className={CELDA}>
-        {N.format(f.citas)} <span className="text-xs text-slate-400">{pct(f.citas, f.leads)}</span>
+        {N.format(f.citas)}
+        {f.citas > 0 ? <span className="ml-1.5 text-xs text-slate-500">({pct(f.citas, f.leads)})</span> : null}
       </td>
       <td className={CELDA}>{N.format(f.ventas)}</td>
       <td className={CELDA}>{f.gasto === null ? "—" : dinero(f.gasto, moneda)}</td>

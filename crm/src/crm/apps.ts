@@ -38,7 +38,7 @@ export const apps: App[] = [
       { tipo: "objeto", id: "oportunidades" },
       { tipo: "objeto", id: "productos", oculta: true },
       { tipo: "objeto", id: "listas-precios", oculta: true },
-      { tipo: "pagina", id: "calendario", etiqueta: "Calendario" },
+      { tipo: "pagina", id: "calendario", etiqueta: "Agenda" },
       { tipo: "pagina", id: "analisis", etiqueta: "Análisis" },
       { tipo: "objeto", id: "facturas", oculta: true },
       { tipo: "objeto", id: "videollamadas", oculta: true },
