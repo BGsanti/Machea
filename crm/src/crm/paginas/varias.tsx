@@ -43,7 +43,7 @@ export async function PaginaMarketing({ usuario, app }: { usuario: Usuario; app:
             {usuario.rol === "admin" ? (
               <BotonActivarMarketing activado={config.marketingActivado} />
             ) : config.marketingActivado ? null : (
-              <p className="text-sm text-slate-500">Pida a un administrador que active las herramientas de marketing.</p>
+              <p className="text-sm text-slate-500">Pídele a un administrador que active las herramientas de marketing.</p>
             )}
           </div>
         </div>

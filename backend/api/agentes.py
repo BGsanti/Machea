@@ -170,9 +170,10 @@ def datos_agente_voz(perfil: PerfilEmpresa, plantilla: str, webhook: str) -> Dic
 class ErrorDapta(Exception):
     """Dapta no hizo lo pedido. `reintentable` dice si repetir puede crear un agente de más (no lo es)."""
 
-    def __init__(self, mensaje: str, reintentable: bool = False):
+    def __init__(self, mensaje: str, reintentable: bool = False, salida: Optional[Dict[str, Any]] = None):
         super().__init__(mensaje)
         self.reintentable = reintentable
+        self.salida = salida or {}                              # lo que respondió la herramienta, si respondió algo
 
 
 class ClienteDapta(Protocol):
@@ -266,7 +267,8 @@ class ClienteDaptaMCP:
                         salida = {"texto": parte.get("text")}
                     break
         if res.get("isError"):
-            raise ErrorDapta(f"La herramienta {herramienta} falló: {str(salida)[:200]}")
+            raise ErrorDapta(f"La herramienta {herramienta} falló: {str(salida)[:200]}",
+                             salida=salida if isinstance(salida, dict) else None)
         return salida if isinstance(salida, dict) else {}
 
     def buscar_agente(self, nombre: str) -> Optional[str]:
@@ -276,7 +278,26 @@ class ClienteDaptaMCP:
         return _elegir(nombre, res.get("agents"), bool(res.get("is_truncated")))
 
     def crear_agente_voz(self, datos: Dict[str, Any]) -> Dict[str, Any]:
-        return self.llamar("create_voice_agent", datos)
+        """Dapta enciende el detector de buzón aunque se pida apagado (visto el 2026-12-24) y entonces responde
+        `success: false` con el agente YA creado. Se apaga con una actualización; crear otra vez lo duplicaría."""
+        try:
+            res = self.llamar("create_voice_agent", datos)
+        except ErrorDapta as exc:
+            if not exc.salida.get("agent_id"):
+                raise
+            res = exc.salida
+        if not res.get("agent_id") or set(res.get("requested_vs_persisted_diff") or {}) != {"enable_voicemail_detection"}:
+            return res
+        try:
+            previa = self.llamar("preview_update_voice_agent", {
+                "agent_id": res["agent_id"], "enable_voicemail_detection": datos["enable_voicemail_detection"]})
+            hecho = self.llamar("commit_update_voice_agent", {"preview_token": previa.get("preview_token") or ""})
+            corregido = bool(hecho.get("success")) and hecho.get("verified") is True
+        except ErrorDapta as exc:
+            logger.warning("agentes: no se pudo apagar el detector de buzón: %s", exc)
+            corregido = False
+        # Es el único ajuste distinto: el agente sirve. Sin corregir queda como «creado» con aviso de revisarlo.
+        return {**res, "success": True, "verified": corregido, "persisted": corregido}
 
     def buscar_agente_texto(self, nombre: str) -> Optional[str]:
         filas = self.llamar("list_all_text_agents", {"limit": MAX_LISTA}).get("rows") or []

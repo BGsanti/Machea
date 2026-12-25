@@ -27,6 +27,20 @@ const SONDAS: { migracion: string; consulta: string }[] = [
   { migracion: "0011_meta_pixel", consulta: "select atribucion from crm.candidatos limit 0" },
   { migracion: "0011_meta_pixel", consulta: "select pixel_id, token_cifrado, activo from crm.meta_conexiones limit 0" },
   { migracion: "0011_meta_pixel", consulta: "select evento, event_id, estado from crm.meta_envios limit 0" },
+  { migracion: "0012_canales", consulta: "select canal_id, canal_motivo, campana from crm.candidatos limit 0" },
+  { migracion: "0012_canales", consulta: "select codigo, clave from crm.canales limit 0" },
+  { migracion: "0012_canales", consulta: "select entrada, motivo from crm.toques_lead limit 0" },
+  { migracion: "0012_canales", consulta: "select total from crm.clics_canal limit 0" },
+  { migracion: "0012_canales", consulta: "select valor from crm.gastos_canal limit 0" },
+  { migracion: "0012_canales", consulta: "select proximo_intento_en, momento from crm.meta_envios limit 0" },
+  { migracion: "0013_conexiones", consulta: "select migrado_de, no_contactar from crm.candidatos limit 0" },
+  { migracion: "0013_conexiones", consulta: "select cursor, autorizacion from crm.conexiones_externas limit 0" },
+  { migracion: "0013_conexiones", consulta: "select huella from crm.contactos_externos limit 0" },
+  { migracion: "0013_conexiones", consulta: "select pagina_id from crm.facebook_paginas limit 0" },
+  { migracion: "0013_conexiones", consulta: "select leadgen_id from crm.facebook_leads limit 0" },
+  { migracion: "0013_conexiones", consulta: "select escribir from crm.mcp_accesos limit 0" },
+  { migracion: "0013_conexiones", consulta: "select hash from crm.mcp_tokens limit 0" },
+  { migracion: "0013_conexiones", consulta: "select herramienta from crm.mcp_acciones limit 0" },
 ];
 
 export class EsquemaIncompleto extends Error {

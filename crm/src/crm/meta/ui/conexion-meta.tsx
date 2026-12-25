@@ -65,7 +65,7 @@ export function ConexionMeta({ conexion, envios, slug }: { conexion: ConexionDel
       {conexion && !editando ? (
         <div className="space-y-3 rounded-lg border border-slate-200 bg-slate-50 px-4 py-3">
           <div className="flex flex-wrap items-center gap-2">
-            <Insignia color={conexion.activo ? "#16a34a" : "#64748b"}>{conexion.activo ? "Encendida" : "Apagada"}</Insignia>
+            <Insignia color={conexion.activo ? "bg-emerald-100 text-emerald-800" : undefined}>{conexion.activo ? "Encendida" : "Apagada"}</Insignia>
             <span className="text-sm text-slate-700">
               Píxel <strong>{conexion.pixelId}</strong> · token {conexion.tokenFinal}
             </span>

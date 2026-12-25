@@ -1,3 +1,4 @@
+import { pixelPublico } from "../meta/conexion";
 import { and, asc, eq, inArray } from "drizzle-orm";
 import { bd } from "@/db/cliente";
 import { configuracion, formularios, fotosProyecto, proyectos } from "@/db/esquema";
@@ -85,7 +86,7 @@ function tarjeta(p: typeof proyectos.$inferSelect, fotos: string[]): TarjetaProy
   };
 }
 
-export async function catalogoPublico(slug: string): Promise<{ marca: MarcaPublica; proyectos: TarjetaProyecto[] } | null> {
+export async function catalogoPublico(slug: string): Promise<{ marca: MarcaPublica; proyectos: TarjetaProyecto[]; pixel: string | null } | null> {
   if (!esSlug(slug)) return null;
   const db = await bd();
   const [c] = await db.select({ empresaId: configuracion.empresaId }).from(configuracion).where(eq(configuracion.catalogoSlug, slug));
@@ -99,7 +100,7 @@ export async function catalogoPublico(slug: string): Promise<{ marca: MarcaPubli
     .orderBy(asc(proyectos.nombre));
   const conSlug = filas.filter((p) => p.slug);
   const fotos = await fotosPorProyecto(conSlug.map((p) => p.id));
-  return { marca, proyectos: conSlug.map((p) => tarjeta(p, fotos.get(p.id) ?? [])) };
+  return { marca, proyectos: conSlug.map((p) => tarjeta(p, fotos.get(p.id) ?? [])), pixel: await pixelPublico(c.empresaId) };
 }
 
 export interface FormularioDeProyecto {
@@ -108,7 +109,7 @@ export interface FormularioDeProyecto {
   config: ConfigFormulario;
 }
 
-export async function proyectoPublico(slug: string): Promise<{ marca: MarcaPublica; proyecto: ProyectoPublico; formulario: FormularioDeProyecto | null } | null> {
+export async function proyectoPublico(slug: string): Promise<{ marca: MarcaPublica; proyecto: ProyectoPublico; formulario: FormularioDeProyecto | null; pixel: string | null } | null> {
   if (!esSlug(slug)) return null;
   const db = await bd();
   const [p] = await db.select().from(proyectos).where(and(eq(proyectos.slug, slug), eq(proyectos.activo, true)));
@@ -134,7 +135,7 @@ export async function proyectoPublico(slug: string): Promise<{ marca: MarcaPubli
     const config = f && f.estado === "activo" ? configDe(f.config) : null;
     if (f && config) formulario = { slug: f.slug, token: firmarToken(f.slug), config };
   }
-  return { marca, proyecto, formulario };
+  return { marca, proyecto, formulario, pixel: await pixelPublico(p.empresaId) };
 }
 
 /**

@@ -9,7 +9,9 @@ import { campoDe, obtenerObjeto } from "../objetos";
 import type { DefObjeto } from "../tipos";
 import { camposFormulario, convertirValor, validarCampos, validarFormulario } from "../validacion";
 import { type Conocidos, conocidosVacios, recordar, repetidoDe } from "./duplicados";
-import { completarFila, LIMITES_IMPORTACION, telefonoDeExcelDanado } from "../importacion";
+import { canalPorNombre } from "../canales/datos";
+import { proveedorDe } from "../conexiones/proveedores";
+import { completarFila, fechaDeLista, LIMITES_IMPORTACION, telefonoDeExcelDanado } from "../importacion";
 import { textoDeError } from "./errores";
 import { sinAcentos } from "./texto";
 import * as repo from "./repositorio";
@@ -60,7 +62,7 @@ export async function eliminarRegistros(objeto: string, ids: string[]): Promise<
   try {
     const n = await repo.eliminar(objeto, ids);
     revalidatePath("/", "layout");
-    return { ok: true, mensaje: n === 1 ? `${def.etiqueta} eliminado.` : `${n} registros eliminados.` };
+    return { ok: true, mensaje: n === 1 ? `${def.etiqueta} eliminado.` : `${n} ${def.etiquetaPlural.toLowerCase()}: se eliminaron.` };
   } catch (e) {
     const texto = e instanceof Error && /foreign key|violates/i.test(e.message)
       ? "No se puede eliminar: otros registros dependen de este."
@@ -72,11 +74,12 @@ export async function eliminarRegistros(objeto: string, ids: string[]): Promise<
 export async function cambiarPropietario(objeto: string, ids: string[], propietarioId: string): Promise<EstadoAccion> {
   const usuario = await requerirPermiso("repartir");
   defObjeto(objeto);
-  if (!propietarioId) return { ok: false, mensaje: "Elige un usuario." };
+  if (!propietarioId) return { ok: false, mensaje: "Elige a una persona." };
   try {
     for (const id of ids) await repo.actualizar(objeto, id, { propietarioId }, usuario.id);
     revalidatePath("/", "layout");
-    return { ok: true, mensaje: `Propietario cambiado en ${ids.length} registro${ids.length === 1 ? "" : "s"}.` };
+    const n = ids.length;
+    return { ok: true, mensaje: objeto === "candidatos" ? (n === 1 ? "El lead cambió de asesor." : `${n} leads cambiaron de asesor.`) : `Propietario cambiado en ${n} registro${n === 1 ? "" : "s"}.` };
   } catch (e) {
     return mensajeError(e);
   }
@@ -132,8 +135,10 @@ async function cargarConocidos(objeto: string): Promise<Conocidos | null> {
 /**
  * Importa un lote de filas ya asociadas a campos del objeto: [{ campo: valor }]. Las que ya existen (mismo teléfono o
  * correo) se omiten. `desde` es cuántas filas del archivo van antes de este lote, para decir el número de fila correcto.
+ * `deAntes`: son contactos viejos de otro CRM (`de`), no leads que acaban de llegar: entran como «Contactado», con la fecha que
+ * traía la lista en `llego`, y no cuentan para el tiempo de respuesta (src/crm/conexiones/sincronizar.ts hace lo mismo).
  */
-export async function importarRegistros(objeto: string, filas: Record<string, string>[], desde = 0): Promise<ResultadoImportacion> {
+export async function importarRegistros(objeto: string, filas: Record<string, string>[], desde = 0, deAntes?: { de: string }): Promise<ResultadoImportacion> {
   const usuario = await requerirPermiso("importar");
   const def = defObjeto(objeto);
   if (!def.acciones.importar) return { ok: false, creados: 0, repetidos: 0, fallidos: [], mensaje: "Este tipo de registro no se puede importar." };
@@ -164,7 +169,9 @@ export async function importarRegistros(objeto: string, filas: Record<string, st
         if (!cacheBusqueda.has(clave)) {
           // Solo el nombre exacto: con uno parecido la fila quedaría a nombre de otra persona o empresa.
           const opciones = await repo.buscarParaCampo(c.objetoDestino, v, 20);
-          cacheBusqueda.set(clave, opciones.find((o) => sinAcentos(o.nombre) === sinAcentos(v))?.id ?? "");
+          const exacta = opciones.find((o) => sinAcentos(o.nombre) === sinAcentos(v))?.id;
+          // Un canal que no existe todavía se crea: la lista ya dice por dónde llegó la persona y no se puede perder.
+          cacheBusqueda.set(clave, exacta ?? (c.objetoDestino === "canales" ? await canalPorNombre(usuario.empresaId, v) : null) ?? "");
         }
         const id = cacheBusqueda.get(clave);
         if (id) fila[c.nombre] = id;
@@ -187,7 +194,8 @@ export async function importarRegistros(objeto: string, filas: Record<string, st
       continue;
     }
     try {
-      await repo.crear(objeto, r.datos, usuario.id);
+      const viejo = deAntes && objeto === "candidatos" ? { migradoDe: proveedorDe(deAntes.de)?.id ?? "archivo", creadoEn: fechaDeLista(original.llego ?? "") ?? new Date(), ...(original.estado?.trim() ? {} : { estado: "contactado" }) } : {};
+      await repo.crear(objeto, { ...r.datos, ...viejo }, usuario.id);
       creados++;
       if (conocidos) recordar(conocidos, { nombre: [fila.nombre, fila.apellidos].filter(Boolean).join(" ") || "esta misma importación", telefono: fila.telefono, email: fila.email });
     } catch (e) {

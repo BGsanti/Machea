@@ -1,3 +1,5 @@
+import { toquesDe } from "@/crm/canales/datos";
+import { empresaActual } from "@/db/empresa";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { puede } from "@/auth/permisos";
@@ -14,19 +16,22 @@ import { detalleDeLlamada } from "../../servidor/grabaciones";
 import { actividadesDe, obtener, registrarVisto, relacionados, ultimaLlamadaManuela } from "../../servidor/repositorio";
 import type { DefObjeto } from "../../tipos";
 import { ValorCampo } from "../valor-campo";
+import { resumenCalificacion } from "../../servidor/calificacion-datos";
 import { AccionesContacto } from "../acciones-contacto";
+import { BloqueCalificar, PasosLead } from "../calificar/bloque";
+import { AvatarLead, InsigniaEstado, InsigniaTemperatura } from "../insignias-lead";
 import { ResultadoLlamadaBoton } from "../resultado-llamada";
 import { AccionesFicha } from "./acciones-ficha";
 import { NuevoRelacionado, PanelActividad } from "./actividad";
 import { TarjetaLlamadaManuela } from "./llamada-manuela";
 import { MiembrosCampana } from "./miembros";
+import { DeDondeVino } from "./de-donde-vino";
 import { RespuestasFormulario, type RespuestaFormulario } from "./respuestas-formulario";
 import { Pestanas } from "./pestanas";
 import { Ruta } from "./ruta";
 
 const configRuta: Record<string, { finales: string[]; negativos: string[] }> = {
   oportunidades: { finales: ["cerrada_ganada", "cerrada_perdida"], negativos: ["cerrada_perdida"] },
-  candidatos: { finales: ["calificado", "no_calificado"], negativos: ["no_calificado"] },
   casos: { finales: ["cerrado"], negativos: [] },
   facturas: { finales: ["pagada", "anulada"], negativos: ["anulada", "vencida"] },
   campanas: { finales: ["completada", "cancelada"], negativos: ["cancelada"] },
@@ -122,6 +127,11 @@ export async function PaginaFicha({ app, objeto, id, usuarioId }: { app: string;
   const miembros = objeto === "campanas" ? await miembrosDe(id) : [];
   const llamadaManuela = personas.includes(objeto) ? await ultimaLlamadaManuela(id) : null;
   const detalleLlamada = llamadaManuela ? await detalleDeLlamada(llamadaManuela.llamadaId).catch(() => null) : null;
+  const toques = objeto === "candidatos" ? await toquesDe(await empresaActual(), id) : [];
+  // Un lead tiene su propia cabecera: en qué va, si califica y qué sigue. Los demás objetos usan la ruta de etapas.
+  const esLead = objeto === "candidatos";
+  const calificacion = esLead ? await resumenCalificacion(id) : null;
+  const estadoLead = String(fila.estado ?? "nuevo");
   const campoRuta = def.campoRuta ? campoDe(def, def.campoRuta) : undefined;
 
   const panelRelacionado =
@@ -254,32 +264,49 @@ export async function PaginaFicha({ app, objeto, id, usuarioId }: { app: string;
       <div className="rounded-xl border border-slate-200 bg-white shadow-sm">
         <div className="flex flex-wrap items-start justify-between gap-3 px-5 pt-4 pb-3">
           <div className="flex min-w-0 items-center gap-3">
-            <IconoObjeto icono={def.icono} color={def.color} tamano="lg" />
+            {esLead ? <AvatarLead nombre={nombre} estado={estadoLead} tamano="lg" /> : <IconoObjeto icono={def.icono} color={def.color} tamano="lg" />}
             <div className="min-w-0">
-              <p className="text-xs text-slate-500">{def.etiqueta}</p>
+              {esLead ? null : <p className="text-xs text-slate-500">{def.etiqueta}</p>}
               <h1 className="truncate text-xl font-semibold text-slate-800">{nombre}</h1>
+              {esLead ? (
+                <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
+                  <InsigniaEstado estado={estadoLead} />
+                  <InsigniaTemperatura valor={fila.valoracion} />
+                  {fila.noContactar ? <span className="text-xs font-medium text-rose-700">Pidió que no lo contacten</span> : null}
+                </p>
+              ) : null}
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             {personas.includes(objeto) && fila.telefono ? <AccionesContacto telefono={fila.telefono} nombre={nombre} tamano="md" /> : null}
-            {personas.includes(objeto) && !fila.convertido ? <ResultadoLlamadaBoton objeto={objeto} id={id} /> : null}
+            {objeto === "contactos" ? <ResultadoLlamadaBoton objeto={objeto} id={id} /> : null}
             <AccionesFicha objeto={objeto} app={app} fila={fila} nombre={nombre} puedeEliminar={puedeEliminar} puedeEscribir={puedeEscribir} />
           </div>
         </div>
         <dl className="flex flex-wrap gap-x-10 gap-y-2 px-5 pb-4">
-          {(objeto === "candidatos" ? perfilDe(config.perfil).leads.resaltados : def.camposResaltados).map((n) => {
+          {(objeto === "candidatos" ? perfilDe(config.perfil).leads.resaltados.filter((n) => n !== "valoracion") : def.camposResaltados).map((n) => {
             const c = campoDe(def, n);
             return c ? (
               <div key={n} className="min-w-0">
                 <dt className="text-xs text-slate-500">{c.etiqueta}</dt>
                 <dd className="text-sm text-slate-800">
-                  <ValorCampo campo={c} fila={fila} app={app} moneda={moneda} />
+                  {n === "canalId" && !fila.canalId ? <span className="text-slate-500">Sin identificar</span> : <ValorCampo campo={c} fila={fila} app={app} moneda={moneda} />}
                 </dd>
               </div>
             ) : null;
           })}
         </dl>
-        {campoRuta?.opciones && !campoRuta.soloLectura ? (
+        {esLead && !fila.convertido ? (
+          <>
+            <div className="border-t border-slate-100 px-4 py-2.5">
+              <PasosLead id={id} estado={estadoLead} />
+            </div>
+            <div className="overflow-hidden rounded-b-xl border-t border-slate-100">
+              <BloqueCalificar enFila lead={{ id, nombre }} estado={estadoLead} valoracion={fila.valoracion ? String(fila.valoracion) : null} resumen={calificacion} />
+            </div>
+          </>
+        ) : null}
+        {!esLead && campoRuta?.opciones && !campoRuta.soloLectura ? (
           <Ruta
             objeto={objeto}
             id={id}
@@ -293,7 +320,7 @@ export async function PaginaFicha({ app, objeto, id, usuarioId }: { app: string;
         ) : null}
         {objeto === "candidatos" && fila.convertido ? (
           <div className="flex flex-wrap items-center gap-3 border-t border-emerald-100 bg-emerald-50 px-5 py-3 text-sm text-emerald-800">
-            <Icono nombre="CircleCheck" className="size-4" /> Lead convertido.
+            <Icono nombre="CircleCheck" className="size-4" /> Este lead ya pasó a contactos.
             {typeof fila.cuentaConvertidaId === "string" ? (
               <EnlaceBoton href={`/${app}/o/cuentas/${fila.cuentaConvertidaId}`} tamano="sm" variante="enlace">
                 Ver cuenta
@@ -320,8 +347,9 @@ export async function PaginaFicha({ app, objeto, id, usuarioId }: { app: string;
       </div>
       {llamadaManuela ? <TarjetaLlamadaManuela llamada={llamadaManuela} detalle={detalleLlamada} /> : null}
       {objeto === "candidatos" && Array.isArray(fila.respuestas) ? <RespuestasFormulario respuestas={fila.respuestas as RespuestaFormulario[]} /> : null}
+      <DeDondeVino toques={toques} />
       <div className="rounded-xl border border-slate-200 bg-white shadow-sm">
-        <Pestanas pestanas={pestanas} inicial={actividades ? "detalles" : undefined} />
+        <Pestanas pestanas={pestanas} inicial={actividades && !esLead ? "detalles" : undefined} />
       </div>
     </div>
   );

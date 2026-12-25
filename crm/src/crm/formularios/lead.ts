@@ -4,9 +4,25 @@ import { candidatos, leadsMachea, notificaciones, usuarios } from "@/db/esquema"
 import { fechaLocal } from "../fechas";
 import { enviarEventoDeLead, guardarAtribucion } from "../meta/eventos";
 import type { Atribucion } from "../meta/tipos";
+import { registrarToque, type Entrada } from "../canales/datos";
 import { avisar, elegirAsesor } from "../servidor/reparto";
 import * as repo from "../servidor/repositorio";
 import type { EnvioValido } from "./validar";
+
+export interface OpcionesLead {
+  /** Por dónde entró al CRM. */
+  entrada: Entrada;
+  /** Lo que trajo la visita (utm, identificadores del clic, cookies del píxel): de ahí sale el canal y la campaña. */
+  atribucion?: Atribucion;
+  /** Cuando ya se sabe el canal (un aviso de un portal). */
+  canal?: { clave: string; motivo: string } | null;
+  /** La IP de la persona: viaja a Meta en el aviso de Lead y no se guarda. */
+  ip?: string | null;
+  /** Cómo contar la llegada en la descripción, si no fue por un formulario. */
+  llegada?: string;
+  /** La persona no autorizó que sus datos vayan a Meta. */
+  sinMeta?: boolean;
+}
 
 /**
  * Convierte lo que una persona dejó en una página pública de la empresa en un lead de esa empresa: el de un formulario
@@ -16,7 +32,7 @@ import type { EnvioValido } from "./validar";
  * NO es "use server" a propósito: exportada desde un archivo así sería una acción que cualquiera podría invocar.
  * Debe correr dentro de `conEmpresa(empresaId, ...)`.
  */
-export async function guardarLead(empresaId: string, envio: EnvioValido, fuente: string, atribucion?: Atribucion): Promise<{ candidatoId: string; nuevo: boolean }> {
+export async function guardarLead(empresaId: string, envio: EnvioValido, fuente: string, o: OpcionesLead): Promise<{ candidatoId: string; nuevo: boolean }> {
   const db = await bd();
   const admins = await adminsDe(empresaId);
   const responsable = admins[0]?.id ?? (await db.select({ id: usuarios.id }).from(usuarios).where(eq(usuarios.empresaId, empresaId)).limit(1))[0]?.id;
@@ -36,6 +52,7 @@ export async function guardarLead(empresaId: string, envio: EnvioValido, fuente:
   }
 
   if (candidatoId) {
+    await registrarToque(empresaId, candidatoId, o);
     const actual = await repo.obtener("candidatos", candidatoId);
     await repo.actualizar(
       "candidatos",
@@ -45,16 +62,16 @@ export async function guardarLead(empresaId: string, envio: EnvioValido, fuente:
     );
     // La tarea y el aviso son para el asesor que ya atiende a la persona; el dueño de la cuenta solo si nadie la tiene.
     const encargado = (actual?.propietarioId as string | null | undefined) ?? responsable;
-    await repo.crear("tareas", { asunto: `Volvió a llenar «${fuente}»`, tipo: "llamada", fechaVencimiento: fechaLocal(), prioridad: "alta", quienObjeto: "candidatos", quienId: candidatoId, propietarioId: encargado }, responsable);
+    await repo.crear("tareas", { asunto: o.llegada ? `Volvió a escribir por ${fuente}` : `Volvió a llenar «${fuente}»`, tipo: "llamada", fechaVencimiento: fechaLocal(), prioridad: "alta", quienObjeto: "candidatos", quienId: candidatoId, propietarioId: encargado }, responsable);
     if (!admins.some((a) => a.id === encargado)) {
       const cambioInteres = lead.interes && lead.interes !== actual?.interes;
-      await avisar(encargado, `${nombreVisible} volvió a llenar «${fuente}»`, cambioInteres ? `Ahora le interesa ${lead.interes}` : null, `/ventas/o/candidatos/${candidatoId}`);
+      await avisar(encargado, o.llegada ? `${nombreVisible} volvió a escribir por ${fuente}` : `${nombreVisible} volvió a llenar «${fuente}»`, cambioInteres ? `Ahora le interesa ${lead.interes}` : null, `/ventas/o/candidatos/${candidatoId}`);
     }
     return { candidatoId, nuevo: false };
   }
 
   const asesor = await elegirAsesor(empresaId);
-  const descripcion = `Llenó el formulario «${fuente}».${lead.interes ? ` Le interesa ${lead.interes}.` : ""}`;
+  const descripcion = `${o.llegada ?? `Llenó el formulario «${fuente}».`}${lead.interes ? ` Le interesa ${lead.interes}.` : ""}`;
   try {
     candidatoId = await repo.crear(
       "candidatos",
@@ -70,7 +87,7 @@ export async function guardarLead(empresaId: string, envio: EnvioValido, fuente:
         pais: "Colombia",
         interes: lead.interes,
         estado: "nuevo",
-        origen: "formulario_empresa",
+        origen: o.entrada === "portal" ? "otro" : "formulario_empresa",
         descripcion,
         respuestas,
         origenExterno,
@@ -81,14 +98,16 @@ export async function guardarLead(empresaId: string, envio: EnvioValido, fuente:
     // Otro envío de la misma persona entró a la vez: se usa ese lead.
     const [ya] = await db.select({ id: candidatos.id }).from(candidatos).where(and(eq(candidatos.empresaId, empresaId), eq(candidatos.origenExterno, origenExterno)));
     if (!ya) throw e;
+    await registrarToque(empresaId, ya.id, o);
     return { candidatoId: ya.id, nuevo: false };
   }
   await db.insert(leadsMachea).values({ empresaId, telefonoDigitos: digitos, candidatoId }).onConflictDoNothing();
   await repo.crear("tareas", { asunto: `Contactar a ${nombreVisible} (${fuente})`, tipo: "llamada", fechaVencimiento: fechaLocal(), prioridad: "alta", quienObjeto: "candidatos", quienId: candidatoId }, asesor?.usuarioId ?? responsable);
-  if (asesor) await avisar(asesor.usuarioId, `Nuevo lead para ti: ${nombreVisible}`, `Por el formulario «${fuente}»${lead.interes ? ` · ${lead.interes}` : ""}`, `/ventas/o/candidatos/${candidatoId}`);
+  if (asesor) await avisar(asesor.usuarioId, `Nuevo lead para ti: ${nombreVisible}`, `${o.llegada ? `Por ${fuente}` : `Por el formulario «${fuente}»`}${lead.interes ? ` · ${lead.interes}` : ""}`, `/ventas/o/candidatos/${candidatoId}`);
   // Meta: de dónde vino y el aviso de «Lead» (con el mismo id del píxel del navegador, para que no se cuente dos veces).
-  if (atribucion) await guardarAtribucion(empresaId, candidatoId, atribucion);
-  await enviarEventoDeLead(empresaId, candidatoId, "Lead");
+  await registrarToque(empresaId, candidatoId, o);
+  if (o.atribucion) await guardarAtribucion(empresaId, candidatoId, o.atribucion);
+  if (!o.sinMeta) await enviarEventoDeLead(empresaId, candidatoId, "Lead", { ip: o.ip });
   return { candidatoId, nuevo: true };
 }
 
@@ -103,7 +122,7 @@ export async function avisarAdminsDelLead(empresaId: string, envio: EnvioValido,
     await db.insert(notificaciones).values({
       usuarioId: a.id,
       titulo: nuevo ? `Nuevo lead: ${nombreVisible}` : `${nombreVisible} volvió a escribir`,
-      cuerpo: `Por el formulario «${fuente}»${interes ? ` · ${interes}` : ""}`,
+      cuerpo: `Por «${fuente}»${interes ? ` · ${interes}` : ""}`,
       enlace: `/ventas/o/candidatos/${candidatoId}`,
     });
   }

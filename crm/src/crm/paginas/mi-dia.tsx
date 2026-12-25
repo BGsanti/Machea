@@ -9,9 +9,11 @@ import { Icono } from "@/ui/icono";
 import { NumeroAnimado } from "@/ui/numero-animado";
 import { enlaceRegistro } from "../apps";
 import { fechaLocal, ZONA_HORARIA } from "../fechas";
-import { formatoFechaHora } from "../formato";
+import { formatoCita } from "../formato";
 import { perfilDe } from "../perfiles";
 import { obtenerConfiguracion } from "../servidor/consultas";
+import { calificadosSinCita, contarPorCalificar } from "../servidor/calificacion-datos";
+import { CalificadosSinCita, EmpezarACalificar } from "./calificados-sin-cita";
 import { datosMiDia } from "../servidor/panel";
 import { duracionCorta } from "../ui/graficos-panel";
 import { EncabezadoInicio } from "./encabezado-inicio";
@@ -27,7 +29,7 @@ export async function PaginaMiDia({ usuario }: { usuario: Usuario }) {
   const config = await obtenerConfiguracion();
   const perfil = perfilDe(config.perfil);
   const hoy = fechaLocal();
-  const [d, tareasHoy] = await Promise.all([
+  const [d, tareasHoy, porCalificar, sinCita] = await Promise.all([
     datosMiDia(usuario.id, config.slaMinutos),
     db
       .select({ id: tareas.id, asunto: tareas.asunto, fechaVencimiento: tareas.fechaVencimiento, prioridad: tareas.prioridad })
@@ -35,6 +37,8 @@ export async function PaginaMiDia({ usuario }: { usuario: Usuario }) {
       .where(and(eq(tareas.empresaId, empresaId), eq(tareas.propietarioId, usuario.id), ne(tareas.estado, "completada"), sql`${tareas.fechaVencimiento} <= ${hoy}::date`))
       .orderBy(tareas.fechaVencimiento)
       .limit(30),
+    contarPorCalificar(),
+    calificadosSinCita(5),
   ]);
 
   const h = Number(new Intl.DateTimeFormat("es-CO", { timeZone: ZONA_HORARIA, hour: "numeric", hourCycle: "h23" }).format(new Date()));
@@ -56,16 +60,18 @@ export async function PaginaMiDia({ usuario }: { usuario: Usuario }) {
             : `Estás al día con tus leads nuevos. ${perfil.inicio.resumen}`
         }
         accesos={[
-          { etiqueta: "Nuevo lead", href: "/ventas/o/candidatos?nuevo=1", icono: "UserPlus", primario: true },
-          { etiqueta: "Mi calendario", href: "/ventas/p/calendario", icono: "CalendarDays" },
+          { etiqueta: "Nuevo lead", href: "/ventas/o/candidatos?nuevo=1", icono: "UserPlus" },
+          { etiqueta: "Mi agenda", href: "/ventas/p/calendario", icono: "CalendarDays" },
           { etiqueta: "Mis tareas", href: "/ventas/o/tareas?vista=mias_abiertas", icono: "ListChecks" },
         ]}
       />
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <EmpezarACalificar total={porCalificar.todos} calientes={porCalificar.calientes} puede />
+
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         {tiles.map((t, i) => (
           <div key={t.etiqueta} style={{ animationDelay: `${i * 45}ms` }} className="animate-subir rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-            <div className="flex items-center justify-between text-slate-500">
+            <div className="flex items-center justify-between gap-2 text-slate-500">
               <span className="text-xs font-medium">{t.etiqueta}</span>
               <span className="inline-flex size-7 items-center justify-center rounded-lg bg-slate-100 text-slate-600">
                 <Icono nombre={t.icono} className="size-4" />
@@ -78,14 +84,14 @@ export async function PaginaMiDia({ usuario }: { usuario: Usuario }) {
           </div>
         ))}
         <div style={{ animationDelay: "135ms" }} className="animate-subir rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-          <div className="flex items-center justify-between text-slate-500">
+          <div className="flex items-center justify-between gap-2 text-slate-500">
             <span className="text-xs font-medium">Tu tiempo de respuesta</span>
             <span className="inline-flex size-7 items-center justify-center rounded-lg bg-slate-100 text-slate-600">
               <Icono nombre="Gauge" className="size-4" />
             </span>
           </div>
           <p className="mt-2 text-3xl font-semibold text-slate-800">{duracionCorta(d.semana.medianaMin)}</p>
-          <p className="text-xs text-slate-500">{d.semana.enTiempoPct === null ? "mediana de la semana" : `${d.semana.enTiempoPct}% dentro de ${d.slaMinutos} min`}</p>
+          <p className="text-xs text-slate-500">{d.semana.enTiempoPct === null ? "lo normal esta semana" : `${d.semana.enTiempoPct}% dentro de ${d.slaMinutos} min`}</p>
         </div>
       </div>
 
@@ -94,6 +100,7 @@ export async function PaginaMiDia({ usuario }: { usuario: Usuario }) {
           <Tarjeta titulo="Contacta primero" icono={<Icono nombre="Zap" className="size-4 text-marca-700" />} sinRelleno>
             <ListaPorContactar leads={d.porContactar} total={d.totalPorContactar} sla={d.slaMinutos} />
           </Tarjeta>
+          <CalificadosSinCita total={sinCita.total} leads={sinCita.leads} />
           <Tarjeta titulo="Tareas y seguimientos" icono={<Icono nombre="ListChecks" className="size-4 text-marca-700" />} sinRelleno>
             <ListaParaHoy hoy={hoy} calientes={[]} tareas={tareasHoy.map((t) => ({ id: t.id, asunto: t.asunto, fechaVencimiento: t.fechaVencimiento, prioridad: t.prioridad }))} />
           </Tarjeta>
@@ -128,7 +135,7 @@ export async function PaginaMiDia({ usuario }: { usuario: Usuario }) {
                   <li key={c.id}>
                     <Link href={enlaceRegistro("eventos", c.id)} className="flex items-center justify-between gap-3 px-4 py-2.5 transition-colors hover:bg-slate-50">
                       <span className="min-w-0 truncate text-sm text-slate-800">{c.asunto}</span>
-                      <span className="shrink-0 text-xs text-slate-500">{formatoFechaHora(c.inicio)}</span>
+                      <span className="shrink-0 text-xs text-slate-500">{formatoCita(c.inicio)}</span>
                     </Link>
                   </li>
                 ))}

@@ -23,7 +23,7 @@ export function OPTIONS() {
 /**
  * Recibe un lead del formulario nativo de una empresa: JSON, texto con JSON (el script lo manda así para no pedir
  * «preflight») o un formulario clásico (`application/x-www-form-urlencoded`), que es lo que mandan los webhooks.
- * Webhook con clave: `?clave=…` o la cabecera `X-Machea-Clave`.
+ * Webhook con clave: `?clave=…` o la cabecera `X-Machea-Clave`. Con `&canal=<código>` todo lo que llegue queda en ese canal.
  */
 export async function POST(req: Request, { params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
@@ -35,9 +35,10 @@ export async function POST(req: Request, { params }: { params: Promise<{ slug: s
   } catch {
     return json(400, { detail: "El envío no se pudo leer." });
   }
-  const clave = new URL(req.url).searchParams.get("clave") ?? req.headers.get("x-machea-clave");
+  const q = new URL(req.url).searchParams;
+  const clave = q.get("clave") ?? req.headers.get("x-machea-clave");
   try {
-    const r = await leadExterno(slug, crudo, ipDe(req), claveValida(slug, clave), req.headers.get("user-agent"));
+    const r = await leadExterno(slug, crudo, ipDe(req), claveValida(slug, clave), req.headers.get("user-agent"), q.get("canal"));
     return json(r.status, r.datos);
   } catch (e) {
     console.error("[captacion] error inesperado:", e);

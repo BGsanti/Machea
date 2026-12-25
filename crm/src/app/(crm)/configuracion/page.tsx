@@ -14,6 +14,7 @@ import { ConsumoMes } from "@/crm/ui/consumo-mes";
 import { Tarjeta } from "@/ui/basicos";
 import { EnlaceBoton } from "@/ui/boton";
 import { Icono } from "@/ui/icono";
+import { IconoMarca } from "@/ui/marca-app";
 import { DatosEjemplo, FormularioEmpresa } from "./cliente";
 
 export const metadata: Metadata = { title: "Configuración" };
@@ -27,15 +28,31 @@ export default async function Configuracion() {
   // Meta (píxel y API de conversiones): solo el dueño de la cuenta lo ve y lo cambia.
   const [conexionMeta, enviosMeta] = admin ? await Promise.all([conexionVisible(usuario.empresaId), ultimosEnvios(usuario.empresaId)]) : [null, []];
 
+  const secciones = [
+    ["empresa", "Empresa"],
+    ...(Object.keys(alta).length ? [["puesta-en-marcha", "Puesta en marcha"]] : []),
+    ["equipo", "Equipo"],
+    ...(admin ? [["meta", "Meta: píxel"]] : []),
+    ...(consumo ? [["consumo", "Consumo del mes"]] : []),
+    ...(admin && ejemplosPermitidos() ? [["ejemplos", "Datos de ejemplo"]] : []),
+  ] as [string, string][];
+
   return (
     <main className="desplazable min-h-0 flex-1 overflow-y-auto p-4">
       <div className="mx-auto max-w-5xl space-y-4">
         <div className="rounded-xl border border-slate-200 bg-white px-5 py-4 shadow-sm">
-          <p className="text-xs text-slate-500">Configuración</p>
-          <h1 className="text-xl font-semibold text-slate-800">Empresa</h1>
+          <h1 className="text-xl font-semibold text-slate-800">Configuración</h1>
           {!admin ? <p className="mt-1 text-sm text-slate-500">Solo el dueño de la cuenta puede cambiar esta configuración.</p> : null}
+          {/* Índice: la página es larga y lo de abajo (Meta, consumo) no se adivinaba. */}
+          <nav aria-label="Secciones de Configuración" className="mt-3 flex flex-wrap gap-1.5">
+            {secciones.map(([id, nombre]) => (
+              <a key={id} href={`#${id}`} className="rounded-full border border-slate-200 px-3 py-1 text-xs font-medium text-slate-600 transition-colors hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900">
+                {nombre}
+              </a>
+            ))}
+          </nav>
         </div>
-        <Tarjeta titulo="Empresa" icono={<Icono nombre="Building" className="size-4 text-slate-500" />}>
+        <div id="empresa" className="scroll-mt-4"><Tarjeta titulo="Empresa" icono={<Icono nombre="Building" className="size-4 text-slate-500" />}>
           <FormularioEmpresa
             admin={admin}
             valores={{ nombreEmpresa: config.nombreEmpresa, moneda: config.moneda, pais: config.pais ?? "", impuestoPorcentaje: config.impuestoPorcentaje, perfil: config.perfil }}
@@ -44,38 +61,38 @@ export default async function Configuracion() {
               .filter((p) => p.id !== "machea" || interna || config.perfil === "machea")
               .map((p) => ({ valor: p.id, etiqueta: p.etiqueta, descripcion: p.descripcion }))}
           />
-        </Tarjeta>
-        {Object.keys(alta).length ? <PuestaEnMarcha alta={alta} admin={admin} empresa={config.nombreEmpresa} /> : null}
-        <Tarjeta titulo="Equipo" icono={<Icono nombre="Users" className="size-4 text-slate-500" />}>
+        </Tarjeta></div>
+        {Object.keys(alta).length ? <div id="puesta-en-marcha" className="scroll-mt-4"><PuestaEnMarcha alta={alta} admin={admin} empresa={config.nombreEmpresa} /></div> : null}
+        <div id="equipo" className="scroll-mt-4"><Tarjeta titulo="Equipo" icono={<Icono nombre="Users" className="size-4 text-slate-500" />}>
           <div className="flex flex-wrap items-center justify-between gap-3">
             <p className="text-sm text-slate-600">
               {usuarios.length} {usuarios.length === 1 ? "persona" : "personas"} con acceso. Invita asesores, cambia roles y define cómo se reparten los leads.
             </p>
             {puede(usuario.rol, "equipo") ? (
-              <EnlaceBoton href="/equipo" variante="primario" icono="UserCog">
+              <EnlaceBoton href="/equipo" icono="UserCog">
                 Ir a Equipo
               </EnlaceBoton>
             ) : null}
           </div>
-        </Tarjeta>
+        </Tarjeta></div>
         {admin ? (
-          <Tarjeta titulo="Meta: píxel y API de conversiones" icono={<Icono nombre="Plug" className="size-4 text-slate-500" />}>
+          <div id="meta" className="scroll-mt-4"><Tarjeta titulo="Meta: píxel y API de conversiones" icono={<IconoMarca marca="meta" className="size-5" />}>
             <ConexionMeta
               conexion={conexionMeta ? { ...conexionMeta, ultimoEnvioEn: conexionMeta.ultimoEnvioEn?.toISOString() ?? null } : null}
               envios={enviosMeta.map((e) => ({ ...e, creadoEn: e.creadoEn.toISOString() }))}
               slug={config.catalogoSlug ?? null}
             />
-          </Tarjeta>
+          </Tarjeta></div>
         ) : null}
         {consumo ? (
-          <Tarjeta titulo="Consumo del mes" icono={<Icono nombre="Gauge" className="size-4 text-slate-500" />}>
+          <div id="consumo" className="scroll-mt-4"><Tarjeta titulo="Consumo del mes" icono={<Icono nombre="Gauge" className="size-4 text-slate-500" />}>
             <ConsumoMes consumo={consumo} />
-          </Tarjeta>
+          </Tarjeta></div>
         ) : null}
         {admin && ejemplosPermitidos() ? (
-          <Tarjeta titulo="Datos de ejemplo" icono={<Icono nombre="Sparkles" className="size-4 text-amber-500" />}>
+          <div id="ejemplos" className="scroll-mt-4"><Tarjeta titulo="Datos de ejemplo" icono={<Icono nombre="Sparkles" className="size-4 text-amber-500" />}>
             <DatosEjemplo />
-          </Tarjeta>
+          </Tarjeta></div>
         ) : null}
       </div>
     </main>

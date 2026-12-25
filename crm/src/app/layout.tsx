@@ -25,6 +25,10 @@ export const metadata: Metadata = {
   description: "El panel de Machea: tus leads, las llamadas de Manuela y tus citas.",
 };
 
+// Todo el CRM depende de la sesión o de la base: sin esto, Next intenta abrir las páginas al compilar y busca la base de
+// datos (por eso fallaban las vistas previas de Vercel, que no tienen DATABASE_URL).
+export const dynamic = "force-dynamic";
+
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="es" className={`${jakarta.variable} ${newsreader.variable}`} suppressHydrationWarning>

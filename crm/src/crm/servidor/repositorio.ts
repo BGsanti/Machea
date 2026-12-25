@@ -22,7 +22,7 @@ import { deLoSuyo, empresaActual, exigirPermiso, soloDe } from "@/db/empresa";
 import { candidatos, contadores, eventos, oportunidades, productosOportunidad, tareas, usuarios, vistosRecientemente } from "@/db/esquema";
 import { fechaLocal, inicioMes, ZONA_HORARIA } from "../fechas";
 import { nombreVisible, type FilaConNombres, type NombresBusqueda } from "../formato";
-import { enviarEventoDeLead } from "../meta/eventos";
+import { enviarEventoDeLead, leadDelContacto } from "../meta/eventos";
 import { obtenerObjeto } from "../objetos";
 import { tablas } from "../tablas";
 import type { Condicion, DefObjeto, FilaRegistro } from "../tipos";
@@ -431,6 +431,8 @@ function prepararDatos(objeto: string, datos: Record<string, unknown>): Record<s
 }
 
 /** Escribir exige «escribir»; lo que es de toda la empresa (catálogo, listas, textos) exige además «catalogo». */
+const ELEGIDO_A_MANO = "Lo eligió alguien del equipo.";
+
 async function exigirEscritura(objeto: string): Promise<void> {
   await exigirPermiso("escribir");
   if (!esObjetoPersonalDe(objeto)) await exigirPermiso("catalogo");
@@ -445,8 +447,8 @@ export async function crear(objeto: string, datos: Record<string, unknown>, usua
   const valores = prepararDatos(objeto, datos);
   await validarReferencias(db, objeto, valores);
   const empresaId = await empresaActual();
-  // Prueba gratis: pasados los 30 leads o los 25 días no entra ningún lead más (la empresa sin prueba no se topa).
-  if (objeto === "candidatos") await exigirCupoDeLeads(empresaId);
+  // Prueba gratis: pasados los 30 leads o los 25 días no entra ningún lead más (la empresa sin prueba no se topa; los traídos de otro CRM no gastan los 30).
+  if (objeto === "candidatos") await exigirCupoDeLeads(empresaId, Boolean(valores.migradoDe));
   // El alta rápida no pide «Empresa»: en vivienda la persona es el cliente, igual que en la ingesta de Machea.
   if (objeto === "candidatos" && !valores.compania) {
     valores.compania = [valores.nombre, valores.apellidos].filter(Boolean).join(" ") || "Persona natural";
@@ -457,6 +459,7 @@ export async function crear(objeto: string, datos: Record<string, unknown>, usua
   if (cols.propietarioId && esObjetoPersonalDe(objeto) && (await soloDe())) valores.propietarioId = usuarioId;
   if (cols.creadoPorId) valores.creadoPorId = usuarioId;
   if (objeto === "candidatos" && valores.propietarioId) valores.asignadoEn = new Date();
+  if (objeto === "candidatos" && valores.canalId) valores.canalMotivo = ELEGIDO_A_MANO;
   if (cols.numero && (objeto === "facturas" || objeto === "casos")) valores.numero = await siguienteNumero(db, objeto, empresaId);
 
   const [nuevo] = (await db
@@ -479,7 +482,7 @@ export async function actualizar(objeto: string, id: string, datos: Record<strin
   if (!anterior) throw new Error("El registro ya no existe.");
   // Un asesor no se pasa un registro a otra persona ni se lo quita a sí mismo: eso lo hace quien reparte.
   if (cols.propietarioId && "propietarioId" in datos && datos.propietarioId !== anterior.propietarioId && (await soloDe())) {
-    throw new Error("Solo quien reparte los leads puedes cambiar el asesor.");
+    throw new Error("Solo quien reparte los leads puede cambiar el asesor.");
   }
   const errores = aplicarReglas(objeto, datos, anterior);
   if (errores) throw new ErrorValidacion(errores);
@@ -487,6 +490,7 @@ export async function actualizar(objeto: string, id: string, datos: Record<strin
   await validarReferencias(db, objeto, valores);
   if (cols.actualizadoEn) valores.actualizadoEn = new Date();
   if (objeto === "candidatos") {
+    if ("canalId" in valores && valores.canalId !== anterior.canalId) valores.canalMotivo = valores.canalId ? ELEGIDO_A_MANO : null;
     // Con estos dos momentos se mide cuánto tarda cada asesor en contactar a un lead nuevo (panel del gerente).
     if ("propietarioId" in valores && valores.propietarioId !== anterior.propietarioId) valores.asignadoEn = new Date();
     if (typeof valores.estado === "string" && valores.estado !== "nuevo" && anterior.estado === "nuevo" && !anterior.primerContactoEn) {
@@ -514,8 +518,10 @@ async function avisarAMeta(objeto: string, empresaId: string, nuevo: FilaRegistr
     if (objeto === "candidatos") {
       if (nuevo.estado === "calificado" && anterior?.estado !== "calificado") await enviarEventoDeLead(empresaId, nuevo.id, "LeadCalificado");
       if (nuevo.valoracion === "caliente" && anterior?.valoracion !== "caliente") await enviarEventoDeLead(empresaId, nuevo.id, "LeadCaliente");
-    } else if (objeto === "eventos" && !anterior && nuevo.quienObjeto === "candidatos" && typeof nuevo.quienId === "string") {
-      await enviarEventoDeLead(empresaId, nuevo.quienId, "Schedule");
+    } else if (objeto === "eventos" && !anterior && typeof nuevo.quienId === "string") {
+      // Si el lead ya se convirtió, la cita es de su contacto: el agendamiento igual le cuenta al anuncio que lo trajo.
+      const lead = nuevo.quienObjeto === "candidatos" ? nuevo.quienId : nuevo.quienObjeto === "contactos" ? await leadDelContacto(empresaId, nuevo.quienId) : null;
+      if (lead) await enviarEventoDeLead(empresaId, lead, "Schedule");
     } else if (objeto === "oportunidades" && nuevo.etapa === "cerrada_ganada" && anterior?.etapa !== "cerrada_ganada") {
       // La venta se le atribuye al lead del que nació la oportunidad (si nació de uno).
       const db = await bd();

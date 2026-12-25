@@ -35,7 +35,11 @@ export function ValorCampo({ campo, fila, app, moneda = "COP" }: { campo: Campo;
     case "lista": {
       if (valor === null || valor === undefined || valor === "") return null;
       const opcion = campo.opciones?.find((o) => o.valor === valor);
-      return opcion?.color ? <Insignia color={opcion.color}>{opcion.etiqueta}</Insignia> : <span>{opcion?.etiqueta ?? String(valor)}</span>;
+      return opcion?.color ? (
+        <Insignia color={opcion.color} icono={opcion.icono} simple={opcion.simple}>
+          {opcion.etiqueta}
+        </Insignia>
+      ) : <span>{opcion?.etiqueta ?? String(valor)}</span>;
     }
     case "casilla":
       return valor ? (

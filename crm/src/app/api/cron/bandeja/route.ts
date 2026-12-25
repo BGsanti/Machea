@@ -3,9 +3,14 @@ import { sql } from "drizzle-orm";
 import { bd } from "@/db/cliente";
 import { MAX_INTENTOS } from "@/crm/servidor/atascados";
 import { procesarBandeja } from "@/crm/servidor/ingesta";
+import { sincronizarPendientes } from "@/crm/conexiones/sincronizar";
+import { procesarLeads } from "@/crm/facebook/datos";
+import { limpiarMcp } from "@/crm/mcp/oauth";
+import { reintentarPendientes } from "@/crm/meta/eventos";
 import { usuarioSistema } from "@/crm/servidor/reparto";
 
 export const dynamic = "force-dynamic";
+export const maxDuration = 60;
 
 const igual = (a: string, b: string) => a.length === b.length && timingSafeEqual(Buffer.from(a), Buffer.from(b));
 
@@ -37,5 +42,17 @@ export async function POST(req: Request) {
       console.error("[crm] cron de la bandeja:", e);
     }
   }
-  return Response.json({ ok: true, empresas: empresas.rows.length, procesadas, conError }, { headers: cabeceras });
+  // Los avisos que Meta no recibió. Su falla no puede tapar que los leads sí entraron.
+  const meta = await reintentarPendientes().catch((e) => {
+    console.error("[meta] no se pudieron reintentar los envíos:", e instanceof Error ? e.message : e);
+    return null;
+  });
+  const aparte = <T,>(que: string, p: Promise<T>) =>
+    p.catch((e) => {
+      console.error(`[conexiones] cron ${que}:`, e instanceof Error ? e.message : e);
+      return null;
+    });
+  // Leads de Facebook que quedaron esperando y contactos nuevos de los CRMs conectados. A la vez: son servicios distintos.
+  const [facebook, crms] = await Promise.all([aparte("facebook", procesarLeads()), aparte("crms", sincronizarPendientes()), aparte("limpieza", limpiarMcp())]);
+  return Response.json({ ok: true, empresas: empresas.rows.length, procesadas, conError, meta, facebook, crms }, { headers: cabeceras });
 }

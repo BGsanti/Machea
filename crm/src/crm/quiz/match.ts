@@ -14,6 +14,9 @@ import { ajustesGuardados, paraElQuiz, respuestasLegibles, type AjustesMatch } f
 import { esErrorPrueba } from "../servidor/prueba";
 import { envioDeExterno, esquemaExterno, normalizarCuerpo, textoDeAutorizacion, VERSION_AUTORIZACION_EXTERNA } from "./captacion";
 import { limpiarAtribucion } from "../meta/tipos";
+import { codigoEnTexto } from "../canales/clasificar";
+import { JS_VISITA } from "../canales/visita";
+import { pixelPublico } from "../meta/conexion";
 import { pedirAlServicio, ServicioNoDisponible } from "./servicio";
 
 /**
@@ -141,12 +144,14 @@ export async function formularioDelQuiz(slug: string): Promise<string | null> {
     // Ya escapado: splashLead se pinta como HTML.
     splashLead: `Responde jugando y descubre cuál de los proyectos de <strong>${escaparHtml(e.nombre)}</strong> encaja contigo.`,
     preguntas: paraElQuiz(e.ajustes),
+    pixel: await pixelPublico(e.empresaId),
     proyectos: filas.map((p) => paraElMotorLocal(p, fotos.get(p.id) ?? [])),
   };
   // JSON dentro de un <script>: nada de "</script>" ni separadores de línea de JavaScript.
   const json = JSON.stringify(datos).replace(/</g, "\\u003c").replaceAll(String.fromCharCode(0x2028), "\\u2028").replaceAll(String.fromCharCode(0x2029), "\\u2029");
   return [
     "/* Formulario de match de una empresa del CRM: generado por crm/src/crm/quiz/match.ts. No se guarda en caché. */",
+    JS_VISITA,
     "(function (d) {",
     "  window.GDF_CRM = Object.assign({}, window.GDF_CRM || {}, d, { listo: true });",
     "  var M = window.GDF_MARCA || (window.GDF_MARCA = {});",
@@ -155,6 +160,13 @@ export async function formularioDelQuiz(slug: string): Promise<string | null> {
     "  M.crm = d.colores;",
     "  M.crmFuente = d.fuente;",
     "  window.GDF_PROYECTOS = d.proyectos;",
+    // De dónde vino la visita y el píxel de la empresa: js/datos.js manda `visita()` con el lead y avisa con `leadEnviado()`.
+    "  var V = window.MacheaVisita, evento = '';",
+    "  if (V) {",
+    "    V.leer(d.slug); V.pixel(d.pixel);",
+    "    window.GDF_CRM.visita = function () { evento = V.id(); var a = V.leer(d.slug); a.event_id = evento; return a; };",
+    "    window.GDF_CRM.leadEnviado = function () { V.lead(d.pixel, evento); };",
+    "  }",
     `})(${json});`,
     "",
   ].join("\n");
@@ -163,6 +175,7 @@ export async function formularioDelQuiz(slug: string): Promise<string | null> {
 // --- Topes por persona -------------------------------------------------------------------------------------------------
 /** La IP para el backend (sus topes por IP): una válida o la de "no sé", nunca texto libre. */
 const ipValida = (ip: string) => (isIP(ip) ? ip : "0.0.0.0");
+const ipReal = (ip: string) => (isIP(ip) ? ip : null);
 
 async function superaTope(empresaId: string, tipo: keyof typeof TOPES, ipHash: string): Promise<boolean> {
   const db = await bd();
@@ -241,9 +254,11 @@ const esquemaLead = z.object({
     .optional()
     .default([]),
   autorizacion: z.object({ version: z.string().max(40), texto: z.string().max(2000), aceptada_en: z.string().max(40) }).nullable(),
+  /** De dónde vino la visita (canales/visita.ts). Una versión vieja del quiz no lo manda. */
+  atribucion: z.unknown().optional(),
 });
 
-export async function leadDelQuiz(slug: string, cuerpo: unknown, ip: string): Promise<Respuesta> {
+export async function leadDelQuiz(slug: string, cuerpo: unknown, ip: string, agente?: string | null): Promise<Respuesta> {
   const e = await empresaDelQuiz(slug);
   if (!e) return error(404, "Este formulario no existe.");
   const c = esquemaLead.safeParse(cuerpo);
@@ -279,9 +294,10 @@ export async function leadDelQuiz(slug: string, cuerpo: unknown, ip: string): Pr
     respuestas,
   };
   const a = datos.autorizacion;
+  const atribucion = limpiarAtribucion({ ...(datos.atribucion && typeof datos.atribucion === "object" ? datos.atribucion : {}), agente });
   try {
     const id = await conEmpresa(e.empresaId, async () => {
-      const { candidatoId, nuevo } = await guardarLead(e.empresaId, envio, FUENTE_MATCH);
+      const { candidatoId, nuevo } = await guardarLead(e.empresaId, envio, FUENTE_MATCH, { entrada: "match", atribucion, ip: ipReal(ip) });
       const db = await bd();
       const [f] = await db
         .insert(eventosQuiz)
@@ -306,7 +322,7 @@ const TOPE_DIARIO_EXTERNO = { navegador: 150, conClave: 600 } as const;
  * Mismas defensas que el resto: autorización obligatoria, teléfono válido, topes por IP y por día, robots descartados.
  * `conClave`: el pedido trae la clave de la empresa (webhook), así que no se limita por IP, solo por el tope del día.
  */
-export async function leadExterno(slug: string, cuerpo: unknown, ip: string, conClave: boolean, agente?: string | null): Promise<Respuesta> {
+export async function leadExterno(slug: string, cuerpo: unknown, ip: string, conClave: boolean, agente?: string | null, canal?: string | null): Promise<Respuesta> {
   if (!esSlug(slug)) return error(404, "Este formulario no existe.");
   const db = await bd();
   const [c] = await db.select({ empresaId: configuracion.empresaId, nombre: configuracion.nombreEmpresa }).from(configuracion).where(eq(configuracion.catalogoSlug, slug));
@@ -330,11 +346,24 @@ export async function leadExterno(slug: string, cuerpo: unknown, ip: string, con
   const envio = envioDeExterno(datos, tel);
   const fuente = datos.fuente || FUENTE_EXTERNA;
   // De dónde vino (utm, fbclid, cookies del píxel, id del evento): el script lo manda; un webhook puede mandarlo con los mismos nombres.
-  const atribucion = limpiarAtribucion({ ...(cuerpo && typeof cuerpo === "object" ? cuerpo : {}), pagina: datos.pagina, agente });
+  // Un webhook lo manda el servidor de Zapier o Make: su IP y su agente no son los de la persona y no se usan.
+  const crudo = (cuerpo && typeof cuerpo === "object" ? cuerpo : {}) as Record<string, unknown>;
+  const sinPrefijo = (v: unknown) => (v == null ? undefined : String(v).replace(/^[a-z]{1,3}:(?=\d)/, ""));
+  const atribucion = limpiarAtribucion({
+    ...crudo,
+    // Los nombres de los formularios instantáneos de Meta (sus exportaciones ponen «l:», «c:», «as:» y «ag:» antes del número).
+    lead_id: sinPrefijo(crudo.lead_id ?? crudo.leadgen_id),
+    campaign_id: sinPrefijo(crudo.campaign_id),
+    adset_id: sinPrefijo(crudo.adset_id),
+    ad_id: sinPrefijo(crudo.ad_id),
+    mc: canal || crudo.mc || codigoEnTexto(datos.mensaje),
+    pagina: datos.pagina,
+    ...(conClave ? {} : { agente }),
+  });
   const aceptadaEn = new Date().toISOString();
   try {
     await conEmpresa(c.empresaId, async () => {
-      const { candidatoId, nuevo } = await guardarLead(c.empresaId, envio, fuente, atribucion);
+      const { candidatoId, nuevo } = await guardarLead(c.empresaId, envio, fuente, { entrada: conClave ? "webhook" : "sitio", atribucion, ip: conClave ? null : ipReal(ip) });
       await db.insert(eventosQuiz).values({
         empresaId: c.empresaId,
         tipo: "lead",

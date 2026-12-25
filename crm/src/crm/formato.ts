@@ -83,6 +83,15 @@ export function formatoFechaHora(valor: unknown): string {
 }
 
 /** Texto plano de un valor, para listas, exportación y búsquedas. */
+/** Una cita próxima, corta: «sáb 26 dic, 10:30 a. m.». Sin el año, que casi nunca hace falta. */
+export function formatoCita(valor: Date | string): string {
+  const f = new Date(valor);
+  if (Number.isNaN(f.getTime())) return "";
+  const parte = (o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat("es-CO", { ...o, timeZone: ZONA_HORARIA }).format(f).replace(/[\u00a0\u202f]/g, " ").replace(/\.$/, "");
+  const hora = new Intl.DateTimeFormat("es-CO", { hour: "numeric", minute: "2-digit", timeZone: ZONA_HORARIA }).format(f).replace(/[\u00a0\u202f]/g, " ");
+  return `${parte({ weekday: "short" })} ${parte({ day: "numeric" })} ${parte({ month: "short" })}, ${hora}`;
+}
+
 export function textoValor(campo: Campo, fila: FilaConNombres, moneda = "COP"): string {
   const valor = fila[campo.nombre];
   switch (campo.tipo) {

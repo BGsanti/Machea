@@ -26,7 +26,7 @@ export function BarraUtilidades({ tareas }: { tareas: TareaResumen[] }) {
   const visibles = tareas.filter((t) => !hechas.has(t.id));
 
   return (
-    <footer className="relative z-10 shrink-0 border-t border-slate-200 bg-white">
+    <footer className="relative z-10 shrink-0 max-md:hidden border-t border-slate-200 bg-white">
       <button
         type="button"
         onClick={() => setAbierta(!abierta)}

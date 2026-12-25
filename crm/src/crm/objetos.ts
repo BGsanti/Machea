@@ -1,3 +1,5 @@
+import { POR_DECIDIR } from "./calificacion";
+import { TIPOS_CANAL } from "./canales/tipos";
 import * as op from "./opciones";
 import type { Campo, DefObjeto, VistaLista } from "./tipos";
 
@@ -128,18 +130,19 @@ const contactos: DefObjeto = {
 // ---------------------------------------------------------------------------
 
 const camposCandidato: Campo[] = [
-  { nombre: "estado", etiqueta: "Estado del lead", tipo: "lista", opciones: op.estadosCandidato, requerido: true, porDefecto: "nuevo" },
+  { nombre: "estado", etiqueta: "Estado", tipo: "lista", opciones: op.estadosCandidato, requerido: true, porDefecto: "nuevo" },
   { nombre: "tratamiento", etiqueta: "Tratamiento", tipo: "lista", opciones: op.tratamientos },
   { nombre: "nombre", etiqueta: "Nombre", tipo: "texto" },
   { nombre: "apellidos", etiqueta: "Apellidos", tipo: "texto", requerido: true },
   { nombre: "compania", etiqueta: "Empresa (opcional)", tipo: "texto" },
   { nombre: "cargo", etiqueta: "Cargo", tipo: "texto" },
   { nombre: "sitioWeb", etiqueta: "Sitio web", tipo: "url" },
-  { nombre: "descripcion", etiqueta: "Descripción", tipo: "areaTexto" },
+  { nombre: "descripcion", etiqueta: "Notas", tipo: "areaTexto" },
   { nombre: "valoracion", etiqueta: "Temperatura", tipo: "lista", opciones: op.valoraciones },
   { nombre: "interes", etiqueta: "Interés", tipo: "texto", ayuda: "El proyecto, inmueble o producto por el que preguntó." },
   { nombre: "telefono", etiqueta: "Teléfono", tipo: "telefono" },
   { nombre: "email", etiqueta: "Correo electrónico", tipo: "email" },
+  { nombre: "noContactar", etiqueta: "No contactar", tipo: "casilla", ayuda: "La persona pidió que no la llamen ni le escriban." },
   { nombre: "pais", etiqueta: "País", tipo: "texto" },
   { nombre: "calle", etiqueta: "Calle", tipo: "texto" },
   { nombre: "ciudad", etiqueta: "Ciudad", tipo: "texto" },
@@ -148,13 +151,19 @@ const camposCandidato: Campo[] = [
   { nombre: "numeroEmpleados", etiqueta: "Número de empleados", tipo: "numero", min: 0 },
   { nombre: "ingresosAnuales", etiqueta: "Ingresos anuales", tipo: "moneda", min: 0 },
   { nombre: "origen", etiqueta: "Origen del lead", tipo: "lista", opciones: op.origenesCandidato },
+  { nombre: "canalId", etiqueta: "Canal", tipo: "busqueda", objetoDestino: "canales", ayuda: "Por dónde llegó: Metrocuadrado, Meta Ads, WhatsApp…" },
+  { nombre: "canalMotivo", etiqueta: "Cómo lo sabemos", tipo: "texto", soloLectura: true },
+  { nombre: "campana", etiqueta: "Campaña", tipo: "texto", soloLectura: true },
+  { nombre: "conjunto", etiqueta: "Conjunto de anuncios", tipo: "texto", soloLectura: true },
+  { nombre: "anuncio", etiqueta: "Anuncio", tipo: "texto", soloLectura: true },
   { nombre: "sector", etiqueta: "Sector", tipo: "lista", opciones: op.sectores },
   { nombre: "convertido", etiqueta: "Convertido", tipo: "casilla", soloLectura: true },
   { nombre: "convertidoEn", etiqueta: "Fecha de conversión", tipo: "fechaHora", soloLectura: true },
   { nombre: "cuentaConvertidaId", etiqueta: "Cuenta convertida", tipo: "busqueda", objetoDestino: "cuentas", soloLectura: true },
   { nombre: "contactoConvertidoId", etiqueta: "Contacto convertido", tipo: "busqueda", objetoDestino: "contactos", soloLectura: true },
   { nombre: "oportunidadConvertidaId", etiqueta: "Oportunidad convertida", tipo: "busqueda", objetoDestino: "oportunidades", soloLectura: true },
-  ...sistema,
+  // Con las palabras de quien vende: «Asesor» y «Llegó», no «Propietario» y «Fecha de creación».
+  ...sistema.map((x) => (x.nombre === "propietarioId" ? { ...x, etiqueta: "Asesor" } : x.nombre === "creadoEn" ? { ...x, etiqueta: "Llegó" } : x)),
 ];
 
 const candidatos: DefObjeto = {
@@ -173,15 +182,16 @@ const candidatos: DefObjeto = {
     },
     {
       titulo: "Contacto",
-      campos: ["telefono", "email", { grupo: "Dirección", campos: ["pais", "calle", "ciudad", "estadoProvincia", "codigoPostal"] }],
+      campos: ["telefono", "email", "noContactar", { grupo: "Dirección", campos: ["pais", "calle", "ciudad", "estadoProvincia", "codigoPostal"] }],
     },
-    { titulo: "Segmento", campos: ["numeroEmpleados", "ingresosAnuales", "origen", "sector"] },
+    { titulo: "De dónde llegó", campos: ["canalId", "canalMotivo", "campana", "conjunto", "anuncio", "origen"] },
+    { titulo: "Segmento", campos: ["numeroEmpleados", "ingresosAnuales", "sector"] },
     { titulo: "Conversión", campos: ["convertido", "convertidoEn", "cuentaConvertidaId", "contactoConvertidoId", "oportunidadConvertidaId"] },
   ],
   // Alta rápida: solo lo que hace falta para no perder el lead. El resto (dirección, segmento, empresa...) se
   // completa después editándolo, si hace falta.
-  seccionesAlta: [{ titulo: "Nuevo lead", campos: [{ grupo: "Nombre completo", campos: ["nombre", "apellidos"] }, "telefono", "interes", "origen"] }],
-  columnas: ["nombre", "telefono", "valoracion", "estado", "origen", "email", "creadoEn", "propietarioId"],
+  seccionesAlta: [{ titulo: "Nuevo lead", campos: [{ grupo: "Nombre completo", campos: ["nombre", "apellidos"] }, "telefono", "interes", "canalId"] }],
+  columnas: ["nombre", "telefono", "valoracion", "estado", "canalId", "email", "creadoEn", "propietarioId"],
   vistas: [
     { id: "abiertos", etiqueta: "Todos los leads abiertos", orden: masNuevos, condiciones: [{ campo: "convertido", operador: "falso" }] },
     {
@@ -191,6 +201,34 @@ const candidatos: DefObjeto = {
       condiciones: [
         { campo: "convertido", operador: "falso" },
         { campo: "valoracion", operador: "igual", valor: "caliente" },
+        { campo: "estado", operador: "distinto", valor: "no_calificado" },
+      ],
+    },
+    {
+      id: "por_calificar",
+      etiqueta: "Por calificar",
+      orden: masNuevos,
+      condiciones: [
+        { campo: "convertido", operador: "falso" },
+        { campo: "estado", operador: "en", valor: [...POR_DECIDIR] },
+      ],
+    },
+    {
+      id: "calificados",
+      etiqueta: "Leads calificados",
+      orden: masNuevos,
+      condiciones: [
+        { campo: "convertido", operador: "falso" },
+        { campo: "estado", operador: "igual", valor: "calificado" },
+      ],
+    },
+    {
+      id: "no_calificados",
+      etiqueta: "No calificados",
+      orden: masNuevos,
+      condiciones: [
+        { campo: "convertido", operador: "falso" },
+        { campo: "estado", operador: "igual", valor: "no_calificado" },
       ],
     },
     {
@@ -203,20 +241,21 @@ const candidatos: DefObjeto = {
       ],
     },
     { id: "mios", etiqueta: "Mis leads", soloMios: true, orden: masNuevos, condiciones: [{ campo: "convertido", operador: "falso" }] },
-    { id: "convertidos", etiqueta: "Leads convertidos", orden: masNuevos, condiciones: [{ campo: "convertido", operador: "verdadero" }] },
+    { id: "convertidos", etiqueta: "Pasados a contactos", orden: masNuevos, condiciones: [{ campo: "convertido", operador: "verdadero" }] },
     { ...todos("Todos los leads"), orden: masNuevos },
     recientes,
   ],
   vistaPorDefecto: "abiertos",
   busqueda: ["nombre", "apellidos", "compania", "email", "telefono", "interes"],
-  camposResaltados: ["telefono", "email", "valoracion", "origen"],
+  camposResaltados: ["telefono", "email", "valoracion", "canalId"],
   campoRuta: "estado",
   campoKanban: "estado",
   actividades: true,
-  acciones: { nuevo: true, importar: true, agregarCampana: true, enviarCorreo: true, cambiarPropietario: true },
+  // Sin «Enviar correo» ni «Agregar a campaña»: solo dejaban anotado un correo que nunca salía.
+  acciones: { nuevo: true, importar: true, cambiarPropietario: true },
   vacio: {
-    titulo: "Céntrate en los leads correctos",
-    texto: "Los leads son personas interesadas en comprar. Sigue su progreso y mira cuáles tienen más probabilidades de cerrarse.",
+    titulo: "Aquí van a aparecer tus leads",
+    texto: "Un lead es alguien que preguntó por lo que vendes. Cuando llegue, dinos si califica y ponle cita.",
     boton: "Agregar un lead",
   },
 };
@@ -390,7 +429,7 @@ const productosOportunidad: DefObjeto = {
 
 const camposActividad = (incluirNombre: boolean): Campo[] => [
   ...(incluirNombre
-    ? [{ nombre: "quien", etiqueta: "Nombre", tipo: "polimorfico", objetosPermitidos: ["contactos", "candidatos"] } satisfies Campo]
+    ? [{ nombre: "quien", etiqueta: "Con quién", tipo: "polimorfico", objetosPermitidos: ["contactos", "candidatos"] } satisfies Campo]
     : []),
   {
     nombre: "relacionado",
@@ -402,30 +441,32 @@ const camposActividad = (incluirNombre: boolean): Campo[] => [
 
 const eventos: DefObjeto = {
   api: "eventos",
-  etiqueta: "Evento",
-  etiquetaPlural: "Eventos",
-  genero: "m",
+  etiqueta: "Cita",
+  etiquetaPlural: "Citas",
+  genero: "f",
   icono: "CalendarDays",
   color: "bg-pink-500",
   camposNombre: ["asunto"],
   campos: [
     { nombre: "asunto", etiqueta: "Asunto", tipo: "texto", requerido: true, sugerencias: op.asuntosEvento },
-    { nombre: "descripcion", etiqueta: "Descripción", tipo: "areaTexto" },
+    { nombre: "descripcion", etiqueta: "Notas", tipo: "areaTexto" },
     { nombre: "inicio", etiqueta: "Inicio", tipo: "fechaHora", requerido: true },
     { nombre: "fin", etiqueta: "Fin", tipo: "fechaHora", requerido: true },
     ...camposActividad(true),
-    { nombre: "ubicacion", etiqueta: "Ubicación", tipo: "texto" },
-    { nombre: "todoElDia", etiqueta: "Evento de todo el día", tipo: "casilla" },
+    { nombre: "ubicacion", etiqueta: "Lugar", tipo: "texto" },
+    { nombre: "todoElDia", etiqueta: "Todo el día", tipo: "casilla" },
     { nombre: "privado", etiqueta: "Privado", tipo: "casilla" },
     ...sistema,
   ],
   secciones: [
-    { titulo: "Evento", campos: ["asunto", "descripcion", "inicio", "fin"] },
+    { titulo: "Cita", campos: ["asunto", "descripcion", "inicio", "fin"] },
     { titulo: "Registros relacionados", campos: ["quien", "relacionado"] },
     { titulo: "Información adicional", campos: ["ubicacion", "todoElDia", "privado"] },
   ],
+  // Alta rápida: qué, con quién, cuándo y dónde.
+  seccionesAlta: [{ titulo: "Nueva cita", campos: ["asunto", "quien", "inicio", "fin", "ubicacion", "descripcion"] }],
   columnas: ["asunto", "inicio", "fin", "ubicacion", "propietarioId"],
-  vistas: [mios("Mis eventos"), todos("Todos los eventos"), recientes],
+  vistas: [mios("Mis citas"), todos("Todas las citas"), recientes],
   vistaPorDefecto: "mios",
   busqueda: ["asunto", "ubicacion"],
   camposResaltados: ["inicio", "fin", "ubicacion"],
@@ -921,6 +962,33 @@ const proyectos: DefObjeto = {
   vacio: { titulo: "Carga tus proyectos", texto: "Los leads y los formularios pueden preguntar por un proyecto, y el asesor ve de cuál se trata." },
 };
 
+/** Por dónde llegan los leads. Se manejan en la pantalla Canales (/canales); aquí están para elegirlos y filtrar por ellos. */
+const canales: DefObjeto = {
+  api: "canales",
+  etiqueta: "Canal",
+  etiquetaPlural: "Canales",
+  genero: "m",
+  icono: "Share2",
+  color: "bg-teal-600",
+  camposNombre: ["nombre"],
+  campos: [
+    { nombre: "nombre", etiqueta: "Nombre", tipo: "texto", requerido: true },
+    { nombre: "tipo", etiqueta: "Tipo", tipo: "lista", opciones: Object.entries(TIPOS_CANAL).map(([valor, t]) => ({ valor, etiqueta: t.etiqueta })), requerido: true, porDefecto: "otro" },
+    { nombre: "activo", etiqueta: "Activo", tipo: "casilla", porDefecto: true },
+    { nombre: "codigo", etiqueta: "Código", tipo: "texto", soloLectura: true },
+    { nombre: "notas", etiqueta: "Notas", tipo: "areaTexto" },
+    ...sistema,
+  ],
+  secciones: [{ titulo: "Canal", campos: ["nombre", "tipo", "activo", "codigo", "notas"] }],
+  columnas: ["nombre", "tipo", "activo", "codigo", "creadoEn"],
+  vistas: [{ id: "activos", etiqueta: "Canales activos", condiciones: [{ campo: "activo", operador: "verdadero" }] }, todos("Todos los canales"), recientes],
+  vistaPorDefecto: "activos",
+  busqueda: ["nombre"],
+  camposResaltados: ["tipo", "activo", "codigo"],
+  acciones: { nuevo: true },
+  vacio: { titulo: "Por dónde llegan tus leads", texto: "Los canales conocidos aparecen solos cuando llega el primer lead por cada uno." },
+};
+
 const inmuebles: DefObjeto = {
   api: "inmuebles",
   etiqueta: "Inmueble",
@@ -981,6 +1049,7 @@ export const objetos: Record<string, DefObjeto> = Object.fromEntries(
     oportunidades,
     productos,
     proyectos,
+    canales,
     inmuebles,
     listasPrecios,
     entradasListaPrecios,

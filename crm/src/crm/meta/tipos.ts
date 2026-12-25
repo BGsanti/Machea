@@ -1,6 +1,20 @@
-/** Lo que la página de la empresa le cuenta al CRM de dónde vino el lead (lo manda el script, src/crm/quiz/captacion.ts). */
-export const CAMPOS_ATRIBUCION = ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term", "fbclid", "fbp", "fbc", "event_id", "pagina", "referente", "agente"] as const;
+/**
+ * Lo que se guarda de cada llegada para saber de dónde vino (src/crm/canales/) y para que Meta la una con su anuncio
+ * (src/crm/meta/). Lo mandan los formularios de Machea y el script del sitio (src/crm/canales/rastreo.ts), o un webhook.
+ */
+export const CAMPOS_ATRIBUCION = [
+  "utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term",
+  // El código de un canal de la empresa (?mc=…).
+  "mc",
+  // Los ids y nombres que Meta pone solos con los parámetros dinámicos del anuncio, o que manda un formulario instantáneo.
+  "campaign_id", "adset_id", "ad_id", "campaign_name", "adset_name", "ad_name", "placement", "lead_id",
+  // Los identificadores del clic: Meta, Meta hacia WhatsApp, Google y TikTok.
+  "fbclid", "ctwa_clid", "gclid", "gbraid", "wbraid", "ttclid",
+  "fbp", "fbc", "event_id", "pagina", "referente", "agente",
+] as const;
 export type Atribucion = Partial<Record<(typeof CAMPOS_ATRIBUCION)[number], string>>;
+
+const LARGOS: Partial<Record<(typeof CAMPOS_ATRIBUCION)[number], number>> = { pagina: 500, referente: 500, agente: 500, fbclid: 500, fbc: 600, gclid: 300 };
 
 /** Deja solo los campos conocidos, como texto corto y sin caracteres de control: viene del navegador de un desconocido. */
 export function limpiarAtribucion(crudo: unknown): Atribucion {
@@ -8,10 +22,12 @@ export function limpiarAtribucion(crudo: unknown): Atribucion {
   if (!crudo || typeof crudo !== "object") return salida;
   for (const campo of CAMPOS_ATRIBUCION) {
     const v = (crudo as Record<string, unknown>)[campo];
-    if (typeof v !== "string") continue;
+    // Un webhook puede mandar los ids como número; uno más largo que lo que JavaScript guarda exacto ya llegó cambiado.
+    if (typeof v !== "string" && !(campo.endsWith("_id") && Number.isSafeInteger(v))) continue;
     // eslint-disable-next-line no-control-regex
-    const t = v.replace(/[\u0000-\u001f\u007f]/g, "").trim().slice(0, campo === "pagina" || campo === "referente" || campo === "agente" ? 500 : 200);
-    if (t) salida[campo] = t;
+    const t = String(v).replace(/[\u0000-\u001f\u007f]/g, "").trim().slice(0, LARGOS[campo] ?? 200);
+    // «{{campaign.name}}» sin reemplazar: la plataforma no llenó el parámetro. No es el nombre de nada.
+    if (t && !/\{\{?[\w.]+\}?\}/.test(campo === "pagina" || campo === "referente" ? "" : t)) salida[campo] = t;
   }
   return salida;
 }

@@ -47,7 +47,7 @@ export interface Perfil {
 }
 
 const inicio: EnlaceNav = { id: "inicio", etiqueta: "Inicio", icono: "House", href: "/inicio", prefijos: ["/inicio"] };
-const leads = (etiqueta = "Leads"): EnlaceNav => ({ id: "leads", etiqueta, icono: "UserPlus", href: "/ventas/o/candidatos", prefijos: ["/ventas/o/candidatos"] });
+const leads = (etiqueta = "Leads"): EnlaceNav => ({ id: "leads", etiqueta, icono: "UserPlus", href: "/ventas/o/candidatos", prefijos: ["/ventas/o/candidatos", "/calificar"] });
 const citas = (etiqueta = "Agenda"): EnlaceNav => ({
   id: "citas",
   etiqueta,
@@ -57,13 +57,18 @@ const citas = (etiqueta = "Agenda"): EnlaceNav => ({
 });
 // Formularios es el corazón del producto: este botón NO se quita (hay una prueba que lo vigila).
 const formularios: EnlaceNav = { id: "formularios", etiqueta: "Formularios", icono: "ClipboardList", href: "/formularios", prefijos: ["/formularios"] };
-const configuracion: EnlaceNav = { id: "configuracion", etiqueta: "Configuración", icono: "Settings", href: "/configuracion", prefijos: ["/configuracion"] };
+// De dónde llega cada lead: portales, pauta, WhatsApp…
+const canales: EnlaceNav = { id: "canales", etiqueta: "Canales", icono: "Share2", href: "/canales", prefijos: ["/canales"] };
+// Otros CRMs, Facebook y Claude, con un botón cada uno.
+const conexiones: EnlaceNav = { id: "conexiones", etiqueta: "Conexiones", icono: "Plug", href: "/conexiones", prefijos: ["/conexiones"] };
+const configuracion: EnlaceNav = { id: "configuracion", etiqueta: "Configuración", icono: "Settings", href: "/configuracion", prefijos: ["/configuracion", "/equipo"] };
 
 /** La barra de esta versión del CRM: la misma para toda empresa, sin catálogo, negocios, análisis ni automatización. */
-const barra = (etiquetaCitas?: string): EnlaceNav[] => [inicio, leads(), citas(etiquetaCitas), formularios, configuracion];
+const barra = (etiquetaCitas?: string): EnlaceNav[] => [inicio, leads(), citas(etiquetaCitas), formularios, canales, conexiones, configuracion];
 
-const columnasCompradores = ["nombre", "telefono", "interes", "valoracion", "estado", "origen", "creadoEn", "propietarioId"];
-const resaltadosCompradores = ["telefono", "email", "interes", "valoracion", "origen"];
+// El teléfono va debajo del nombre, no en su propia columna: así la tabla cabe entera y las acciones quedan a la vista.
+const columnasCompradores = ["nombre", "interes", "estado", "valoracion", "canalId", "creadoEn", "propietarioId"];
+const resaltadosCompradores = ["telefono", "email", "interes", "valoracion", "canalId"];
 
 export const PERFILES: Record<PerfilId, Perfil> = {
   inmobiliaria: {
@@ -78,7 +83,7 @@ export const PERFILES: Record<PerfilId, Perfil> = {
       acciones: [
         { etiqueta: "Nuevo lead", href: "/ventas/o/candidatos?nuevo=1", icono: "UserPlus", primario: true },
         { etiqueta: "Formularios", href: "/formularios", icono: "ClipboardList" },
-        { etiqueta: "Ver citas", href: "/ventas/p/calendario", icono: "CalendarDays" },
+        { etiqueta: "Ver agenda", href: "/ventas/p/calendario", icono: "CalendarDays" },
       ],
     },
     formulario: { plantillaInicial: "comprador" },
@@ -95,7 +100,7 @@ export const PERFILES: Record<PerfilId, Perfil> = {
       acciones: [
         { etiqueta: "Nuevo lead", href: "/ventas/o/candidatos?nuevo=1", icono: "UserPlus", primario: true },
         { etiqueta: "Formularios", href: "/formularios", icono: "ClipboardList" },
-        { etiqueta: "Ver visitas", href: "/ventas/p/calendario", icono: "CalendarDays" },
+        { etiqueta: "Ver agenda", href: "/ventas/p/calendario", icono: "CalendarDays" },
       ],
     },
     formulario: { plantillaInicial: "proyecto" },
@@ -107,7 +112,7 @@ export const PERFILES: Record<PerfilId, Perfil> = {
     catalogo: null,
     nav: barra(),
     leads: {
-      columnas: ["nombre", "compania", "cargo", "telefono", "valoracion", "estado", "origen", "creadoEn"],
+      columnas: ["nombre", "compania", "cargo", "estado", "valoracion", "canalId", "creadoEn"],
       resaltados: ["compania", "cargo", "telefono", "email", "valoracion"],
       singular: "Lead",
       plural: "Leads",
@@ -118,7 +123,7 @@ export const PERFILES: Record<PerfilId, Perfil> = {
         { etiqueta: "Nuevo lead", href: "/ventas/o/candidatos?nuevo=1", icono: "UserPlus", primario: true },
         { etiqueta: "Importar empresas", href: "/ventas/o/candidatos?importar=1", icono: "Upload" },
         { etiqueta: "Formularios", href: "/formularios", icono: "ClipboardList" },
-        { etiqueta: "Ver demos", href: "/ventas/p/calendario", icono: "CalendarDays" },
+        { etiqueta: "Ver agenda", href: "/ventas/p/calendario", icono: "CalendarDays" },
       ],
     },
     formulario: { plantillaInicial: "demo" },

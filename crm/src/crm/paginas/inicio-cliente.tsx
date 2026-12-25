@@ -77,7 +77,7 @@ export function PrimerosPasos({ pasos, esAdmin, sinLeads, oculto }: { pasos: Pas
       </ul>
       {esAdmin && sinLeads ? (
         <p className="mt-4 text-sm text-slate-500">
-          ¿Quiere ver el panel con datos?{" "}
+          ¿Quieres ver el panel con datos?{" "}
           <Link href="/configuracion" className="text-marca-700 hover:underline">
             Cargar datos de ejemplo
           </Link>

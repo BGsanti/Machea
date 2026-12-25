@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useState, useTransition, type ReactNode } from "react";
 import { confirmar } from "@/ui/confirmar";
 import { avisar } from "@/ui/avisos";
 import { claseInput, Etiqueta } from "@/ui/basicos";
@@ -41,12 +41,7 @@ export function AccionesFicha({ objeto, app, fila, nombre, puedeEliminar = true,
 
   return (
     <>
-      {objeto === "candidatos" && !fila.convertido ? (
-        <Boton variante="primario" icono="ArrowRightLeft" onClick={() => setVentana("convertir")}>
-          Convertir
-        </Boton>
-      ) : null}
-      {(objeto === "contactos" || objeto === "candidatos") && fila.email ? (
+      {objeto === "contactos" && fila.email ? (
         <Boton icono="Mail" onClick={() => setVentana("correo")}>
           Enviar correo
         </Boton>
@@ -107,7 +102,29 @@ export function AccionesFicha({ objeto, app, fila, nombre, puedeEliminar = true,
           Modificar
         </Boton>
       ) : null}
-      {objeto === "candidatos" || objeto === "contactos" ? (
+      {objeto === "candidatos" ? (
+        <MenuMas>
+          {fila.email ? (
+            <a role="menuitem" href={`mailto:${String(fila.email)}`} className={OPCION_MENU}>
+              <Icono nombre="Mail" /> Escribirle un correo
+            </a>
+          ) : null}
+          {puedeEscribir && !fila.convertido ? (
+            <button type="button" role="menuitem" onClick={() => setVentana("convertir")} className={OPCION_MENU}>
+              <Icono nombre="ArrowRightLeft" /> Pasar a contactos
+            </button>
+          ) : null}
+          <a role="menuitem" href={`${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/api/datos/${objeto}/${fila.id}`} download title="Todo lo que se sabe de esta persona (Habeas Data)" className={OPCION_MENU}>
+            <Icono nombre="Download" /> Descargar sus datos
+          </a>
+          {puedeEliminar ? (
+            <button type="button" role="menuitem" onClick={eliminar} className={`${OPCION_MENU} text-rose-700`}>
+              <Icono nombre="Trash" /> Eliminar
+            </button>
+          ) : null}
+        </MenuMas>
+      ) : null}
+      {objeto === "contactos" ? (
         <a
           href={`${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/api/datos/${objeto}/${fila.id}`}
           download
@@ -117,7 +134,7 @@ export function AccionesFicha({ objeto, app, fila, nombre, puedeEliminar = true,
           <Icono nombre="Download" /> Sus datos
         </a>
       ) : null}
-      {puedeEliminar ? <Boton variante="fantasma" icono="Trash" onClick={eliminar} aria-label="Eliminar" title="Eliminar" /> : null}
+      {puedeEliminar && objeto !== "candidatos" ? <Boton variante="fantasma" icono="Trash" onClick={eliminar} aria-label="Eliminar" title="Eliminar" /> : null}
 
       {ventana === "editar" ? <FormularioRegistro objeto={objeto} app={app} abierto registro={fila} alCerrar={() => setVentana(null)} /> : null}
       {ventana === "productos" ? (
@@ -137,6 +154,28 @@ export function AccionesFicha({ objeto, app, fila, nombre, puedeEliminar = true,
   );
 }
 
+const OPCION_MENU = "flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-slate-700 hover:bg-slate-100";
+
+/** Lo que se hace de vez en cuando con un lead, guardado para que arriba solo quede lo de todos los días. */
+function MenuMas({ children }: { children: ReactNode }) {
+  const [abierto, setAbierto] = useState(false);
+  return (
+    <span className="relative" onKeyDown={(e) => e.key === "Escape" && setAbierto(false)}>
+      <Boton icono="Ellipsis" aria-haspopup="menu" aria-expanded={abierto} onClick={() => setAbierto(!abierto)}>
+        Más
+      </Boton>
+      {abierto ? (
+        <>
+          <button type="button" tabIndex={-1} aria-label="Cerrar" onClick={() => setAbierto(false)} className="fixed inset-0 z-30 cursor-default" />
+          <span role="menu" onClick={() => setAbierto(false)} className="animate-bajar absolute right-0 z-40 mt-1.5 block w-56 rounded-xl border border-slate-200 bg-white p-1 shadow-xl">
+            {children}
+          </span>
+        </>
+      ) : null}
+    </span>
+  );
+}
+
 function ModalConversion({ fila, app, alCerrar }: { fila: FilaConNombres; app: string; alCerrar: () => void }) {
   const router = useRouter();
   const [modo, setModo] = useState<"nueva" | "existente">("nueva");
@@ -149,13 +188,13 @@ function ModalConversion({ fila, app, alCerrar }: { fila: FilaConNombres; app: s
     <Modal
       abierto
       alCerrar={alCerrar}
-      titulo={`Convertir lead: ${persona}`}
+      titulo={`Pasar a contactos: ${persona}`}
       ancho="md"
       pie={
         <>
           <Boton onClick={alCerrar}>Cancelar</Boton>
           <Boton variante="primario" cargando={pendiente} onClick={() => (document.getElementById("form-conversion") as HTMLFormElement | null)?.requestSubmit()}>
-            Convertir
+            Pasar a contactos
           </Boton>
         </>
       }
@@ -176,7 +215,7 @@ function ModalConversion({ fila, app, alCerrar }: { fila: FilaConNombres; app: s
           });
         }}
       >
-        <p className="text-sm text-slate-600">Se creará un contacto con los datos del candidato. Sus tareas y eventos pasarán al contacto.</p>
+        <p className="text-sm text-slate-600">Úsalo cuando ya está en negociación. Se crea un contacto con sus datos, y sus tareas y citas pasan con él.</p>
         <fieldset className="rounded-lg border border-slate-200 p-4">
           <legend className="px-1 text-sm font-semibold text-slate-700">Cuenta</legend>
           <input type="hidden" name="modoCuenta" value={modo} />

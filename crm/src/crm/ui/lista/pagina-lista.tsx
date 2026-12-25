@@ -1,17 +1,20 @@
 import { notFound, redirect } from "next/navigation";
-import { puede } from "@/auth/permisos";
+import { puede, soloVeLoSuyo } from "@/auth/permisos";
 import { usuarioActual } from "@/auth/sesion";
 import { campoDe, obtenerObjeto } from "../../objetos";
 import { leerEstadoLista, urlLista, type ParametrosUrl } from "../../parametros";
 import { perfilDe } from "../../perfiles";
 import { obtenerConfiguracion } from "../../servidor/consultas";
 import { agruparPor, listar, nombresDeIds, type Grupo } from "../../servidor/repositorio";
+import { contarVistas, proximasCitas } from "../../servidor/calificacion-datos";
 import { etiquetaOpcion } from "../../formato";
 import type { ColumnaKanban } from "./kanban";
 import { ListaInteractiva } from "./lista-interactiva";
 
 /** Tarjetas que se cargan por columna del tablero; el resto se abre en la tabla, ya filtrada. */
 const POR_COLUMNA = 25;
+/** Las vistas de todos los días van a la vista, no dentro de un menú. */
+const VISTAS_LEADS = ["abiertos", "por_calificar", "calientes", "calificados", "sin_contactar", "mios"];
 
 export async function PaginaLista({
   app,
@@ -83,8 +86,20 @@ export async function PaginaLista({
     };
   }
 
+  // En leads, cada pestaña lleva su número y cada calificado dice si ya tiene cita.
+  const esLeads = objeto === "candidatos";
+  const vistasRapidas = esLeads ? VISTAS_LEADS.filter((v) => v !== "mios" || !soloVeLoSuyo(usuario?.rol)) : [];
+  const [cuentas, citas] = await Promise.all([
+    esLeads ? contarVistas(objeto, vistasRapidas, usuarioId) : {},
+    esLeads ? proximasCitas(filas.filter((f) => f.estado === "calificado").map((f) => f.id)) : {},
+  ]);
+
   return (
     <ListaInteractiva
+      vistasRapidas={vistasRapidas}
+      cuentas={cuentas}
+      citas={citas}
+      ahora={new Date().toISOString()}
       objeto={objeto}
       app={app}
       estado={estado}
@@ -100,6 +115,7 @@ export async function PaginaLista({
       campoGrafico={campoGrafico ?? null}
       columnas={objeto === "candidatos" ? perfilDe(config.perfil).leads.columnas : undefined}
       abrirNuevo={parametros.nuevo === "1" && Boolean(def.acciones.nuevo) && puede(usuario?.rol, "escribir")}
+      importarDe={typeof parametros.de === "string" ? parametros.de.slice(0, 40) : undefined}
       abrirImportar={parametros.importar === "1" && Boolean(def.acciones.importar) && puede(usuario?.rol, "importar")}
       permisos={{ eliminar: puede(usuario?.rol, "eliminar"), repartir: puede(usuario?.rol, "repartir"), importar: puede(usuario?.rol, "importar"), escribir: puede(usuario?.rol, "escribir") }}
     />

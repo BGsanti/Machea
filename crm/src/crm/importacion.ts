@@ -1,4 +1,5 @@
 import Papa from "papaparse";
+import { esFechaValida, fechaLocal } from "./fechas";
 import { partirNombre } from "./formularios/validar";
 import type { Campo } from "./tipos";
 
@@ -12,10 +13,36 @@ export const LIMITES_IMPORTACION = { bytes: 8 * 1024 * 1024, filas: 5000, porLot
 
 export type Archivo = { columnas: string[]; filas: Record<string, string>[] } | { error: string };
 
+const AVISO_VACIO = "El archivo no tiene filas: la primera debe ser la de los títulos y debajo va una persona por fila.";
+const demasiadas = (n: number) => `El archivo tiene ${n} filas y el máximo es ${LIMITES_IMPORTACION.filas}. Divídelo en partes.`;
+
+/** Las celdas de una hoja de Excel (leídas en el navegador) con la misma forma que un CSV. */
+export function deHojaDeExcel(hoja: readonly (readonly unknown[])[]): Archivo {
+  const [titulos, ...resto] = hoja.filter((f) => f.some((c) => c !== null && c !== ""));
+  const comoTexto = (v: unknown) => (v === null || v === undefined ? "" : v instanceof Date ? v.toISOString().slice(0, 10) : typeof v === "boolean" ? (v ? "Sí" : "No") : String(v).trim());
+  const columnas = (titulos ?? []).map(comoTexto);
+  if (!columnas.some(Boolean) || !resto.length) return { error: AVISO_VACIO };
+  if (resto.length > LIMITES_IMPORTACION.filas) return { error: demasiadas(resto.length) };
+  return { columnas: [...new Set(columnas.filter(Boolean))], filas: resto.map((f) => Object.fromEntries(columnas.flatMap((c, i) => (c ? [[c, comoTexto(f[i])]] : [])))) };
+}
+
+/** «15/03/2024», «2024-03-15 10:20» o «15-03-2024» → la fecha a mediodía en Colombia. Null si no es una fecha pasada. */
+export function fechaDeLista(texto: string): Date | null {
+  const t = texto.trim();
+  const iso = /^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(t);
+  const nuestra = /^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})/.exec(t);
+  const [a, m, d] = iso ? [iso[1], iso[2], iso[3]] : nuestra ? [nuestra[3], nuestra[2], nuestra[1]] : [];
+  if (!a || !m || !d) return null;
+  const corta = `${a}-${m.padStart(2, "0")}-${d.padStart(2, "0")}`;
+  if (!esFechaValida(corta) || corta > fechaLocal() || corta < "1995-01-01") return null;
+  const cuando = new Date(`${corta}T12:00:00-05:00`);
+  return cuando > new Date() ? new Date() : cuando;
+}
+
 export function leerListaCsv(datos: Uint8Array): Archivo {
   if (datos.byteLength > LIMITES_IMPORTACION.bytes) return { error: "El archivo pesa más de 8 MB. Divídelo en partes." };
   const empieza = (...b: number[]) => b.every((x, i) => datos[i] === x);
-  if (empieza(0x50, 0x4b) || empieza(0xd0, 0xcf)) return { error: "Este es un archivo de Excel. Ábrelo y usa «Guardar como» → CSV." };
+  if (empieza(0x50, 0x4b) || empieza(0xd0, 0xcf)) return { error: "Este es un Excel antiguo (.xls). Ábrelo y usa «Guardar como» → Excel (.xlsx) o CSV." };
   let texto: string;
   if (empieza(0xff, 0xfe)) texto = new TextDecoder("utf-16le").decode(datos);
   else if (empieza(0xfe, 0xff)) texto = new TextDecoder("utf-16be").decode(datos);
@@ -31,9 +58,9 @@ export function leerListaCsv(datos: Uint8Array): Archivo {
   const r = Papa.parse<Record<string, string>>(texto.replace(/^\uFEFF/, ""), { header: true, skipEmptyLines: "greedy", transformHeader: (h) => h.trim() });
   const columnas = (r.meta.fields ?? []).filter(Boolean);
   if (r.errors.some((e) => e.type === "Quotes")) return { error: "El archivo tiene unas comillas sin cerrar. Ábrelo en Excel, guárdalo otra vez como CSV y súbelo de nuevo." };
-  if (!columnas.length || !r.data.length) return { error: "El archivo no tiene filas: la primera debe ser la de los títulos y debajo va una persona por fila." };
+  if (!columnas.length || !r.data.length) return { error: AVISO_VACIO };
   if (r.data.length > LIMITES_IMPORTACION.filas) {
-    return { error: `El archivo tiene ${r.data.length} filas y el máximo es ${LIMITES_IMPORTACION.filas}. Divídelo en partes.` };
+    return { error: demasiadas(r.data.length) };
   }
   return { columnas, filas: r.data };
 }
@@ -52,9 +79,16 @@ const OTROS_NOMBRES: Record<string, string[]> = {
   telefono: ["celular", "movil", "whatsapp", "tel", "phone", "phonenumber", "numerodetelefono", "numerodecelular", "telefonocelular"],
   email: ["correo", "mail", "correoelectronico", "emailaddress"],
   interes: ["proyecto", "inmueble", "proyectodeinteres"],
-  origen: ["fuente", "canal"],
+  canalId: ["canal", "fuente", "medio", "portal", "canaldeorigen"],
   compania: ["empresa"],
   ciudad: ["municipio", "city"],
+  noContactar: ["nollamar", "donotcall", "dnc", "dnd", "optout"],
+};
+const NOMBRES_LLEGADA = ["fechadecreacion", "fechacreacion", "createdate", "createdat", "createdtime", "creado", "fechaderegistro", "fecharegistro", "fechadeingreso", "fechaingreso", "fecha", "dateadded", "addtime"];
+/** La columna con la fecha en que llegó cada persona, si la lista la trae. */
+export const columnaDeLlegada = (columnas: string[]): string => {
+  const porNombre = new Map(columnas.map((c) => [normalizar(c), c]));
+  return NOMBRES_LLEGADA.map((n) => porNombre.get(n)).find(Boolean) ?? "";
 };
 
 export function asociarColumnas(campos: Campo[], columnas: string[]): Record<string, string> {

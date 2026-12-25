@@ -3,8 +3,8 @@ import test from "node:test";
 import { navMasHerramientas } from "./apps";
 import { PERFILES, type PerfilId } from "./perfiles";
 
-/** La versión simplificada del CRM: solo estas cuatro secciones en la barra lateral, para cualquier tipo de empresa. */
-const BARRA = ["inicio", "leads", "citas", "formularios", "configuracion"];
+/** La versión simplificada del CRM: solo estas secciones en la barra lateral, para cualquier tipo de empresa. */
+const BARRA = ["inicio", "leads", "citas", "formularios", "canales", "conexiones", "configuracion"];
 const QUITADOS = ["automatizacion", "analisis", "negocios", "proyectos", "inmuebles"];
 /** Adónde pueden llevar los accesos rápidos del inicio: a leads, al calendario o a los formularios, nada que no tenga botón. */
 const DESTINOS_DEL_INICIO = ["/ventas/o/candidatos", "/ventas/p/calendario", "/formularios"];
@@ -12,7 +12,7 @@ const DESTINOS_DEL_INICIO = ["/ventas/o/candidatos", "/ventas/p/calendario", "/f
 const perfiles = Object.keys(PERFILES) as PerfilId[];
 
 for (const id of perfiles) {
-  test(`la barra lateral de ${id} solo tiene inicio, leads, citas, formularios y configuración`, () => {
+  test(`la barra lateral de ${id} solo tiene inicio, leads, citas, formularios, canales, conexiones y configuración`, () => {
     assert.deepEqual(
       PERFILES[id].nav.map((e) => e.id),
       BARRA,
@@ -48,7 +48,8 @@ test("el botón de configuración lleva a /configuracion", () => {
   for (const id of perfiles) {
     const e = PERFILES[id].nav.find((n) => n.id === "configuracion");
     assert.equal(e?.href, "/configuracion", id);
-    assert.deepEqual(e?.prefijos, ["/configuracion"], id);
+    // El equipo se administra desde Configuración: su página también la deja marcada.
+    assert.deepEqual(e?.prefijos, ["/configuracion", "/equipo"], id);
   }
 });
 

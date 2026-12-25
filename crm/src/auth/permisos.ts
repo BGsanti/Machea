@@ -103,6 +103,7 @@ export function enlacePermitido(rol: unknown, id: string): boolean {
     case "equipo":
       return puede(rol, "equipo");
     case "formularios":
+    case "canales":
       return puede(rol, "formularios");
     case "automatizacion":
       return puede(rol, "automatizar");
