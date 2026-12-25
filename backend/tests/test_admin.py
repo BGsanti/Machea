@@ -38,7 +38,7 @@ SECRETOS = {
 }
 ENV_TODAS = list(SECRETOS) + [
     "ADMIN_TOTP_SECRET", "ADMIN_SECRET", "ADMIN_SESION_MINUTOS", "DAPTA_EMAIL_FLOW_URL", "DAPTA_WHATSAPP_FLOW_URL",
-    "ANTHROPIC_API_KEY", "OPENAI_API_KEY", "DAPTA_MCP_URL", "RENDER_GIT_COMMIT", "SMTP_HOST", "SMTP_PORT",
+    "ANTHROPIC_API_KEY", "OPENAI_API_KEY", "GROQ_API_KEY", "GEMINI_API_KEY", "DAPTA_MCP_URL", "RENDER_GIT_COMMIT", "SMTP_HOST", "SMTP_PORT",
     "RESEND_API_KEY", "CORREO_REMITENTE",
 ]
 SECRETO_TOTP = "JBSWY3DPEHPK3PXP"            # base32 de prueba
@@ -96,7 +96,7 @@ class Mundo:
             if host == httpx.URL(url).host:
                 ind = self.proveedores[id_]
                 return httpx.Response(200, json={"status": {"indicator": ind, "description": f"estado {ind}"}})
-        if host in ("api.anthropic.com", "api.openai.com"):
+        if host in ("api.anthropic.com", "api.openai.com", "api.groq.com", "generativelanguage.googleapis.com"):
             return httpx.Response(200, json={"data": []})
         return httpx.Response(404)
 
@@ -294,7 +294,7 @@ class TestEstado(Base):
         j = r.json()
         self.assertEqual(j["global"]["estado"], "ok", j["global"])
         ids = [s["id"] for s in j["servicios"]]
-        self.assertEqual(ids, ["backend", "front", "supabase", "dapta_api", "dapta_flow", "manuela", "claude", "openai", "correo", "whatsapp"])
+        self.assertEqual(ids, ["backend", "front", "supabase", "dapta_api", "dapta_flow", "manuela", "groq", "gemini", "claude", "openai", "correo", "whatsapp"])
         self.assertEqual(self.servicio(j, "front")["meta"]["region"], "gru1")
         self.assertEqual(self.servicio(j, "supabase")["meta"]["prueba"], "completa")
         self.assertEqual({p["id"] for p in j["proveedores"]}, {"render", "vercel", "supabase", "cloudflare"})
@@ -423,10 +423,12 @@ class TestEstado(Base):
         self.assertEqual(j["global"]["estado"], "ok")
 
     def test_ia_configurada(self):
-        os.environ["ANTHROPIC_API_KEY"] = "sk-ant-NO_DEBE_SALIR"
-        j = self.pedir_estado().json()
-        self.assertEqual(self.servicio(j, "claude")["estado"], "ok")
-        self.assertNotIn("sk-ant-NO_DEBE_SALIR", json.dumps(j))
+        for var, id_ in (("ANTHROPIC_API_KEY", "claude"), ("GROQ_API_KEY", "groq"), ("GEMINI_API_KEY", "gemini")):
+            os.environ[var] = "clave-NO_DEBE_SALIR"
+            admin._CACHE.clear()
+            j = self.pedir_estado().json()
+            self.assertEqual((id_, self.servicio(j, id_)["estado"]), (id_, "ok"))
+            self.assertNotIn("NO_DEBE_SALIR", json.dumps(j))
 
     def test_manuela_segun_la_actividad(self):
         self.assertEqual(self.servicio(self.pedir_estado().json(), "manuela")["estado"], "ok")

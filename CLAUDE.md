@@ -1415,7 +1415,7 @@ Render, Vercel, Supabase y Cloudflare; actividad reciente, topes de uso y qué v
 - **Variables:** `ADMIN_PASSWORD`, `ADMIN_TOTP_SECRET`, `ADMIN_SESION_MINUTOS`, `ADMIN_SECRET` (opcional: llave
   de firma propia, 32+ caracteres), `SUPABASE_ANON_KEY` (la anónima pública; con ella el panel hace una consulta
   de prueba real a la base), `SUPABASE_URL`, `DAPTA_MCP_URL`, `ANTHROPIC_API_KEY` / `OPENAI_API_KEY` (solo para
-  comprobar su conexión si Machea llega a usarlos).
+  comprobar su conexión si Machea llega a usarlos), `GROQ_API_KEY` / `GEMINI_API_KEY` (Machi, `api/asistente.py`).
 - **Generar el secreto del segundo factor** (se agrega en la app de autenticación con "ingresar clave de configuración"):
   `python3 -c "import base64,secrets;print(base64.b32encode(secrets.token_bytes(20)).decode())"`
 - **Agregar una comprobación:** una función `_chk_xxx()` que devuelva `_res(...)` y una fila en `CHEQUEOS`

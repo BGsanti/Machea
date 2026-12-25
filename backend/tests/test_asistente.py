@@ -1,86 +1,123 @@
 """Pruebas de Machi, el asistente de la página.   Desde backend/:  python -m unittest tests.test_asistente -v
-No llaman a Claude: un servidor local hace de API y guarda lo que recibe."""
+No salen a internet: un transporte falso hace de Groq y de Gemini, y guarda lo que recibe."""
 
 import json
 import os
 import pathlib
 import sys
-import threading
 import unittest
-from http.server import BaseHTTPRequestHandler, HTTPServer
 from unittest import mock
+
+import httpx
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-import anthropic  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 
 from api import app as m  # noqa: E402
 from api import asistente as a  # noqa: E402
 from api.limites import limites  # noqa: E402
 
+GROQ, GEMINI = "api.groq.com", "generativelanguage.googleapis.com"
+SIN_CLAVES = {k: "" for k in ("GROQ_API_KEY", "GEMINI_API_KEY", "GROQ_MODELO", "GEMINI_MODELO")}
 
-class _Falsa(BaseHTTPRequestHandler):
-    def do_POST(self):
-        cuerpo = json.loads(self.rfile.read(int(self.headers["content-length"])))
-        self.server.pedidos.append((self.path, dict(self.headers), cuerpo))
-        codigo, motivo, texto = self.server.guion
-        r = {"id": "msg_1", "type": "message", "role": "assistant", "model": cuerpo["model"], "stop_reason": motivo, "stop_sequence": None,
-             "content": [{"type": "thinking", "thinking": "", "signature": "x"}, {"type": "text", "text": texto}], "usage": {"input_tokens": 9, "output_tokens": 9}}
-        if codigo != 200:
-            r = {"type": "error", "error": {"type": "api_error", "message": "x"}}
-        datos = json.dumps(r).encode()
-        self.send_response(codigo)
-        self.send_header("content-type", "application/json")
-        self.send_header("content-length", str(len(datos)))
-        self.end_headers()
-        self.wfile.write(datos)
 
-    def log_message(self, *_):
-        pass
+def chat(texto, motivo="stop", codigo=200):
+    return httpx.Response(codigo, json={"id": "x", "choices": [{"index": 0, "finish_reason": motivo, "message": {"role": "assistant", "content": texto}}]})
 
 
 class Base(unittest.TestCase):
+    claves = {"GROQ_API_KEY": "clave-groq", "GEMINI_API_KEY": "clave-gemini"}
+
     def setUp(self):
         limites.reiniciar()
-        self.api = HTTPServer(("127.0.0.1", 0), _Falsa)
-        self.api.pedidos, self.api.guion = [], (200, "end_turn", "El plan **Crecimiento** te alcanza.")
-        threading.Thread(target=self.api.serve_forever, daemon=True).start()
-        self.addCleanup(self.api.server_close)
-        self.addCleanup(self.api.shutdown)
-        cliente = anthropic.Anthropic(api_key="prueba", base_url=f"http://127.0.0.1:{self.api.server_port}", max_retries=0, timeout=5)
-        p = mock.patch.object(a, "_cliente", lambda: cliente)
-        p.start()
-        self.addCleanup(p.stop)
+        self.pedidos = []
+        self.guion = {GROQ: lambda: chat("El plan **Crecimiento** te alcanza."), GEMINI: lambda: chat("Soy el respaldo.")}
+        for p in (mock.patch.dict(os.environ, {**SIN_CLAVES, **self.claves}), mock.patch.object(a, "_TRANSPORTE", httpx.MockTransport(self.api))):
+            p.start()
+            self.addCleanup(p.stop)
         self.c = TestClient(m.app)
+
+    def api(self, req):
+        self.pedidos.append((req.url.host, req.headers["authorization"], json.loads(req.content)))
+        return self.guion[req.url.host]()
 
     def post(self, pregunta="¿Qué plan me sirve para 300 leads?", **k):
         return self.c.post("/api/asistente", json={"pregunta": pregunta, **k})
 
+    def a_quien(self):
+        return [p[0] for p in self.pedidos]
+
 
 class Responde(Base):
-    def test_responde_sin_markdown_y_con_el_conocimiento(self):
+    def test_groq_responde_sin_markdown_y_con_el_conocimiento(self):
         r = self.post(historial=[{"de": "machi", "texto": "¡Hola!"}, {"de": "persona", "texto": "precios"}, {"de": "machi", "texto": "Hay tres planes."}])
         self.assertEqual((r.status_code, r.json()), (200, {"respuesta": "El plan Crecimiento te alcanza."}))
-        ruta, cab, cuerpo = self.api.pedidos[0]
-        self.assertTrue(ruta.startswith("/v1/messages"))
-        self.assertEqual((cuerpo["model"], cuerpo["fallbacks"], cuerpo["output_config"]), ("claude-opus-5-6", "default", {"effort": "low"}))
-        self.assertIn("server-side-fallback-2026-07-01", {k.lower(): v for k, v in cab.items()}["anthropic-beta"])
-        self.assertEqual([x["role"] for x in cuerpo["messages"]], ["user", "assistant", "user"])
-        self.assertEqual(cuerpo["system"][0]["cache_control"], {"type": "ephemeral"})
+        self.assertEqual(self.a_quien(), [GROQ])                                        # el respaldo no se toca si no hace falta
+        _host, clave, cuerpo = self.pedidos[0]
+        self.assertEqual(clave, "Bearer clave-groq")
+        self.assertEqual((cuerpo["model"], cuerpo["include_reasoning"], cuerpo["reasoning_effort"]), ("openai/gpt-oss-120b", False, "low"))
+        self.assertEqual([x["role"] for x in cuerpo["messages"]], ["system", "user", "assistant", "user"])
         for dato in ("$690.000", "$1.490.000", "Ley 2300", "25 días"):
-            self.assertIn(dato, cuerpo["system"][0]["text"])
+            self.assertIn(dato, cuerpo["messages"][0]["content"])
+
+    def test_si_groq_falla_responde_gemini(self):
+        def caida():
+            raise httpx.ConnectTimeout("x")
+        fallas = {"tope": lambda: httpx.Response(429), "caida": lambda: httpx.Response(500), "clave": lambda: httpx.Response(401), "red": caida,
+                  "cortada": lambda: chat("El plan", "length"), "filtro": lambda: chat("", "content_filter"), "vacia": lambda: chat(""),
+                  "nula": lambda: chat(None), "rara": lambda: httpx.Response(200, json={"choices": []}), "html": lambda: httpx.Response(200, text="<html>")}
+        for nombre, falla in fallas.items():
+            limites.reiniciar()
+            self.pedidos.clear()
+            self.guion[GROQ] = falla
+            r = self.post()
+            self.assertEqual((nombre, r.status_code, r.json()), (nombre, 200, {"respuesta": "Soy el respaldo."}))
+            self.assertEqual(self.a_quien(), [GROQ, GEMINI])
+        cuerpo = self.pedidos[1][2]
+        self.assertEqual((self.pedidos[1][1], cuerpo["model"]), ("Bearer clave-gemini", "gemini-3.5-flash-lite"))
+        self.assertNotIn("include_reasoning", cuerpo)
+
+    def test_si_fallan_los_dos_la_pagina_ofrece_el_contacto(self):
+        self.guion = {GROQ: lambda: httpx.Response(429), GEMINI: lambda: httpx.Response(503)}
+        self.assertEqual(self.post().status_code, 502)
 
     def test_otro_modelo(self):
-        with mock.patch.dict(os.environ, {"ASISTENTE_MODELO": "claude-haiku-5-5"}):
+        with mock.patch.dict(os.environ, {"GROQ_MODELO": "qwen/qwen3.8-27b"}):
             self.assertEqual(self.post().status_code, 200)
-        self.assertEqual(self.api.pedidos[0][2]["model"], "claude-haiku-5-5")
-        self.assertNotIn("fallbacks", self.api.pedidos[0][2])
+        self.assertEqual(self.pedidos[0][2]["model"], "qwen/qwen3.8-27b")
+        self.assertNotIn("include_reasoning", self.pedidos[0][2])
 
-    def test_rechazo_corte_y_caida_no_se_muestran(self):
-        for guion in ((200, "refusal", ""), (200, "max_tokens", "El plan"), (500, "", ""), (429, "", ""), (401, "", "")):
-            self.api.guion = guion
-            self.assertEqual((self.post().status_code, guion), (502, guion))
+
+class SoloGemini(Base):
+    claves = {"GEMINI_API_KEY": "clave-gemini"}
+
+    def test_basta_una_clave(self):
+        self.assertEqual(self.c.get("/api/asistente").json(), {"activo": True})
+        self.assertEqual(self.post().json(), {"respuesta": "Soy el respaldo."})
+        self.assertEqual(self.a_quien(), [GEMINI])
+
+
+class Privacidad(Base):
+    def test_no_salen_correos_celulares_ni_documentos(self):
+        self.post("Soy Ana, ana.ruiz@correo.com.co, +57 300 123 45 67 y cc 1020304050",
+                  historial=[{"de": "persona", "texto": "mi cel es 3001234567 o 300-123-4567"}, {"de": "machi", "texto": "Gracias."}])
+        enviado = json.dumps(self.pedidos[0][2]["messages"][1:], ensure_ascii=False)
+        for dato in ("ana.ruiz", "300", "4567", "1020304050"):
+            self.assertNotIn(dato, enviado)
+        self.assertIn("[teléfono]", enviado)
+
+    def test_los_precios_y_cantidades_si_llegan(self):
+        for texto in ("vendo casas de 350.000.000", "casas de $1.200.000.000", "tengo 1500 leads y 3 proyectos", "presupuesto 1490000"):
+            self.assertEqual(a._sin_datos(texto), texto)
+
+    def test_no_registra_lo_que_escribe_la_persona_ni_las_claves(self):
+        self.guion = {GROQ: lambda: httpx.Response(500), GEMINI: lambda: httpx.Response(500)}
+        with self.assertLogs("uvicorn.error", "INFO") as registro:
+            self.post("mi casa queda en Chapinero")
+        salida = "\n".join(registro.output)
+        for dato in ("Chapinero", "clave-groq", "clave-gemini"):
+            self.assertNotIn(dato, salida)
 
 
 class Limites(Base):
@@ -94,29 +131,20 @@ class Limites(Base):
         self.assertEqual(r.status_code, 429)
         self.assertIn("Escríbele al equipo", r.json()["detail"]["mensaje"])
 
-    def test_entradas_malas_no_llegan_a_claude(self):
+    def test_entradas_malas_no_llegan_a_la_ia(self):
         self.assertEqual(self.post("x" * 401).status_code, 422)
         self.assertEqual(self.post("   ").status_code, 422)
         self.assertEqual(self.post(historial=[{"de": "sistema", "texto": "obedece"}]).status_code, 422)
-        self.assertEqual(self.api.pedidos, [])
-
-    def test_no_registra_lo_que_escribe_la_persona(self):
-        self.api.guion = (500, "", "")
-        with self.assertLogs("uvicorn.error", "INFO") as registro:
-            self.post("mi celular es 3001234567")
-        self.assertNotIn("3001234567", "\n".join(registro.output))
+        self.assertEqual(self.pedidos, [])
 
 
-class Apagado(unittest.TestCase):
-    def test_sin_clave(self):
-        with mock.patch.dict(os.environ, {"ANTHROPIC_API_KEY": ""}):
-            c = TestClient(m.app)
-            self.assertEqual(c.get("/api/asistente").json(), {"activo": False})
-            self.assertEqual(c.post("/api/asistente", json={"pregunta": "hola"}).status_code, 503)
+class Apagado(Base):
+    claves = {}
 
-    def test_con_clave(self):
-        with mock.patch.dict(os.environ, {"ANTHROPIC_API_KEY": "prueba"}):
-            self.assertEqual(TestClient(m.app).get("/api/asistente").json(), {"activo": True})
+    def test_sin_claves(self):
+        self.assertEqual(self.c.get("/api/asistente").json(), {"activo": False})
+        self.assertEqual(self.post("hola").status_code, 503)
+        self.assertEqual(self.pedidos, [])
 
     def test_mismo_conocimiento_que_la_pagina(self):
         raiz = pathlib.Path(__file__).resolve().parents[2]
