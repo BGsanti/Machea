@@ -99,7 +99,9 @@ VARIABLES = [
     ("CORREO_EQUIPO", "opcional", "A dónde avisa cada demo solicitada"),
     ("DAPTA_WHATSAPP_FLOW_URL", "opcional", "Seguimiento por WhatsApp tras una llamada no lograda"),
     ("LIMITE_TELEFONOS_EXENTOS", "opcional", "Teléfonos del equipo que no se topan (pruebas)"),
-    ("ANTHROPIC_API_KEY", "opcional", "Enciende a Machi, el asistente de la página, para lo que no está en su conocimiento"),
+    ("GROQ_API_KEY", "opcional", "Enciende a Machi, el asistente de la página, para lo que no está en su lista de temas"),
+    ("GEMINI_API_KEY", "opcional", "Respaldo de Machi cuando Groq falla o se agota"),
+    ("ANTHROPIC_API_KEY", "opcional", "Comprueba la conexión con Claude si Machea llega a usarlo"),
     ("OPENAI_API_KEY", "opcional", "Comprueba la conexión con OpenAI si Machea llega a usarlo"),
 ]
 
@@ -560,10 +562,11 @@ def _chk_manuela() -> Dict[str, Any]:
     return _res("manuela", "Agente Manuela (voz)", "voz", OK, f"{enviadas} llamadas pedidas y {recibidas} resultados en 24 h.", **meta)
 
 
-def _chk_ia(id_: str, nombre: str, var: str, url: str, cabeceras: Callable[[str], Dict[str, str]]) -> Dict[str, Any]:
+def _chk_ia(id_: str, nombre: str, var: str, url: str, cabeceras: Callable[[str], Dict[str, str]],
+            sin_clave: str = "No configurado: Machea no lo usa hoy.") -> Dict[str, Any]:
     clave = os.environ.get(var)
     if not clave:
-        return _res(id_, nombre, "ia", SIN_CONFIGURAR, "No configurado: Machea no lo usa hoy.")
+        return _res(id_, nombre, "ia", SIN_CONFIGURAR, sin_clave)
     t0 = time.perf_counter()
     with _cliente() as c:
         r = c.get(url, headers=cabeceras(clave))
@@ -583,6 +586,16 @@ def _chk_claude() -> Dict[str, Any]:
 def _chk_openai() -> Dict[str, Any]:
     return _chk_ia("openai", "OpenAI", "OPENAI_API_KEY", "https://api.openai.com/v1/models",
                    lambda k: {"Authorization": f"Bearer {k}"})
+
+
+def _chk_groq() -> Dict[str, Any]:
+    return _chk_ia("groq", "Groq (Machi)", "GROQ_API_KEY", "https://api.groq.com/openai/v1/models",
+                   lambda k: {"Authorization": f"Bearer {k}"}, "Sin clave: Machi responde solo su lista de temas.")
+
+
+def _chk_gemini() -> Dict[str, Any]:
+    return _chk_ia("gemini", "Gemini (respaldo de Machi)", "GEMINI_API_KEY", "https://generativelanguage.googleapis.com/v1beta/openai/models",
+                   lambda k: {"Authorization": f"Bearer {k}"}, "Sin clave: Machi no tiene respaldo si Groq falla.")
 
 
 def _chk_correo() -> Dict[str, Any]:
@@ -635,6 +648,8 @@ CHEQUEOS: List[Tuple[str, str, str, int, Callable[[], Dict[str, Any]]]] = [
     ("dapta_api", "voz", "Cuenta de Dapta", 60, _chk_dapta_api),
     ("dapta_flow", "voz", "Flow de llamadas (Dapta)", 30, _chk_dapta_flow),
     ("manuela", "voz", "Agente Manuela (voz)", 0, _chk_manuela),
+    ("groq", "ia", "Groq (Machi)", 60, _chk_groq),
+    ("gemini", "ia", "Gemini (respaldo de Machi)", 60, _chk_gemini),
     ("claude", "ia", "Claude (Anthropic)", 60, _chk_claude),
     ("openai", "ia", "OpenAI", 60, _chk_openai),
     ("correo", "comunicacion", "Correo (demo con marca)", 0, _chk_correo),

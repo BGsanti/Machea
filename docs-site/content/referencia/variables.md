@@ -43,10 +43,12 @@ Aquí solo se documentan los **nombres** y para qué sirven, nunca los valores. 
 
 | Variable | Para qué | Secreta |
 |---|---|:---:|
-| `ANTHROPIC_API_KEY` | Clave de Claude. Con ella Machi responde lo que no está en su lista de temas; sin ella, ofrece escribirle al equipo | Sí |
-| `ASISTENTE_MODELO` | Modelo de Claude (por defecto `claude-opus-5-6`; `claude-haiku-5-5` cuesta unas 40 veces menos) | No |
-| `ASISTENTE_TOPE_DIA` | Preguntas a Claude por día, entre todos (por defecto 300) | No |
-| `ASISTENTE_POR_IP_HORA` | Preguntas a Claude por conexión y hora (por defecto 20) | No |
+| `GROQ_API_KEY` | Clave de Groq (plan gratis). Con ella Machi responde lo que no está en su lista de temas; sin ninguna clave, ofrece escribirle al equipo | Sí |
+| `GEMINI_API_KEY` | Respaldo opcional cuando Groq falla o se agota. En su plan gratis, Google usa el texto para mejorar sus productos | Sí |
+| `GROQ_MODELO` | Modelo de Groq (por defecto `openai/gpt-oss-120b`). Se cambia si Groq lo retira | No |
+| `GEMINI_MODELO` | Modelo de Gemini (por defecto `gemini-3.5-flash-lite`) | No |
+| `ASISTENTE_TOPE_DIA` | Preguntas por día que llegan a la IA, entre todos (por defecto 100, el tope gratis de Groq) | No |
+| `ASISTENTE_POR_IP_HORA` | Preguntas a la IA por conexión y hora (por defecto 20) | No |
 
 ### Cuentas y administración
 

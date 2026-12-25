@@ -47,6 +47,8 @@
     ['dapta_api', 'voz', 'Cuenta de Dapta', 'i-phone'],
     ['dapta_flow', 'voz', 'Flow de llamadas (Dapta)', 'i-flow'],
     ['manuela', 'voz', 'Agente Manuela (voz)', 'i-wave'],
+    ['groq', 'ia', 'Groq (Machi)', 'i-spark'],
+    ['gemini', 'ia', 'Gemini (respaldo de Machi)', 'i-spark'],
     ['claude', 'ia', 'Claude (Anthropic)', 'i-spark'],
     ['openai', 'ia', 'OpenAI', 'i-spark'],
     ['correo', 'comunicacion', 'Correo (demo con marca)', 'i-mail'],
