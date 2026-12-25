@@ -22,6 +22,9 @@ const esquemaRegistro = z.object({
   empresa: z.string().trim().max(120).optional(),
 });
 
+/** Solo una ruta de este mismo CRM: nunca otro sitio («//malo.com», «/\\malo.com»). */
+const rutaSegura = (v: FormDataEntryValue | null) => (typeof v === "string" && /^\/(?![/\\])[^\s\\]*$/.test(v) ? v : "/");
+
 function mensajeAuth(e: unknown): string {
   const texto = e instanceof Error ? e.message : String(e);
   if (/invalid email or password|invalid password|user not found/i.test(texto)) return "Correo o contraseña incorrectos.";
@@ -37,7 +40,7 @@ export async function iniciarSesion(_: EstadoLogin, formData: FormData): Promise
   } catch (e) {
     return { error: mensajeAuth(e) };
   }
-  redirect("/");
+  redirect(rutaSegura(formData.get("volver")));
 }
 
 /** Solo funciona mientras no exista ningún usuario: crea la empresa y su administrador (modo local). */

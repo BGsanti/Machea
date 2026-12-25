@@ -100,6 +100,7 @@ export async function PaginaLista({
       campoGrafico={campoGrafico ?? null}
       columnas={objeto === "candidatos" ? perfilDe(config.perfil).leads.columnas : undefined}
       abrirNuevo={parametros.nuevo === "1" && Boolean(def.acciones.nuevo) && puede(usuario?.rol, "escribir")}
+      importarDe={typeof parametros.de === "string" ? parametros.de.slice(0, 40) : undefined}
       abrirImportar={parametros.importar === "1" && Boolean(def.acciones.importar) && puede(usuario?.rol, "importar")}
       permisos={{ eliminar: puede(usuario?.rol, "eliminar"), repartir: puede(usuario?.rol, "repartir"), importar: puede(usuario?.rol, "importar"), escribir: puede(usuario?.rol, "escribir") }}
     />

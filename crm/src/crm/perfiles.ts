@@ -59,10 +59,12 @@ const citas = (etiqueta = "Agenda"): EnlaceNav => ({
 const formularios: EnlaceNav = { id: "formularios", etiqueta: "Formularios", icono: "ClipboardList", href: "/formularios", prefijos: ["/formularios"] };
 // De dónde llega cada lead: portales, pauta, WhatsApp…
 const canales: EnlaceNav = { id: "canales", etiqueta: "Canales", icono: "Share2", href: "/canales", prefijos: ["/canales"] };
+// Otros CRMs, Facebook y Claude, con un botón cada uno.
+const conexiones: EnlaceNav = { id: "conexiones", etiqueta: "Conexiones", icono: "Plug", href: "/conexiones", prefijos: ["/conexiones"] };
 const configuracion: EnlaceNav = { id: "configuracion", etiqueta: "Configuración", icono: "Settings", href: "/configuracion", prefijos: ["/configuracion"] };
 
 /** La barra de esta versión del CRM: la misma para toda empresa, sin catálogo, negocios, análisis ni automatización. */
-const barra = (etiquetaCitas?: string): EnlaceNav[] => [inicio, leads(), citas(etiquetaCitas), formularios, canales, configuracion];
+const barra = (etiquetaCitas?: string): EnlaceNav[] => [inicio, leads(), citas(etiquetaCitas), formularios, canales, conexiones, configuracion];
 
 const columnasCompradores = ["nombre", "telefono", "interes", "valoracion", "estado", "canalId", "creadoEn", "propietarioId"];
 const resaltadosCompradores = ["telefono", "email", "interes", "valoracion", "canalId"];

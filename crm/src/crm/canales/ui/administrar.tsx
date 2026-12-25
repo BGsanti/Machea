@@ -11,6 +11,7 @@ import { claseInput, Etiqueta, Insignia } from "@/ui/basicos";
 import { Boton } from "@/ui/boton";
 import { confirmar } from "@/ui/confirmar";
 import { Icono } from "@/ui/icono";
+import { FichaCanal } from "./ficha-canal";
 import { Modal } from "@/ui/modal";
 import { borrarCanal, borrarGasto, encenderCanal, guardarCanal, guardarGasto, guardarPegado, leerPegado } from "../acciones";
 import type { AvisoLeido } from "../aviso";
@@ -181,8 +182,9 @@ export function ListaCanales({ canales, urlFormulario }: { canales: CanalDelPane
               .filter((c) => c.tipo === t)
               .map((c) => (
                 <li key={c.id} className={clsx("rounded-lg border border-slate-200 px-3 py-2.5 transition-colors", c.activo ? "bg-white hover:border-slate-300" : "bg-slate-50")}>
-                  <div className="flex items-start justify-between gap-2">
-                    <p className={clsx("min-w-0 truncate text-sm font-medium", c.activo ? "text-slate-800" : "text-slate-500")} title={c.nombre}>
+                  <div className="flex items-center justify-between gap-2.5">
+                    <FichaCanal clave={c.clave} tipo={c.tipo} apagado={!c.activo} />
+                    <p className={clsx("min-w-0 flex-1 truncate text-sm font-medium", c.activo ? "text-slate-800" : "text-slate-500")} title={c.nombre}>
                       {c.nombre}
                     </p>
                     {c.activo ? <span className="shrink-0 text-xs text-slate-500 tabular-nums">{c.leads === 1 ? "1 lead" : `${c.leads} leads`}</span> : <Insignia>Apagado</Insignia>}

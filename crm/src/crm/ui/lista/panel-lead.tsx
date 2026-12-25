@@ -6,6 +6,7 @@ import { useCallback, useEffect, useState, useTransition } from "react";
 import { avisar } from "@/ui/avisos";
 import { Boton } from "@/ui/boton";
 import { Icono } from "@/ui/icono";
+import { IconoMarca } from "@/ui/marca-app";
 import { enlaceLlamada, enlaceWhatsApp, nombreVisible, type FilaConNombres } from "../../formato";
 import type { Campo, DefObjeto } from "../../tipos";
 import { actualizarCampo } from "../../servidor/acciones";
@@ -90,7 +91,7 @@ export function PanelLead({
 
         <div className="grid grid-cols-2 gap-2 px-5 py-4 sm:grid-cols-4">
           <Accion href={llamar} icono="PhoneCall" etiqueta="Llamar" />
-          <Accion href={whatsapp} icono="MessageCircle" etiqueta="WhatsApp" externo />
+          <Accion href={whatsapp} icono="WhatsApp" etiqueta="WhatsApp" externo />
           <Accion onClick={() => setAgendando(true)} icono="CalendarPlus" etiqueta="Agendar" />
           <Accion href={ficha} icono="ExternalLink" etiqueta="Ficha" />
         </div>
@@ -204,7 +205,7 @@ function Accion({ href, onClick, icono, etiqueta, externo = false }: { href?: st
   if (!href) {
     return (
       <span aria-disabled="true" title="Sin teléfono válido" className={`${clases} cursor-not-allowed border-slate-100 bg-slate-50 text-slate-300`}>
-        <Icono nombre={icono} className="size-5" />
+        <Icono nombre={icono === "WhatsApp" ? "MessageCircle" : icono} className="size-5" />
         {etiqueta}
       </span>
     );
@@ -212,7 +213,7 @@ function Accion({ href, onClick, icono, etiqueta, externo = false }: { href?: st
   const comunes = `${clases} border-slate-200 bg-slate-50 text-slate-700 hover:border-marca-500 hover:bg-marca-50 hover:text-marca-800`;
   return externo ? (
     <a href={href} target="_blank" rel="noopener noreferrer" className={comunes}>
-      <Icono nombre={icono} className="size-5" />
+      {icono === "WhatsApp" ? <IconoMarca marca="whatsapp" className="size-5" /> : <Icono nombre={icono} className="size-5" />}
       {etiqueta}
     </a>
   ) : href.startsWith("tel:") ? (

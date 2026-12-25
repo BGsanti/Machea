@@ -83,12 +83,15 @@ function armar(c: Lead, nombre: NombreEvento, eventId: string, momento: Date, o:
   );
 }
 
-/** Llegó solo por avisos de portales: la persona no autorizó que sus datos vayan a Meta (canales/portal.ts). */
-async function soloDePortal(empresaId: string, candidatoId: string): Promise<boolean> {
+/**
+ * Llegó solo por avisos de portales (canales/portal.ts) o se trajo de otro CRM (conexiones/): la persona no autorizó que sus
+ * datos vayan a Meta. Si después llena un formulario, ya sí.
+ */
+async function sinPermisoDeMeta(empresaId: string, candidatoId: string, migrado: boolean): Promise<boolean> {
   const db = await bd();
   const de = and(eq(toquesLead.empresaId, empresaId), eq(toquesLead.candidatoId, candidatoId));
   const [portal] = await db.select({ id: toquesLead.id }).from(toquesLead).where(and(de, eq(toquesLead.entrada, "portal"))).limit(1);
-  if (!portal) return false;
+  if (!portal && !migrado) return false;
   const [otro] = await db.select({ id: toquesLead.id }).from(toquesLead).where(and(de, ne(toquesLead.entrada, "portal"))).limit(1);
   return !otro;
 }
@@ -112,7 +115,7 @@ export async function enviarEventoDeLead(empresaId: string, candidatoId: string,
     }
     const db = await bd();
     const [c] = await db.select().from(candidatos).where(and(eq(candidatos.id, candidatoId), eq(candidatos.empresaId, empresaId))).limit(1);
-    if (!c || (await soloDePortal(empresaId, candidatoId))) return;
+    if (!c || (await sinPermisoDeMeta(empresaId, candidatoId, Boolean(c.migradoDe)))) return;
 
     const eventId = eventIdDe(nombre, candidatoId, c.atribucion as Atribucion | null);
     // Cada evento sale una sola vez por lead (menos las compras, que pueden repetirse): si ya salió bien o está en la cola de

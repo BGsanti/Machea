@@ -82,8 +82,11 @@ async function usuarioLocal(): Promise<Usuario | null> {
   return { id: sesion.user.id, nombre: sesion.user.name, email: sesion.user.email, rol: rolDe(fila.rol), empresaId: fila.empresaId };
 }
 
-/** Usuario de la sesión; si no hay sesión, redirige al inicio de sesión. */
-export async function requerirUsuario(): Promise<Usuario> {
+/**
+ * Usuario de la sesión; si no hay sesión, redirige al inicio de sesión. `volver`: la ruta del CRM a la que debe regresar después
+ * de entrar (por ejemplo la autorización de Claude), sin el basePath.
+ */
+export async function requerirUsuario(volver = "/"): Promise<Usuario> {
   const usuario = await usuarioActual();
   if (usuario) return usuario;
   if (modoAuth() === "machea") {
@@ -91,9 +94,9 @@ export async function requerirUsuario(): Promise<Usuario> {
     // /acceso/ devuelve a quien ya tiene sesión a la página de la que venía.
     if (await accesoDesactivado()) redirect("/sin-acceso");
     if (await cuentaDeLaCookie()) redirect(`${urlMachea()}/inicio/`);
-    redirect(`${urlMachea()}/acceso/?volver=${encodeURIComponent("/crm/")}`);
+    redirect(`${urlMachea()}/acceso/?volver=${encodeURIComponent(`/crm${volver}`)}`);
   }
-  redirect("/login");
+  redirect(volver === "/" ? "/login" : `/login?volver=${encodeURIComponent(volver)}`);
 }
 
 export async function requerirAdmin(): Promise<Usuario> {

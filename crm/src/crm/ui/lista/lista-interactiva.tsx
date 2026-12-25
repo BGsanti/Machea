@@ -53,6 +53,7 @@ export function ListaInteractiva({
   columnas: columnasPropias,
   abrirNuevo = false,
   abrirImportar = false,
+  importarDe,
   permisos = { eliminar: true, repartir: true, importar: true, escribir: true },
 }: {
   objeto: string;
@@ -72,6 +73,8 @@ export function ListaInteractiva({
   columnas?: string[];
   abrirNuevo?: boolean;
   abrirImportar?: boolean;
+  /** El CRM de donde sale la lista que se va a importar (Conexiones). */
+  importarDe?: string;
   /** Lo que el rol puede hacer; el servidor lo vuelve a exigir, esto solo evita mostrar botones que fallarían. */
   permisos?: { eliminar: boolean; repartir: boolean; importar: boolean; escribir: boolean };
 }) {
@@ -550,7 +553,7 @@ export function ListaInteractiva({
       {modal && typeof modal === "object" ? (
         <FormularioRegistro objeto={objeto} app={app} abierto registro={modal.editar} alCerrar={() => setModal(null)} />
       ) : null}
-      {modal === "importar" ? <ImportarCsv objeto={objeto} alCerrar={() => setModal(null)} /> : null}
+      {modal === "importar" ? <ImportarCsv objeto={objeto} de={importarDe} alCerrar={() => setModal(null)} /> : null}
       {modal === "propietario" ? (
         <ModalCambiarPropietario objeto={objeto} ids={seleccion} alCerrar={() => setModal(null)} alTerminar={() => setSeleccion([])} />
       ) : null}

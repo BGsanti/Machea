@@ -1,6 +1,7 @@
 "use client";
 
 import { Icono } from "@/ui/icono";
+import { IconoMarca } from "@/ui/marca-app";
 import { enlaceLlamada, enlaceWhatsApp } from "../formato";
 
 /** Llamar y escribir por WhatsApp a un toque. Sin teléfono válido no muestra nada. */
@@ -22,7 +23,7 @@ export function AccionesContacto({ telefono, nombre, tamano = "sm" }: { telefono
         className={`${base} border-slate-200 bg-white text-slate-700 hover:border-emerald-500 hover:text-emerald-700`}
         title="Escribir por WhatsApp"
       >
-        <Icono nombre="MessageCircle" className="size-3.5" /> WhatsApp
+        <IconoMarca marca="whatsapp" className="size-3.5" /> WhatsApp
       </a>
     </span>
   );

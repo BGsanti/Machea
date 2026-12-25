@@ -5,10 +5,10 @@ import Link from "next/link";
 import { useState } from "react";
 import { BarraValor } from "@/crm/ui/graficos-panel";
 import { EstadoVacio } from "@/ui/basicos";
-import { Icono } from "@/ui/icono";
 import { dinero } from "../dinero";
 import type { Embudo, FilaCampana, FilaCanal } from "../informe";
-import { TIPOS_CANAL, type TipoCanal } from "../tipos";
+import type { TipoCanal } from "../tipos";
+import { FichaCanal } from "./ficha-canal";
 
 const N = new Intl.NumberFormat("es-CO");
 const pct = (a: number, b: number) => (b > 0 ? `${Math.round((a / b) * 100)}%` : "—");
@@ -60,7 +60,7 @@ function Tabla({ primera, children }: { primera: string; children: React.ReactNo
   );
 }
 
-export type NombresCanal = Record<string, { nombre: string; tipo: TipoCanal }>;
+export type NombresCanal = Record<string, { nombre: string; tipo: TipoCanal; clave: string | null }>;
 
 const leadsDe = (canalId: string) => `/ventas/o/candidatos?vista=todos&f=${encodeURIComponent(JSON.stringify([{ campo: "canalId", operador: "igual", valor: canalId }]))}`;
 
@@ -75,9 +75,7 @@ export function RendimientoCanales({ filas, nombres, moneda }: { filas: FilaCana
           <tr key={f.canalId ?? "sin"} className="transition-colors hover:bg-slate-50">
             <td className="max-w-56 min-w-40 py-2.5 pr-3">
               <span className="flex items-center gap-2.5">
-                <span className={clsx("inline-flex size-7 shrink-0 items-center justify-center rounded-full", c ? "bg-marca-50 text-marca-700" : "bg-slate-100 text-slate-500")}>
-                  <Icono nombre={c ? TIPOS_CANAL[c.tipo].icono : "CircleHelp"} className="size-3.5" />
-                </span>
+                <FichaCanal clave={c?.clave} tipo={c?.tipo} />
                 <span className="min-w-0">
                   {c && f.canalId ? (
                     <Link href={leadsDe(f.canalId)} className="block truncate text-sm font-medium text-slate-800 hover:text-marca-700 hover:underline">
@@ -140,11 +138,16 @@ export function RendimientoCampanas({ filas, nombres, moneda }: { filas: FilaCam
           {visibles.map((f) => (
             <tr key={JSON.stringify([f.canalId, f.campana, f.conjunto, f.anuncio])} className="transition-colors hover:bg-slate-50">
               <td className="max-w-56 min-w-40 py-2.5 pr-3">
-                <span className="block truncate text-sm font-medium text-slate-800" title={f.anuncio ?? f.conjunto ?? f.campana}>
-                  {nivel === "campana" ? f.campana : nivel === "conjunto" ? f.conjunto : f.anuncio}
-                </span>
-                <span className="block truncate text-xs text-slate-400">
-                  {[f.canalId ? nombres[f.canalId]?.nombre : null, nivel !== "campana" ? f.campana : null, nivel === "anuncio" ? f.conjunto : null].filter(Boolean).join(" · ")}
+                <span className="flex items-center gap-2.5">
+                  <FichaCanal clave={f.canalId ? nombres[f.canalId]?.clave : null} tipo={f.canalId ? nombres[f.canalId]?.tipo : undefined} />
+                  <span className="min-w-0">
+                    <span className="block truncate text-sm font-medium text-slate-800" title={f.anuncio ?? f.conjunto ?? f.campana}>
+                      {nivel === "campana" ? f.campana : nivel === "conjunto" ? f.conjunto : f.anuncio}
+                    </span>
+                    <span className="block truncate text-xs text-slate-400">
+                      {[f.canalId ? nombres[f.canalId]?.nombre : null, nivel !== "campana" ? f.campana : null, nivel === "anuncio" ? f.conjunto : null].filter(Boolean).join(" · ")}
+                    </span>
+                  </span>
                 </span>
               </td>
               <Cifras f={f} moneda={moneda} max={max} />

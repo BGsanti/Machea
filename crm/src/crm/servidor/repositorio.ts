@@ -447,8 +447,8 @@ export async function crear(objeto: string, datos: Record<string, unknown>, usua
   const valores = prepararDatos(objeto, datos);
   await validarReferencias(db, objeto, valores);
   const empresaId = await empresaActual();
-  // Prueba gratis: pasados los 30 leads o los 25 días no entra ningún lead más (la empresa sin prueba no se topa).
-  if (objeto === "candidatos") await exigirCupoDeLeads(empresaId);
+  // Prueba gratis: pasados los 30 leads o los 25 días no entra ningún lead más (la empresa sin prueba no se topa; los traídos de otro CRM no gastan los 30).
+  if (objeto === "candidatos") await exigirCupoDeLeads(empresaId, Boolean(valores.migradoDe));
   // El alta rápida no pide «Empresa»: en vivienda la persona es el cliente, igual que en la ingesta de Machea.
   if (objeto === "candidatos" && !valores.compania) {
     valores.compania = [valores.nombre, valores.apellidos].filter(Boolean).join(" ") || "Persona natural";

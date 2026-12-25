@@ -260,6 +260,13 @@ export const candidatos = crm.table(
     campana: text(),
     conjunto: text(),
     anuncio: text(),
+    /**
+     * De qué CRM se trajo (src/crm/conexiones/): hubspot, wasi… Null: llegó a Machea. Es un contacto de antes, así que no
+     * cuenta para el reloj de respuesta ni se llama solo.
+     */
+    migradoDe: text(),
+    /** La persona pidió que no la contacten: no entra en ninguna lista para reactivar. */
+    noContactar: boolean().notNull().default(false),
   },
   (t) => [
     index().on(t.empresaId, t.canalId),
@@ -927,7 +934,7 @@ export const eventosQuiz = crm.table(
   {
     id: uuid().primaryKey().defaultRandom(),
     empresaId: empresa(),
-    tipo: text().$type<"match" | "lead" | "llamada" | "portal">().notNull(),
+    tipo: text().$type<"match" | "lead" | "llamada" | "portal" | "facebook">().notNull(),
     ipHash: text().notNull(),
     candidatoId: uuid().references(() => candidatos.id, { onDelete: "set null" }),
     datos: jsonb().$type<Record<string, unknown>>(),
@@ -1054,4 +1061,162 @@ export const leadsMachea = crm.table(
     creadoEn: marcaTiempo().notNull().defaultNow(),
   },
   (t) => [primaryKey({ columns: [t.empresaId, t.telefonoDigitos] })],
+);
+
+// ---------------------------------------------------------------------------
+// Conexiones externas (src/crm/conexiones/): otros CRMs, Facebook y Claude (MCP)
+// ---------------------------------------------------------------------------
+
+export interface ConteoConexion {
+  leidos: number;
+  nuevos: number;
+  /** Ya estaban en Machea (por su teléfono o su correo): se enlazan y se les completa lo que les faltaba. */
+  yaEstaban: number;
+  actualizados: number;
+  sinDatos: number;
+}
+
+/**
+ * El CRM que una empresa ya usaba, para traer sus contactos y mantenerlos al día. Una por proveedor. No es la tabla
+ * `conexiones` (esa es de los flujos de automatización).
+ */
+export const conexionesExternas = crm.table(
+  "conexiones_externas",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    empresaId: empresa(),
+    proveedor: text().notNull(),
+    /** JSON con las claves, CIFRADO (src/crm/meta/cifrado.ts). Nunca vuelve al navegador. */
+    credenciales: text().notNull(),
+    /** «quitada»: sin claves. La fila se queda con sus enlaces y la autorización declarada, que es la prueba de por qué se tienen esos datos. */
+    estado: text().$type<"activa" | "pausada" | "error" | "quitada">().notNull().default("activa"),
+    /** Traer lo nuevo cada pocas horas, además de la primera carga. */
+    alDia: boolean().notNull().default(true),
+    /** Por dónde va la carga en curso. Null: no hay ninguna a medias. */
+    cursor: text(),
+    enCurso: jsonb().$type<ConteoConexion>(),
+    /** Cuántos contactos dice el otro CRM que tiene, si lo dice. */
+    total: integer(),
+    ultimoResultado: jsonb().$type<ConteoConexion>(),
+    ultimaEn: marcaTiempo(),
+    proximaEn: marcaTiempo(),
+    ultimoError: text(),
+    /** Candado: dos cargas a la vez de la misma conexión crearían personas repetidas. */
+    ocupadaHasta: marcaTiempo(),
+    /** Quién declaró que esas personas autorizaron a la empresa a contactarlas, con qué texto y cuándo (Ley 1581). */
+    autorizacion: jsonb().$type<{ usuarioId: string; nombre: string; texto: string; en: string }>().notNull(),
+    creadoEn: marcaTiempo().notNull().defaultNow(),
+    actualizadoEn: marcaTiempo().notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex().on(t.empresaId, t.proveedor), index().on(t.proximaEn).where(sql`${t.proximaEn} is not null`)],
+);
+
+/** Qué contacto del otro CRM es cuál lead de aquí: con esto una segunda carga no repite a nadie. */
+export const contactosExternos = crm.table(
+  "contactos_externos",
+  {
+    conexionId: uuid()
+      .notNull()
+      .references(() => conexionesExternas.id, { onDelete: "cascade" }),
+    externoId: text().notNull(),
+    empresaId: empresa(),
+    /** Null: el equipo borró ese lead. No se vuelve a crear. */
+    candidatoId: uuid().references(() => candidatos.id, { onDelete: "set null" }),
+    huella: text().notNull(),
+    actualizadoEn: marcaTiempo().notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.conexionId, t.externoId] }), index().on(t.candidatoId)],
+);
+
+/** Una página de Facebook conectada con el botón: sus formularios instantáneos entran al CRM en el momento. */
+export const facebookPaginas = crm.table(
+  "facebook_paginas",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    empresaId: empresa(),
+    /** Una página solo puede mandarle leads a una empresa. */
+    paginaId: text().notNull().unique(),
+    nombre: text().notNull(),
+    tokenCifrado: text().notNull(),
+    activa: boolean().notNull().default(false),
+    conectadaPorId: text().references(() => usuarios.id, { onDelete: "set null" }),
+    ultimoLeadEn: marcaTiempo(),
+    ultimoError: text(),
+    creadoEn: marcaTiempo().notNull().defaultNow(),
+    actualizadoEn: marcaTiempo().notNull().defaultNow(),
+  },
+  (t) => [index().on(t.empresaId)],
+);
+
+/** Los avisos de Meta («hay un lead nuevo»): primero se anotan y luego se busca el lead, para no perder ninguno. */
+export const facebookLeads = crm.table(
+  "facebook_leads",
+  {
+    leadgenId: text().primaryKey(),
+    empresaId: empresa(),
+    paginaId: text().notNull(),
+    formularioId: text(),
+    anuncioId: text(),
+    estado: text().$type<"pendiente" | "listo" | "error" | "descartado">().notNull().default("pendiente"),
+    intentos: integer().notNull().default(0),
+    proximoIntentoEn: marcaTiempo(),
+    detalle: text(),
+    candidatoId: uuid().references(() => candidatos.id, { onDelete: "set null" }),
+    creadoEn: marcaTiempo().notNull().defaultNow(),
+  },
+  (t) => [index().on(t.empresaId, t.creadoEn), index().on(t.proximoIntentoEn).where(sql`${t.proximoIntentoEn} is not null`)],
+);
+
+/** Una persona que conectó su Claude con el CRM (src/crm/mcp/). Quitarla corta el acceso de inmediato. */
+export const mcpAccesos = crm.table(
+  "mcp_accesos",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    empresaId: empresa(),
+    usuarioId: text()
+      .notNull()
+      .references(() => usuarios.id, { onDelete: "cascade" }),
+    cliente: text().notNull(),
+    clienteHash: text().notNull(),
+    escribir: boolean().notNull().default(false),
+    creadoEn: marcaTiempo().notNull().defaultNow(),
+    ultimoUsoEn: marcaTiempo(),
+    revocadoEn: marcaTiempo(),
+  },
+  (t) => [index().on(t.empresaId, t.usuarioId)],
+);
+
+/** Los códigos y tokens de esas conexiones. Solo su SHA-256: con una copia de la base nadie puede entrar. */
+export const mcpTokens = crm.table(
+  "mcp_tokens",
+  {
+    hash: text().primaryKey(),
+    empresaId: empresa(),
+    accesoId: uuid()
+      .notNull()
+      .references(() => mcpAccesos.id, { onDelete: "cascade" }),
+    tipo: text().$type<"codigo" | "acceso" | "refresco">().notNull(),
+    /** Solo del código: a dónde se manda y el reto PKCE que debe cumplir quien lo canjee. */
+    redirigeA: text(),
+    reto: text(),
+    venceEn: marcaTiempo().notNull(),
+    usadoEn: marcaTiempo(),
+  },
+  (t) => [index().on(t.accesoId), index().on(t.venceEn)],
+);
+
+/** Lo que se hizo desde Claude: quién, qué y cuándo. */
+export const mcpAcciones = crm.table(
+  "mcp_acciones",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    empresaId: empresa(),
+    usuarioId: text().references(() => usuarios.id, { onDelete: "set null" }),
+    accesoId: uuid().references(() => mcpAccesos.id, { onDelete: "set null" }),
+    herramienta: text().notNull(),
+    detalle: text(),
+    ok: boolean().notNull().default(true),
+    creadoEn: marcaTiempo().notNull().defaultNow(),
+  },
+  (t) => [index().on(t.empresaId, t.creadoEn), index().on(t.accesoId, t.creadoEn)],
 );

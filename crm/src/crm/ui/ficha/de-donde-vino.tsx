@@ -1,5 +1,6 @@
 import { ENTRADAS, type ToqueVisible } from "@/crm/canales/datos";
-import { esTipoCanal, TIPOS_CANAL } from "@/crm/canales/tipos";
+import { esTipoCanal } from "@/crm/canales/tipos";
+import { FichaCanal } from "@/crm/canales/ui/ficha-canal";
 import { ZONA_HORARIA } from "@/crm/fechas";
 import { Icono } from "@/ui/icono";
 
@@ -17,7 +18,7 @@ export function DeDondeVino({ toques }: { toques: ToqueVisible[] }) {
       <ol className="divide-y divide-slate-100 px-5">
         {toques.map((t) => (
           <li key={t.id} className="flex gap-3 py-3">
-            <Icono nombre={esTipoCanal(t.tipo) ? TIPOS_CANAL[t.tipo].icono : "CircleHelp"} className="mt-0.5 size-4 shrink-0 text-slate-400" />
+            <FichaCanal clave={t.clave} tipo={esTipoCanal(t.tipo) ? t.tipo : undefined} />
             <div className="min-w-0 flex-1">
               <p className="flex flex-wrap items-baseline justify-between gap-x-3 text-sm font-medium text-slate-800">
                 {t.canal ?? "Sin identificar"}

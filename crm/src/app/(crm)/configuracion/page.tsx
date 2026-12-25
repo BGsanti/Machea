@@ -14,6 +14,7 @@ import { ConsumoMes } from "@/crm/ui/consumo-mes";
 import { Tarjeta } from "@/ui/basicos";
 import { EnlaceBoton } from "@/ui/boton";
 import { Icono } from "@/ui/icono";
+import { IconoMarca } from "@/ui/marca-app";
 import { DatosEjemplo, FormularioEmpresa } from "./cliente";
 
 export const metadata: Metadata = { title: "Configuración" };
@@ -59,7 +60,7 @@ export default async function Configuracion() {
           </div>
         </Tarjeta>
         {admin ? (
-          <Tarjeta titulo="Meta: píxel y API de conversiones" icono={<Icono nombre="Plug" className="size-4 text-slate-500" />}>
+          <Tarjeta titulo="Meta: píxel y API de conversiones" icono={<IconoMarca marca="meta" className="size-5" />}>
             <ConexionMeta
               conexion={conexionMeta ? { ...conexionMeta, ultimoEnvioEn: conexionMeta.ultimoEnvioEn?.toISOString() ?? null } : null}
               envios={enviosMeta.map((e) => ({ ...e, creadoEn: e.creadoEn.toISOString() }))}
