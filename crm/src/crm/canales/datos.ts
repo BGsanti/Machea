@@ -152,6 +152,8 @@ export interface ToqueVisible {
   id: string;
   canal: string | null;
   tipo: string | null;
+  /** Qué canal conocido es (`meta_ads`, `metrocuadrado`), para su icono. */
+  clave: string | null;
   entrada: string;
   motivo: string;
   campana: string | null;
@@ -164,7 +166,7 @@ export interface ToqueVisible {
 export async function toquesDe(empresaId: string, candidatoId: string): Promise<ToqueVisible[]> {
   const db = await bd();
   return db
-    .select({ id: toquesLead.id, canal: canales.nombre, tipo: canales.tipo, entrada: toquesLead.entrada, motivo: toquesLead.motivo, campana: toquesLead.campana, conjunto: toquesLead.conjunto, anuncio: toquesLead.anuncio, creadoEn: toquesLead.creadoEn })
+    .select({ id: toquesLead.id, canal: canales.nombre, tipo: canales.tipo, clave: canales.clave, entrada: toquesLead.entrada, motivo: toquesLead.motivo, campana: toquesLead.campana, conjunto: toquesLead.conjunto, anuncio: toquesLead.anuncio, creadoEn: toquesLead.creadoEn })
     .from(toquesLead)
     .leftJoin(canales, eq(canales.id, toquesLead.canalId))
     .where(and(eq(toquesLead.empresaId, empresaId), eq(toquesLead.candidatoId, candidatoId)))

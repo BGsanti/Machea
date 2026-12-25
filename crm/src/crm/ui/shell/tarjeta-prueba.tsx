@@ -16,7 +16,7 @@ export function TarjetaPrueba({ estado }: { estado: EstadoPrueba }) {
           {estado.leadsMax !== null && (
             <>
               <p className="mt-2 text-white">
-                {usados} de {estado.leadsMax} leads
+                {usados} de {estado.leadsMax} leads nuevos
               </p>
               <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-white/10" role="progressbar" aria-valuenow={usados} aria-valuemin={0} aria-valuemax={estado.leadsMax} aria-label="Leads usados de la prueba">
                 <div className={clsx("h-full rounded-full", pct >= 90 ? "bg-rose-400" : pct >= 70 ? "bg-amber-400" : "bg-emerald-400")} style={{ width: `${pct}%` }} />

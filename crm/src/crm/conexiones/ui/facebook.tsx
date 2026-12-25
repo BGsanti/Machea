@@ -5,7 +5,7 @@ import { avisar } from "@/ui/avisos";
 import { Insignia, Tarjeta } from "@/ui/basicos";
 import { Boton, clasesBoton } from "@/ui/boton";
 import { confirmar } from "@/ui/confirmar";
-import { Icono } from "@/ui/icono";
+import { FichaMarca, IconoMarca } from "@/ui/marca-app";
 import { cambiarPagina } from "../../facebook/acciones";
 import type { PaginaVisible } from "../../facebook/datos";
 import { cuando } from "./cuando";
@@ -36,7 +36,12 @@ export function ConFacebook({ listo, inicio, paginas, resultado }: { listo: bool
   return (
     <Tarjeta
       titulo="Facebook e Instagram"
-      icono={<Icono nombre="Megaphone" className="size-4 text-marca-600" />}
+      icono={
+        <span className="flex items-center gap-1">
+          <IconoMarca marca="facebook" className="size-5" />
+          <IconoMarca marca="instagram" className="size-5" />
+        </span>
+      }
       acciones={paginas.some((p) => p.activa) ? <Insignia color={conError ? "bg-rose-100 text-rose-800" : "bg-emerald-100 text-emerald-800"}>{conError ? "Reconectar" : "Conectado"}</Insignia> : null}
     >
       {r ? (
@@ -73,14 +78,14 @@ export function ConFacebook({ listo, inicio, paginas, resultado }: { listo: bool
         <>
           {/* Un enlace normal y no <Link>: es una ruta que redirige a facebook.com. */}
           <a href={inicio} className={clasesBoton(paginas.length ? "secundario" : "primario", "md", "mt-4")}>
-            <Icono nombre="Plug" />
+            <FichaMarca marca="facebook" tamano="xs" />
             {paginas.length ? "Conectar otra página o reconectar" : "Conectar Facebook"}
           </a>
           <p className="mt-2 text-xs text-slate-500">Te lleva a Facebook, eliges tus páginas y vuelves aquí. Necesitas ser administrador de la página.</p>
         </>
       ) : (
         <p className="mt-3 rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-600">
-          Este botón se enciende cuando Meta apruebe la aplicación de Machea. Mientras tanto, descarga tus leads de Facebook en CSV y súbelos con «Excel o CSV».
+          El botón para conectar aparece aquí cuando Meta apruebe la aplicación de Machea. Mientras tanto, descarga tus leads de Facebook en CSV y súbelos con «Excel o CSV».
         </p>
       )}
     </Tarjeta>

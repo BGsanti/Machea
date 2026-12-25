@@ -30,7 +30,7 @@ Las empresas clientes no crean nada: tocan «Conectar Facebook», eligen sus pá
 - Solo se lee. Nunca se escribe ni se borra en el otro CRM.
 - Quien ya está (mismo teléfono o correo) no se repite: se completa lo que tenía vacío.
 - Entran como «Contactado», con su fecha original. No crean tareas, no corren flujos, no van a Meta, no cuentan para el tiempo de respuesta.
-- **Sí cuentan para el tope de leads de la prueba gratis.** Es una decisión comercial: `estadoDePrueba`.
+- **No gastan los 30 leads de la prueba gratis** (decidido el 24 de diciembre de 2026). Con la prueba vencida sí dejan de entrar.
 - Quien conecta declara que esas personas autorizaron el contacto. Queda guardado con su nombre y la fecha.
 
 ## Reactivar

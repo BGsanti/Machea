@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { puede } from "@/auth/permisos";
 import { requerirUsuario } from "@/auth/sesion";
 import { proveedorDe } from "@/crm/conexiones/proveedores";
+import { esMarca, FichaMarca } from "@/ui/marca-app";
 import { conteoFrios, filtroDe, INACTIVOS, leadsFrios, MAX_REACTIVAR, primerDia, TEXTO_REACTIVAR } from "@/crm/conexiones/reactivar";
 import { Repartir } from "@/crm/conexiones/ui/repartir";
 import { enElReparto } from "@/crm/servidor/reparto";
@@ -63,13 +64,16 @@ export default async function PaginaReactivar({ searchParams }: { searchParams: 
             <Tarjeta titulo="Los primeros en la fila" sinRelleno>
               <ul className="divide-y divide-slate-100">
                 {lista.filas.map((l) => (
-                  <li key={l.id} className="px-4 py-2.5 text-sm">
+                  <li key={l.id} className="flex items-center gap-3 px-4 py-2.5 text-sm">
+                    <div className="min-w-0 flex-1">
                     <Link href={`/ventas/o/candidatos/${l.id}`} className="font-medium text-slate-800 hover:text-marca-700 hover:underline">
                       {l.nombre}
                     </Link>
                     <span className="block text-xs text-slate-500">
                       {[l.interes, l.origen ? `De ${proveedorDe(l.origen)?.nombre ?? "un archivo"}` : null, `Última vez: ${new Date(l.ultimaVez).toLocaleDateString("es-CO", { day: "numeric", month: "short", year: "numeric", timeZone: "America/Bogota" })}`].filter(Boolean).join(" · ")}
                     </span>
+                    </div>
+                    {esMarca(l.origen) ? <FichaMarca marca={l.origen} tamano="sm" /> : null}
                   </li>
                 ))}
               </ul>

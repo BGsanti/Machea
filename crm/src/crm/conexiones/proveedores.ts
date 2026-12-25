@@ -10,11 +10,9 @@ export interface CampoClave {
   opciones?: { valor: string; etiqueta: string }[];
 }
 export interface Proveedor {
+  /** También es el nombre de su icono en src/ui/marca-app.tsx. */
   id: string;
   nombre: string;
-  /** Dos letras y un color fijo (igual en modo oscuro) para su ficha: no se usan logos ajenos. */
-  sigla: string;
-  color: string;
   para: string;
   via: "clave" | "archivo";
   inmobiliario?: boolean;
@@ -30,8 +28,6 @@ export const PROVEEDORES: Proveedor[] = [
   {
     id: "wasi",
     nombre: "Wasi",
-    sigla: "Wa",
-    color: "#0284c7",
     para: "Tus clientes, con el portal de donde llegó cada uno.",
     via: "clave",
     inmobiliario: true,
@@ -46,8 +42,6 @@ export const PROVEEDORES: Proveedor[] = [
   {
     id: "hubspot",
     nombre: "HubSpot",
-    sigla: "Hs",
-    color: "#c2410c",
     para: "Todos tus contactos, y los nuevos cada pocas horas.",
     via: "clave",
     pasos: ["En HubSpot entra a Development → Keys → Service keys y crea una.", "Dale solo este permiso: crm.objects.contacts.read.", "Pulsa Show, cópiala y pégala aquí."],
@@ -58,8 +52,6 @@ export const PROVEEDORES: Proveedor[] = [
   {
     id: "kommo",
     nombre: "Kommo",
-    sigla: "Ko",
-    color: "#2563eb",
     para: "Los contactos de tus chats y embudos.",
     via: "clave",
     pasos: ["En Kommo entra a Ajustes → Integraciones → Crear integración → Privada.", "En «Keys and scopes» (llaves y alcances) genera un token de larga duración.", "Copia también tu dirección: lo que va antes de .kommo.com."],
@@ -73,8 +65,6 @@ export const PROVEEDORES: Proveedor[] = [
   {
     id: "pipedrive",
     nombre: "Pipedrive",
-    sigla: "Pd",
-    color: "#047857",
     para: "Las personas de tus tratos.",
     via: "clave",
     pasos: ["En Pipedrive toca tu foto → Preferencias personales → API.", "Copia tu token personal y pégalo aquí."],
@@ -85,8 +75,6 @@ export const PROVEEDORES: Proveedor[] = [
   {
     id: "gohighlevel",
     nombre: "GoHighLevel",
-    sigla: "GH",
-    color: "#4f46e5",
     para: "Los contactos de una subcuenta.",
     via: "clave",
     pasos: ["En tu subcuenta entra a Settings → Private Integrations → Create new integration.", "Marca solo el permiso View Contacts y copia el token.", "El Location ID está en Settings → Business Profile."],
@@ -99,8 +87,6 @@ export const PROVEEDORES: Proveedor[] = [
   {
     id: "zoho",
     nombre: "Zoho CRM",
-    sigla: "Zo",
-    color: "#dc2626",
     para: "Tus posibles clientes (Leads) o tus contactos.",
     via: "clave",
     pasos: [
@@ -120,8 +106,6 @@ export const PROVEEDORES: Proveedor[] = [
   {
     id: "bitrix24",
     nombre: "Bitrix24",
-    sigla: "B24",
-    color: "#0e7490",
     para: "Los contactos de tu CRM en la nube de Bitrix24.",
     via: "clave",
     pasos: ["En Bitrix24 entra a Recursos para desarrolladores → Otros → Webhook entrante.", "Dale solo el permiso CRM (crm).", "Copia la dirección completa y pégala aquí."],
@@ -130,16 +114,14 @@ export const PROVEEDORES: Proveedor[] = [
   },
   ...(
     [
-      ["sinco", "Sinco ERP / CBR", "Si", "#475569", "Constructoras: tus prospectos y compradores."],
-      ["smarthome", "SmartHome", "SH", "#475569", "Constructoras: los visitantes y cotizaciones de tus salas."],
-      ["domus", "Domus", "Do", "#475569", "Inmobiliarias: tus clientes y solicitudes."],
-      ["salesforce", "Salesforce", "Sf", "#475569", "Candidatos y contactos, con un informe exportado."],
+      ["sinco", "Sinco ERP / CBR", "Constructoras: tus prospectos y compradores."],
+      ["smarthome", "SmartHome", "Constructoras: los visitantes y cotizaciones de tus salas."],
+      ["domus", "Domus", "Inmobiliarias: tus clientes y solicitudes."],
+      ["salesforce", "Salesforce", "Candidatos y contactos, con un informe exportado."],
     ] as const
-  ).map(([id, nombre, sigla, color, para]): Proveedor => ({
+  ).map(([id, nombre, para]): Proveedor => ({
     id,
     nombre,
-    sigla,
-    color,
     para,
     via: "archivo",
     inmobiliario: id !== "salesforce",

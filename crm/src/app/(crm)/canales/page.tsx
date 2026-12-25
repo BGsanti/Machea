@@ -20,6 +20,7 @@ import { obtenerConfiguracion } from "@/crm/servidor/consultas";
 import { Insignia, Tarjeta } from "@/ui/basicos";
 import { EnlaceBoton } from "@/ui/boton";
 import { Icono } from "@/ui/icono";
+import { IconoMarca } from "@/ui/marca-app";
 
 export const metadata: Metadata = { title: "Canales" };
 
@@ -52,7 +53,7 @@ export default async function PaginaCanales({ searchParams }: { searchParams: Pr
   const admin = usuario.rol === "admin";
   const t = informe.total;
   const identificados = t.leads ? Math.round(((t.leads - informe.sinIdentificar) / t.leads) * 100) : null;
-  const nombres: NombresCanal = Object.fromEntries(canales.map((c) => [c.id, { nombre: c.nombre, tipo: esTipoCanal(c.tipo) ? c.tipo : "otro" }]));
+  const nombres: NombresCanal = Object.fromEntries(canales.map((c) => [c.id, { nombre: c.nombre, tipo: esTipoCanal(c.tipo) ? c.tipo : "otro", clave: c.clave }]));
   const cifras = [
     ["Leads", N.format(t.leads), null],
     ["Sabemos de dónde vienen", identificados === null ? "—" : identificados === 0 && t.leads > informe.sinIdentificar ? "<1%" : `${identificados}%`, informe.sinIdentificar ? `${N.format(informe.sinIdentificar)} sin identificar` : null],
@@ -110,7 +111,7 @@ export default async function PaginaCanales({ searchParams }: { searchParams: Pr
 
         <Tarjeta
           titulo="La señal que vuelve a Meta"
-          icono={<Icono nombre="Plug" className="size-4 text-slate-500" />}
+          icono={<IconoMarca marca="meta" className="size-5" />}
           acciones={<Insignia color={meta?.activo ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800"}>{meta?.activo ? "Encendida" : "Sin conectar"}</Insignia>}
         >
           {meta?.activo ? (

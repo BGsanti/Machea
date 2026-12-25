@@ -1,4 +1,4 @@
-import { count, eq } from "drizzle-orm";
+import { and, count, eq, isNull } from "drizzle-orm";
 import { bd } from "@/db/cliente";
 import { candidatos, empresas } from "@/db/esquema";
 
@@ -7,6 +7,7 @@ import { candidatos, empresas } from "@/db/esquema";
  * Los límites se guardan en la empresa (`prueba_leads_max`, `prueba_vence_en`); null en los dos es una empresa sin prueba
  * (cliente de pago o cuenta del equipo) y nada se topa. Para pasar un piloto a un plan:
  *   update crm.empresas set prueba_leads_max = null, prueba_vence_en = null where id = '<empresa>';
+ * Los contactos que se traen de otro CRM o de un archivo viejo (`migrado_de`) no gastan esos 30: solo cuentan los leads nuevos.
  */
 export const LEADS_DE_PRUEBA = 30;
 export const DIAS_DE_PRUEBA = 25;
@@ -58,7 +59,7 @@ export function esErrorPrueba(e: unknown): e is ErrorPrueba {
   return e instanceof Error && e.name === "ErrorPrueba";
 }
 
-/** En qué punto va la prueba de la empresa. Una consulta a la empresa y, solo si tiene tope de leads, una cuenta de sus leads. */
+/** En qué punto va la prueba de la empresa. Una consulta a la empresa y, solo si tiene tope de leads, una cuenta de sus leads nuevos. */
 export async function estadoDePrueba(empresaId: string, ahora: Date = new Date()): Promise<EstadoPrueba> {
   const db = await bd();
   const [fila] = await db
@@ -70,16 +71,19 @@ export async function estadoDePrueba(empresaId: string, ahora: Date = new Date()
   const venceEn = fila?.venceEn ?? null;
   let leadsUsados = 0;
   if (leadsMax !== null) {
-    const [c] = await db.select({ n: count() }).from(candidatos).where(eq(candidatos.empresaId, empresaId));
+    const [c] = await db.select({ n: count() }).from(candidatos).where(and(eq(candidatos.empresaId, empresaId), isNull(candidatos.migradoDe)));
     leadsUsados = Number(c?.n ?? 0);
   }
   return evaluarPrueba({ leadsMax, venceEn, leadsUsados, ahora });
 }
 
-/** Lanza `ErrorPrueba` si la empresa ya no puede recibir un lead más. Se llama antes de crear cada lead. */
-export async function exigirCupoDeLeads(empresaId: string): Promise<void> {
+/**
+ * Lanza `ErrorPrueba` si la empresa ya no puede recibir un lead más. Se llama antes de crear cada lead. Uno `migrado` entra aunque
+ * se hayan gastado los 30, pero no con la prueba vencida.
+ */
+export async function exigirCupoDeLeads(empresaId: string, migrado = false): Promise<void> {
   const estado = await estadoDePrueba(empresaId);
-  if (estado.motivoCierre) throw new ErrorPrueba(estado);
+  if (estado.motivoCierre === "vencida" || (estado.motivoCierre && !migrado)) throw new ErrorPrueba(estado);
 }
 
 /** Pone los límites de la prueba a una empresa recién creada. */

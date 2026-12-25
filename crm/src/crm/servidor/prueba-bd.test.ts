@@ -71,6 +71,18 @@ test("la prueba admite hasta su tope de leads y el siguiente se rechaza con un m
   assert.equal(estado.motivoCierre, "leads");
 });
 
+test("lo traído de otro CRM entra con la prueba llena y no gasta su tope; con la prueba vencida no entra", async () => {
+  const migrado = (empresaId: string, telefono: string) => {
+    const u = usuario(`u-${empresaId.slice(0, 2)}`, empresaId);
+    return m.conEmpresa(empresaId, () => m.repo.crear("candidatos", { apellidos: "Viejo", compania: "Prueba", telefono, migradoDe: "wasi" }, u.id), u);
+  };
+  await migrado(CON_PRUEBA, "+573110000001");
+  await migrado(CON_PRUEBA, "+573110000002");
+  assert.equal((await m.prueba.estadoDePrueba(CON_PRUEBA)).leadsUsados, 3);
+  await assert.rejects(() => migrado(VENCIDA, "+573110000003"), (e: unknown) => m.prueba.esErrorPrueba(e));
+  await assert.rejects(() => crearLead(CON_PRUEBA), (e: unknown) => m.prueba.esErrorPrueba(e));
+});
+
 test("una prueba vencida no admite leads aunque no haya llegado al tope", async () => {
   await assert.rejects(() => crearLead(VENCIDA), (e: unknown) => m.prueba.esErrorPrueba(e) && /25 días/.test((e as Error).message));
   assert.equal((await m.prueba.estadoDePrueba(VENCIDA)).leadsUsados, 0);

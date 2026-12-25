@@ -132,6 +132,22 @@ test("trae todas las páginas sin repetir a quien ya estaba, y repetir no cambia
   assert.equal((await leads(A)).length, todos.length);
 });
 
+test("la prueba gratis no frena lo que viene de otro CRM, salvo que ya haya vencido", async () => {
+  const db = await m.bd();
+  const limites = (v: { pruebaLeadsMax: number | null; pruebaVenceEn: Date | null }) => db.update(m.e.empresas).set(v).where(m.o.eq(m.e.empresas.id, A));
+  const antes = (await leads(A)).length;
+  responder = () => paginaHs([hs("70", { firstname: "Vieja", phone: "3157000070" }), hs("71", { firstname: "Viejo", phone: "3157000071" })]);
+  await limites({ pruebaLeadsMax: 1, pruebaVenceEn: new Date(Date.now() - 1000) });
+  const vencida = await m.sinc.sincronizar(A, hubspotA);
+  assert.match(vencida.tope ?? "", /25 días/);
+  assert.equal((await leads(A)).length, antes);
+  await limites({ pruebaLeadsMax: 1, pruebaVenceEn: null });
+  const llena = await m.sinc.sincronizar(A, hubspotA);
+  assert.deepEqual([llena.tope, llena.conteo.nuevos], [null, 2]);
+  await limites({ pruebaLeadsMax: null, pruebaVenceEn: null });
+  await db.delete(m.e.candidatos).where(m.o.inArray(m.e.candidatos.nombre, ["Vieja", "Viejo"]));
+});
+
 test("otra empresa no puede sincronizar, pausar ni quitar una conexión ajena", async () => {
   assert.equal((await m.sinc.sincronizar(B, hubspotA)).ocupada, true);
   await m.datos.pausar(B, hubspotA);

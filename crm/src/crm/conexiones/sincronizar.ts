@@ -140,7 +140,6 @@ async function guardarPagina(empresaId: string, con: ConexionExterna, nombreCrm:
   }
 
   const prueba = await estadoDePrueba(empresaId);
-  let cupo = prueba.motivoCierre === "vencida" ? 0 : prueba.leadsMax === null ? Infinity : Math.max(0, prueba.leadsMax - prueba.leadsUsados);
   const [dueno] = await db.select({ id: usuarios.id }).from(usuarios).where(and(eq(usuarios.empresaId, empresaId), eq(usuarios.rol, "admin"))).orderBy(asc(usuarios.createdAt)).limit(1);
   const canales = new Map<string, string | null>();
 
@@ -163,7 +162,8 @@ async function guardarPagina(empresaId: string, con: ConexionExterna, nombreCrm:
       await completar(empresaId, candidatoId, datos, c.noContactar);
       conteo.yaEstaban++;
     } else {
-      if (cupo <= 0) return { tope: mensajeDeCierre(prueba.motivoCierre ? prueba : { ...prueba, motivoCierre: "leads" }) };
+      // Lo que viene de otro CRM no gasta los leads de la prueba: solo se frena si ya venció.
+      if (prueba.motivoCierre === "vencida") return { tope: mensajeDeCierre(prueba) };
       if (c.origen && !canales.has(c.origen)) canales.set(c.origen, await canalPorNombre(empresaId, c.origen));
       const canalId = c.origen ? (canales.get(c.origen) ?? null) : null;
       const creadoEn = c.creadoEn ?? new Date();
@@ -194,7 +194,6 @@ async function guardarPagina(empresaId: string, con: ConexionExterna, nombreCrm:
         .returning({ id: candidatos.id });
       if (nuevo) {
         candidatoId = nuevo.id;
-        cupo--;
         conteo.nuevos++;
         recordarLead(porTelefono, porCorreo, { id: nuevo.id, telefono: datos.telefono, email: datos.email });
       } else {

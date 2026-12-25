@@ -8,6 +8,7 @@ import { Insignia, Tarjeta } from "@/ui/basicos";
 import { Boton, clasesBoton } from "@/ui/boton";
 import { confirmar } from "@/ui/confirmar";
 import { Icono } from "@/ui/icono";
+import { FichaMarca, IconoMarca } from "@/ui/marca-app";
 import { quitarAcceso } from "../../mcp/acciones";
 import type { AccesoVisible } from "../../mcp/datos";
 import { enlaceClaude } from "../../mcp/enlace";
@@ -32,14 +33,14 @@ export function ConClaude({ url, listo, accesos }: { url: string; listo: boolean
     });
   };
   return (
-    <Tarjeta titulo="Claude" icono={<Icono nombre="Bot" className="size-4 text-marca-600" />} acciones={accesos.some((a) => !a.de) ? <Insignia color="bg-emerald-100 text-emerald-800">Conectado</Insignia> : null}>
+    <Tarjeta titulo="Claude" icono={<IconoMarca marca="claude" className="size-5" />} acciones={accesos.some((a) => !a.de) ? <Insignia color="bg-emerald-100 text-emerald-800">Conectado</Insignia> : null}>
       <div className="grid gap-5 md:grid-cols-[1fr_1fr]">
         <div>
           <p className="text-sm text-slate-700">Pregúntale a Claude por tus leads, tu agenda y tus resultados, y pídele que cree tareas y citas por ti.</p>
           {listo ? (
             <>
               <a href={enlaceClaude(url)} target="_blank" rel="noreferrer" className={clasesBoton("primario", "md", "mt-4")}>
-                <Icono nombre="Plug" />
+                <FichaMarca marca="claude" tamano="xs" />
                 Conectar con Claude
               </a>
               <p className="mt-2 text-xs text-slate-500">Se abre Claude con todo lleno. Pulsa «Agregar», luego «Conectar», y dale permiso con tu cuenta de Machea.</p>

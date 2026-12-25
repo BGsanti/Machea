@@ -8,6 +8,7 @@ import { claseInput, Etiqueta, Insignia, Tarjeta } from "@/ui/basicos";
 import { Boton, EnlaceBoton } from "@/ui/boton";
 import { confirmar } from "@/ui/confirmar";
 import { Icono } from "@/ui/icono";
+import { esMarca, FichaMarca } from "@/ui/marca-app";
 import { Modal } from "@/ui/modal";
 import { cambiarConexion, conectarCrm, traerContactos } from "../acciones";
 import type { ConexionVisible, Muestra } from "../datos";
@@ -17,11 +18,25 @@ import { cuando } from "./cuando";
 
 const N = new Intl.NumberFormat("es-CO");
 
-function Ficha({ p }: { p: Pick<Proveedor, "sigla" | "color"> }) {
+function Ficha({ id, tamano }: { id: string; tamano?: "sm" | "md" }) {
+  return esMarca(id) ? <FichaMarca marca={id} tamano={tamano} /> : null;
+}
+
+/** Una tarjeta por CRM: el icono, para qué sirve y qué hacer. Toda la tarjeta es el botón. */
+function TarjetaCrm({ p, alAbrir }: { p: Proveedor; alAbrir: () => void }) {
   return (
-    <span aria-hidden className="inline-flex size-9 shrink-0 items-center justify-center rounded-lg text-xs font-semibold" style={{ backgroundColor: p.color, color: "#fff" }}>
-      {p.sigla}
-    </span>
+    <button
+      type="button"
+      onClick={alAbrir}
+      className="group flex h-full w-full items-center gap-3 rounded-xl border border-slate-200 bg-white p-3 text-left transition-[border-color,box-shadow,transform] duration-150 hover:border-slate-300 hover:shadow-md active:translate-y-px focus-visible:outline-2 focus-visible:outline-marca-600"
+    >
+      <Ficha id={p.id} />
+      <span className="min-w-0 flex-1">
+        <span className="block text-sm font-semibold text-slate-800">{p.nombre}</span>
+        <span className="block text-xs text-slate-500">{p.para}</span>
+      </span>
+      <Icono nombre={p.via === "clave" ? "ChevronRight" : "Upload"} className="size-4 shrink-0 text-slate-400 transition-[color,transform] duration-150 group-hover:translate-x-0.5 group-hover:text-marca-700" />
+    </button>
   );
 }
 
@@ -108,6 +123,7 @@ function VentanaConectar({ p, alCerrar }: { p: Proveedor; alCerrar: () => void }
       abierto
       alCerrar={cerrar}
       titulo={`Conectar ${p.nombre}`}
+      icono={<Ficha id={p.id} tamano="sm" />}
       pie={
         fase === "clave" ? (
           <>
@@ -260,7 +276,7 @@ function Conectada({ c, reconectar }: { c: ConexionVisible; reconectar: () => vo
   return (
     <li className="py-3">
       <div className="flex flex-wrap items-center gap-3">
-        <Ficha p={p} />
+        <Ficha id={p.id} />
         <div className="min-w-0 flex-1">
           <p className="flex flex-wrap items-center gap-2 text-sm font-medium text-slate-800">
             {p.nombre} <Insignia color={color}>{estado}</Insignia>
@@ -302,6 +318,11 @@ function Conectada({ c, reconectar }: { c: ConexionVisible; reconectar: () => vo
   );
 }
 
+const GRUPOS = [
+  ["clave", "Se conectan y quedan al día", "Pegas una clave una sola vez y los contactos nuevos siguen entrando solos."],
+  ["archivo", "Se traen con un archivo", "Exportas tu lista a Excel o CSV y la subes aquí."],
+] as const;
+
 const importarDe = (id: string) => `/ventas/o/candidatos?importar=1&de=${id}`;
 
 export function OtrosCrms({ conexiones }: { conexiones: ConexionVisible[] }) {
@@ -326,30 +347,31 @@ export function OtrosCrms({ conexiones }: { conexiones: ConexionVisible[] }) {
           ))}
         </ul>
       ) : null}
-      <ul className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
-        {tarjetas.map((p) => (
-          <li key={p.id}>
-            <button
-              type="button"
-              onClick={() => (p.via === "clave" ? setAbierto(p) : setArchivo(p))}
-              className="group flex h-full w-full items-start gap-3 rounded-xl border border-slate-200 p-3 text-left transition-[border-color,box-shadow] hover:border-marca-600 hover:shadow-sm focus-visible:outline-2 focus-visible:outline-marca-600"
-            >
-              <Ficha p={p} />
-              <span className="min-w-0">
-                <span className="block text-sm font-medium text-slate-800">{p.nombre}</span>
-                <span className="block text-xs text-slate-500">{p.para}</span>
-                <span className="mt-1 block text-xs font-medium text-marca-700">{p.via === "clave" ? "Conectar" : "Subir archivo"}</span>
-              </span>
-            </button>
-          </li>
-        ))}
-      </ul>
+      <div className="space-y-5">
+        {GRUPOS.map(([via, titulo, texto]) => {
+          const suyas = tarjetas.filter((p) => p.via === via);
+          return suyas.length ? (
+            <section key={via} aria-label={titulo}>
+              <h3 className="text-sm font-semibold text-slate-700">{titulo}</h3>
+              <p className="text-xs text-slate-500">{texto}</p>
+              <ul className="mt-2.5 grid gap-2.5 sm:grid-cols-2 xl:grid-cols-3">
+                {suyas.map((p) => (
+                  <li key={p.id}>
+                    <TarjetaCrm p={p} alAbrir={() => (via === "clave" ? setAbierto(p) : setArchivo(p))} />
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null;
+        })}
+      </div>
       {abierto ? <VentanaConectar key={abierto.id} p={abierto} alCerrar={() => setAbierto(null)} /> : null}
       {archivo ? (
         <Modal
           abierto
           alCerrar={() => setArchivo(null)}
           titulo={`Traer desde ${archivo.nombre}`}
+          icono={<Ficha id={archivo.id} tamano="sm" />}
           pie={
             <>
               <Boton onClick={() => setArchivo(null)}>Cancelar</Boton>

@@ -5,6 +5,7 @@ import { ErrorOAuth, leerPedido, type PedidoMcp } from "@/crm/mcp/oauth";
 import { Permitir } from "@/crm/mcp/ui/permitir";
 import { obtenerConfiguracion } from "@/crm/servidor/consultas";
 import { Icono } from "@/ui/icono";
+import { FichaMarca } from "@/ui/marca-app";
 import { LogoMacheaCompleto } from "@/ui/logo-machea";
 
 export const metadata: Metadata = { title: "Conectar con Claude", robots: { index: false, follow: false }, referrer: "no-referrer" };
@@ -33,6 +34,8 @@ export default async function Conectar({ searchParams }: { searchParams: Promise
         <div className="rounded-2xl bg-white p-7 shadow-2xl">
           {pedido && u && regreso ? (
             <>
+              {/* El icono solo sale si el regreso es de verdad a Claude: el nombre lo escribe quien pide el permiso. */}
+              {/^https:\/\/claude\.(ai|com)$/.test(regreso.origin) ? <FichaMarca marca="claude" tamano="lg" className="mb-4" /> : null}
               <h1 className="text-xl font-semibold text-slate-800">¿Conectar {pedido.cliente.nombre} con tu CRM?</h1>
               <p className="mt-1.5 text-sm text-slate-600">
                 Entras como <strong>{u.nombre}</strong>, de {empresa}. Verá lo mismo que tú ves en Machea{puede(u.rol, "ver_todo") ? "" : ": solo tus leads"}.
