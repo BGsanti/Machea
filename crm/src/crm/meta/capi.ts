@@ -12,7 +12,7 @@ import { createHash } from "node:crypto";
  *  - `fbc`/`fbp` y la IP y el agente del navegador NO van con hash.
  */
 
-export const VERSION_GRAPH = (process.env.META_GRAPH_VERSION || "v23.0").replace(/^(?!v)/, "v");
+export const VERSION_GRAPH = (process.env.META_GRAPH_VERSION || "v26.0").replace(/^(?!v)/, "v");
 const RAIZ_GRAPH = "https://graph.facebook.com";
 const SIETE_DIAS_S = 7 * 24 * 3600;
 
