@@ -6,7 +6,7 @@ import { Icono } from "@/ui/icono";
 import { NumeroAnimado } from "@/ui/numero-animado";
 import { enlaceRegistro } from "../apps";
 import { formatoNumero } from "../formato";
-import { estadosCandidato, origenesCandidato } from "../opciones";
+import { estadosCandidato } from "../opciones";
 import { PERIODOS, type Periodo, type ResumenPanel } from "../servidor/panel";
 import { AccionesContacto } from "../ui/acciones-contacto";
 import { GraficoTendencia } from "../ui/tendencia";
@@ -23,7 +23,7 @@ const COLOR_ESTADO: Record<string, string> = {
 /** La lista de leads abiertos en un estado: lo mismo que cuenta la barra del embudo. */
 const enlaceEstado = (estado: string) =>
   `/ventas/o/candidatos?${new URLSearchParams({ vista: "abiertos", f: JSON.stringify([{ campo: "estado", operador: "igual", valor: estado }]) })}`;
-const enlaceOrigen = (origen: string) => `/ventas/o/candidatos?${new URLSearchParams({ vista: "todos", f: JSON.stringify([{ campo: "origen", operador: "igual", valor: origen }]) })}`;
+const enlaceCanal = (canalId: string) => `/ventas/o/candidatos?${new URLSearchParams({ vista: "todos", f: JSON.stringify([{ campo: "canalId", operador: "igual", valor: canalId }]) })}`;
 
 function iniciales(nombre: string) {
   return nombre.split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0]!.toUpperCase()).join("") || "?";
@@ -257,9 +257,9 @@ export function PanelGerente({ r, dias }: { r: ResumenPanel; dias: Periodo }) {
             ) : (
               <ul className="space-y-2.5">
                 {r.porFuente.map((f) => (
-                  <li key={f.origen ?? "—"}>
+                  <li key={f.canalId ?? "—"}>
                     <div className="flex items-baseline justify-between text-xs">
-                      <Link href={f.origen ? enlaceOrigen(f.origen) : "/ventas/o/candidatos?vista=todos"} className="truncate font-medium text-slate-700 hover:text-marca-700 hover:underline">{origenesCandidato.find((o) => o.valor === f.origen)?.etiqueta ?? (f.origen ? f.origen.replace(/_/g, " ") : "Sin origen")}</Link>
+                      <Link href={f.canalId ? enlaceCanal(f.canalId) : "/ventas/o/candidatos?vista=todos"} className="truncate font-medium text-slate-700 hover:text-marca-700 hover:underline">{f.nombre ?? "Sin identificar"}</Link>
                       <span className="shrink-0 tabular-nums text-slate-500">
                         {f.total}
                         {f.calientes > 0 ? ` · ${Math.round((f.calientes / f.total) * 100)}% calientes` : ""}

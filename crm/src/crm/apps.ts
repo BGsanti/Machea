@@ -94,6 +94,7 @@ const appsPorObjeto: Record<string, string> = {
   cuentas: "cuentas",
   contactos: "contactos",
   candidatos: "ventas",
+  canales: "ventas",
   proyectos: "ventas",
   inmuebles: "ventas",
   oportunidades: "ventas",

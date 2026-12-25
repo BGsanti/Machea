@@ -9,7 +9,7 @@ test("pasos: empieza con la bienvenida, termina con el cierre y no se salta ning
   assert.equal(p[0]!.id, "bienvenida");
   assert.equal(p.at(-1)!.id, "final");
   const ids = p.map((x) => x.id);
-  for (const seccion of ["inicio", "leads", "citas", "formularios", "configuracion"]) assert.ok(ids.includes(seccion), seccion);
+  for (const seccion of ["inicio", "leads", "citas", "formularios", "canales", "configuracion"]) assert.ok(ids.includes(seccion), seccion);
   assert.ok(!ids.includes("prueba"), "sin prueba gratis no se habla de ella");
   // Cada paso del medio ilumina algo y tiene texto; los dos extremos van al centro.
   for (const x of p.slice(1, -1)) assert.ok(x.objetivo && x.titulo && x.texto, x.id);

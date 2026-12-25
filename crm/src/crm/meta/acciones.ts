@@ -5,7 +5,7 @@ import { requerirPermiso } from "@/auth/sesion";
 import type { EstadoAccion } from "../servidor/acciones";
 import { textoDeError } from "../servidor/errores";
 import { cambiarActivo, guardarConexion, probarConexion, quitarConexion } from "./conexion";
-import { olvidarSinConexion } from "./eventos";
+import { olvidarSinConexion, reactivarFallidos } from "./eventos";
 
 /** Las acciones de la tarjeta «Meta» de Configuración. Solo el dueño de la cuenta (permiso «configurar»). */
 
@@ -16,6 +16,7 @@ export async function guardarMeta(datos: FormData): Promise<EstadoAccion> {
     const u = await requerirPermiso("configurar");
     const r = await guardarConexion(u.empresaId, { pixelId: texto(datos, "pixelId"), token: texto(datos, "token"), codigoPrueba: texto(datos, "codigoPrueba") });
     olvidarSinConexion(u.empresaId);
+    if (r.ok) await reactivarFallidos(u.empresaId);
     revalidatePath("/configuracion");
     return r.ok ? { ok: true, mensaje: "Conexión con Meta guardada. Ahora pulsa «Probar conexión»." } : { ok: false, mensaje: r.error };
   } catch (e) {

@@ -137,7 +137,7 @@ test("script: con píxel carga Meta, guarda la atribución y manda el id del eve
   assert.ok(con.includes("connect.facebook.net/en_US/fbevents.js"));
   assert.ok(con.includes("trackSingle"));
   assert.ok(con.includes("eventID"));
-  assert.ok(con.includes("machea_atrib_v1"));
+  assert.ok(con.includes("machea_atrib_") && con.includes('V.leer("v1")'));
   assert.ok(con.includes("_fbp") && con.includes("_fbc"));
   new Function(con); // el script es JavaScript válido
   const sin = scriptDeCaptacion({ urlDestino: "https://www.machea.co/crm/api/captar/aurora", empresa: "Aurora" });

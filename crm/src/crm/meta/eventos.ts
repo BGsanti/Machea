@@ -1,7 +1,7 @@
-import { and, eq } from "drizzle-orm";
+import { and, asc, desc, eq, gt, isNotNull, lte, ne, sql } from "drizzle-orm";
 import { bd } from "@/db/cliente";
-import { candidatos, metaConexiones, metaEnvios } from "@/db/esquema";
-import { enviarEventos, eventoParaMeta, type Fetch, type FuenteAccion } from "./capi";
+import { candidatos, metaConexiones, metaEnvios, toquesLead } from "@/db/esquema";
+import { enviarEventos, eventoParaMeta, type Fetch, type FuenteAccion, type ResultadoMeta } from "./capi";
 import { conexionParaEnviar } from "./conexion";
 import type { Atribucion, NombreEvento } from "./tipos";
 
@@ -14,6 +14,9 @@ import type { Atribucion, NombreEvento } from "./tipos";
  *   LeadCaliente    → su valoración es «Caliente» (la que pone la llamada de Manuela)
  *   Schedule        → se agendó una visita o cita
  *   Purchase        → se cerró la venta (con su valor)
+ *
+ * Si Meta no recibe un aviso, se reintenta solo (reintentarPendientes, desde el cron de la bandeja) hasta 7 días después, que
+ * es lo máximo que Meta acepta, siempre con la hora en que pasó de verdad.
  */
 
 // Empresas sin conexión: se recuerda 30 s para no consultar la base en cada cambio de cada lead.
@@ -23,6 +26,8 @@ export const olvidarSinConexion = (empresaId?: string) => (empresaId ? SIN_CONEX
 
 export interface OpcionesEvento {
   valor?: number | null;
+  /** La IP de la persona, solo en el momento en que llena el formulario: ayuda a Meta a reconocerla y no se guarda. */
+  ip?: string | null;
   /** Para reintentos y pruebas. */
   http?: Fetch;
   ahora?: Date;
@@ -30,6 +35,71 @@ export interface OpcionesEvento {
 
 const eventIdDe = (nombre: NombreEvento, candidatoId: string, atribucion?: Atribucion | null) =>
   nombre === "Lead" && atribucion?.event_id ? atribucion.event_id : `${nombre.toLowerCase()}-${candidatoId}`;
+
+type Lead = typeof candidatos.$inferSelect;
+const SIETE_DIAS_MS = 7 * 24 * 3_600_000;
+const MINUTO = 60_000;
+/** Cuánto esperar después de cada intento fallido. */
+const ESPERAS = [5, 30, 120, 360, 720].map((m) => m * MINUTO);
+/** Errores que no se arreglan esperando: token vencido, píxel equivocado o sin permiso. Se reactivan al guardar la conexión. */
+const DE_CONEXION = new Set([10, 100, 190, 200, 803]);
+
+function proximoIntento(r: ResultadoMeta, intentos: number, momento: Date, ahora: Date): Date | null {
+  if (r.ok || (r.codigo !== undefined && DE_CONEXION.has(r.codigo))) return null;
+  const cuando = new Date(ahora.getTime() + ESPERAS[Math.min(intentos, ESPERAS.length) - 1]!);
+  return cuando.getTime() - momento.getTime() < SIETE_DIAS_MS ? cuando : null;
+}
+
+function armar(c: Lead, nombre: NombreEvento, eventId: string, momento: Date, o: { valor?: number | null; ip?: string | null; ahora?: Date }) {
+  const a = (c.atribucion ?? null) as Atribucion | null;
+  // «website» exige la página y el navegador de la persona; sin los dos, Meta rechaza el evento.
+  const accion: FuenteAccion = nombre === "Lead" && a?.pagina && a.agente ? "website" : "system_generated";
+  // Un lead de un formulario instantáneo: con su lead_id, Meta sabe en qué quedó y optimiza hacia los que avanzan.
+  const leadId = a?.lead_id && /^\d{15,17}$/.test(a.lead_id) ? a.lead_id : null;
+  return eventoParaMeta(
+    {
+      nombre,
+      eventId,
+      momento,
+      accion,
+      url: a?.pagina ?? null,
+      valor: o.valor ?? null,
+      ...(leadId ? { propiedades: { event_source: "crm", lead_event_source: "Machea" } } : {}),
+      usuario: {
+        telefono: c.telefono,
+        correo: c.email,
+        nombre: c.nombre,
+        apellidos: c.apellidos,
+        ciudad: c.ciudad,
+        idExterno: c.id,
+        fbp: a?.fbp,
+        fbc: a?.fbc,
+        agente: a?.agente,
+        ip: accion === "website" ? o.ip : null,
+        leadId,
+      },
+    },
+    o.ahora,
+  );
+}
+
+/** Llegó solo por avisos de portales: la persona no autorizó que sus datos vayan a Meta (canales/portal.ts). */
+async function soloDePortal(empresaId: string, candidatoId: string): Promise<boolean> {
+  const db = await bd();
+  const de = and(eq(toquesLead.empresaId, empresaId), eq(toquesLead.candidatoId, candidatoId));
+  const [portal] = await db.select({ id: toquesLead.id }).from(toquesLead).where(and(de, eq(toquesLead.entrada, "portal"))).limit(1);
+  if (!portal) return false;
+  const [otro] = await db.select({ id: toquesLead.id }).from(toquesLead).where(and(de, ne(toquesLead.entrada, "portal"))).limit(1);
+  return !otro;
+}
+
+async function anotarEnConexion(empresaId: string, r: ResultadoMeta): Promise<void> {
+  const db = await bd();
+  await db
+    .update(metaConexiones)
+    .set(r.ok ? { ultimoEnvioEn: new Date(), ultimoError: null } : { ultimoError: r.error ?? "Error" })
+    .where(eq(metaConexiones.empresaId, empresaId));
+}
 
 export async function enviarEventoDeLead(empresaId: string, candidatoId: string, nombre: NombreEvento, o: OpcionesEvento = {}): Promise<void> {
   try {
@@ -42,54 +112,108 @@ export async function enviarEventoDeLead(empresaId: string, candidatoId: string,
     }
     const db = await bd();
     const [c] = await db.select().from(candidatos).where(and(eq(candidatos.id, candidatoId), eq(candidatos.empresaId, empresaId))).limit(1);
-    if (!c) return;
+    if (!c || (await soloDePortal(empresaId, candidatoId))) return;
 
-    const atribucion = (c.atribucion ?? null) as Atribucion | null;
-    const eventId = eventIdDe(nombre, candidatoId, atribucion);
-    // Cada evento sale una sola vez por lead (menos las compras, que pueden repetirse): si ya salió bien, no se repite.
+    const eventId = eventIdDe(nombre, candidatoId, c.atribucion as Atribucion | null);
+    // Cada evento sale una sola vez por lead (menos las compras, que pueden repetirse): si ya salió bien o está en la cola de
+    // reintentos, no se repite.
     if (nombre !== "Purchase") {
       const [previo] = await db
         .select({ id: metaEnvios.id })
         .from(metaEnvios)
-        .where(and(eq(metaEnvios.candidatoId, candidatoId), eq(metaEnvios.evento, nombre), eq(metaEnvios.estado, "ok")))
+        .where(and(eq(metaEnvios.candidatoId, candidatoId), eq(metaEnvios.evento, nombre), sql`(${metaEnvios.estado} = 'ok' or ${metaEnvios.proximoIntentoEn} is not null)`))
         .limit(1);
       if (previo) return;
     }
 
-    const accion: FuenteAccion = nombre === "Lead" && atribucion?.pagina ? "website" : "system_generated";
-    const ev = eventoParaMeta(
-      {
-        nombre,
-        eventId,
-        // El lead se cuenta desde que llegó; lo demás, desde ahora.
-        momento: nombre === "Lead" ? c.creadoEn : (o.ahora ?? new Date()),
-        accion,
-        url: atribucion?.pagina ?? null,
-        valor: o.valor ?? null,
-        usuario: {
-          telefono: c.telefono,
-          correo: c.email,
-          nombre: c.nombre,
-          apellidos: c.apellidos,
-          ciudad: c.ciudad,
-          idExterno: c.id,
-          fbp: atribucion?.fbp,
-          fbc: atribucion?.fbc,
-          agente: atribucion?.agente,
-        },
-      },
-      o.ahora,
-    );
-    const r = await enviarEventos({ pixelId: conexion.pixelId, token: conexion.token, eventos: [ev], http: o.http });
-    await db.insert(metaEnvios).values({ empresaId, candidatoId, evento: nombre, eventId, estado: r.ok ? "ok" : "error", detalle: r.ok ? (r.trazaId ?? null) : (r.error ?? "Error") });
-    await db
-      .update(metaConexiones)
-      .set(r.ok ? { ultimoEnvioEn: new Date(), ultimoError: null } : { ultimoError: r.error ?? "Error" })
-      .where(eq(metaConexiones.empresaId, empresaId));
+    const ahora = o.ahora ?? new Date();
+    // El lead se cuenta desde que llegó; lo demás, desde ahora.
+    const momento = nombre === "Lead" ? c.creadoEn : ahora;
+    const r = await enviarEventos({ pixelId: conexion.pixelId, token: conexion.token, eventos: [armar(c, nombre, eventId, momento, o)], http: o.http });
+    await db.insert(metaEnvios).values({
+      empresaId,
+      candidatoId,
+      evento: nombre,
+      eventId,
+      estado: r.ok ? "ok" : "error",
+      detalle: r.ok ? (r.trazaId ?? null) : (r.error ?? "Error"),
+      momento,
+      valor: o.valor ?? null,
+      proximoIntentoEn: proximoIntento(r, 1, momento, ahora),
+    });
+    await anotarEnConexion(empresaId, r);
   } catch (e) {
     // Una falla aquí (base sin migrar, red) no puede afectar al lead ni a quien lo está guardando.
     console.error("[meta] no se pudo enviar el evento", nombre, e instanceof Error ? e.message : e);
   }
+}
+
+/** Vuelve a mandar lo que Meta no recibió y ya le toca. Lo llama el cron de la bandeja cada pocos minutos. */
+export async function reintentarPendientes(o: { http?: Fetch; ahora?: Date; limite?: number; topeMs?: number } = {}): Promise<{ enviados: number; fallidos: number }> {
+  const db = await bd();
+  const ahora = o.ahora ?? new Date();
+  const fin = Date.now() + (o.topeMs ?? 20_000);
+  const cuenta = { enviados: 0, fallidos: 0 };
+  const debidos = await db
+    .select({ id: metaEnvios.id })
+    .from(metaEnvios)
+    .where(and(isNotNull(metaEnvios.proximoIntentoEn), lte(metaEnvios.proximoIntentoEn, ahora)))
+    .orderBy(asc(metaEnvios.proximoIntentoEn))
+    .limit(o.limite ?? 40);
+  for (const { id } of debidos) {
+    if (Date.now() > fin) break;
+    // Se toma la fila corriendo su próximo intento: dos crones a la vez no mandan lo mismo dos veces.
+    const [f] = await db
+      .update(metaEnvios)
+      .set({ proximoIntentoEn: new Date(ahora.getTime() + 10 * MINUTO), intentos: sql`${metaEnvios.intentos} + 1` })
+      .where(and(eq(metaEnvios.id, id), lte(metaEnvios.proximoIntentoEn, ahora)))
+      .returning();
+    if (!f) continue;
+    const momento = f.momento ?? f.creadoEn;
+    const dejar = (detalle: string | null) => db.update(metaEnvios).set({ proximoIntentoEn: null, ...(detalle ? { detalle } : {}) }).where(eq(metaEnvios.id, id));
+    const conexion = await conexionParaEnviar(f.empresaId);
+    const [c] = f.candidatoId ? await db.select().from(candidatos).where(and(eq(candidatos.id, f.candidatoId), eq(candidatos.empresaId, f.empresaId))).limit(1) : [];
+    if (!conexion || !c) {
+      await dejar(null);
+      continue;
+    }
+    if (ahora.getTime() - momento.getTime() >= SIETE_DIAS_MS) {
+      await dejar("Pasaron 7 días: Meta ya no lo acepta.");
+      continue;
+    }
+    const valor = f.valor == null ? null : Number(f.valor);
+    const r = await enviarEventos({ pixelId: conexion.pixelId, token: conexion.token, eventos: [armar(c, f.evento as NombreEvento, f.eventId, momento, { valor, ahora })], http: o.http });
+    await db
+      .update(metaEnvios)
+      .set({ estado: r.ok ? "ok" : "error", detalle: r.ok ? (r.trazaId ?? null) : (r.error ?? "Error"), proximoIntentoEn: proximoIntento(r, f.intentos, momento, ahora) })
+      .where(eq(metaEnvios.id, id));
+    await anotarEnConexion(f.empresaId, r);
+    if (r.ok) cuenta.enviados++;
+    else cuenta.fallidos++;
+  }
+  return cuenta;
+}
+
+/** Al guardar un píxel o un token nuevo: lo que falló en los últimos 7 días vuelve a la cola. */
+export async function reactivarFallidos(empresaId: string): Promise<void> {
+  const db = await bd();
+  const hace7 = new Date(Date.now() - SIETE_DIAS_MS);
+  await db
+    .update(metaEnvios)
+    .set({ proximoIntentoEn: new Date() })
+    .where(and(eq(metaEnvios.empresaId, empresaId), eq(metaEnvios.estado, "error"), isNotNull(metaEnvios.candidatoId), gt(sql`coalesce(${metaEnvios.momento}, ${metaEnvios.creadoEn})`, hace7)));
+}
+
+/** El lead del que salió un contacto: así una cita agendada después de convertirlo también le cuenta a su anuncio. */
+export async function leadDelContacto(empresaId: string, contactoId: string): Promise<string | null> {
+  const db = await bd();
+  const [c] = await db
+    .select({ id: candidatos.id })
+    .from(candidatos)
+    .where(and(eq(candidatos.empresaId, empresaId), eq(candidatos.contactoConvertidoId, contactoId)))
+    .orderBy(desc(candidatos.creadoEn))
+    .limit(1);
+  return c?.id ?? null;
 }
 
 /** Guarda de dónde vino el lead (utm, fbclid, cookies del píxel) para unirlo luego con su anuncio. */

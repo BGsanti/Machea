@@ -1,10 +1,12 @@
 "use server";
 
+import { headers } from "next/headers";
 import { bd } from "@/db/cliente";
 import { conEmpresa } from "@/db/contexto";
 import { enviosFormulario } from "@/db/esquema";
 import { avisarAdminsDelLead, guardarLead } from "./lead";
 import { llamadaDesdeFormulario } from "../quiz/match";
+import { limpiarAtribucion, type Atribucion } from "../meta/tipos";
 import { contarEnvios, edadDelToken, formularioPorSlug, huellaDe, ipDelVisitante, type FormularioPublico } from "./datos";
 import { validarEnvio, type EnvioValido } from "./validar";
 
@@ -29,6 +31,8 @@ export async function enviarFormulario(
   valores: Record<string, string>,
   autoriza: boolean,
   trampa: string,
+  /** De dónde vino la visita (src/crm/canales/visita.ts). Es del navegador: se limpia y nunca decide si el lead entra. */
+  visita?: unknown,
 ): Promise<ResultadoEnvio> {
   // Un robot llena el campo escondido: se le responde que todo salió bien y no se guarda nada.
   if (trampa) return { ok: true };
@@ -49,8 +53,9 @@ export async function enviarFormulario(
   const r = validarEnvio(form.config, valores, autoriza);
   if (r.errores) return { ok: false, mensaje: "Revisa las preguntas marcadas.", errores: r.errores };
 
+  const atribucion = limpiarAtribucion({ ...(visita && typeof visita === "object" ? visita : {}), agente: (await headers()).get("user-agent") });
   try {
-    await conEmpresa(form.empresaId, () => registrar(form, r.envio, ipHash, autoriza));
+    await conEmpresa(form.empresaId, () => registrar(form, r.envio, ipHash, autoriza, atribucion, ip));
   } catch (e) {
     console.error("[formularios] no se pudo guardar un envío:", e);
     return { ok: false, mensaje: "No pudimos guardar tus datos. Intenta de nuevo en un momento." };
@@ -60,9 +65,9 @@ export async function enviarFormulario(
   return { ok: true };
 }
 
-async function registrar(form: FormularioPublico, envio: EnvioValido, ipHash: string, autoriza: boolean): Promise<string> {
+async function registrar(form: FormularioPublico, envio: EnvioValido, ipHash: string, autoriza: boolean, atribucion: Atribucion, ip: string): Promise<string> {
   const db = await bd();
-  const { candidatoId, nuevo } = await guardarLead(form.empresaId, envio, form.nombre);
+  const { candidatoId, nuevo } = await guardarLead(form.empresaId, envio, form.nombre, { entrada: "formulario", atribucion, ip });
   await db.insert(enviosFormulario).values({
     empresaId: form.empresaId,
     formularioId: form.id,

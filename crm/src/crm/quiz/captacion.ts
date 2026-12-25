@@ -1,6 +1,7 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { z } from "zod";
 import { CAMPO_LLAMADA } from "../formularios/plantillas";
+import { JS_VISITA } from "../canales/visita";
 import { partirNombre, type EnvioValido, type RespuestaForm } from "../formularios/validar";
 
 /**
@@ -124,7 +125,7 @@ export function scriptDeCaptacion(opciones: { urlDestino: string; empresa: strin
   const pixel = opciones.pixel && /^\d{10,20}$/.test(opciones.pixel) ? opciones.pixel : "";
   const cfg = JSON.stringify({ url: opciones.urlDestino, texto: textoDeAutorizacion(opciones.empresa), pixel }).replace(/</g, "\\u003c");
   return `/* Machea · captación de leads de ${opciones.empresa.replace(/[^\p{L}\p{N} .,&-]/gu, "")}. Pega este script una vez en tu sitio. */
-(function () {
+${JS_VISITA}(function () {
   "use strict";
   var CFG = ${cfg};
   var yo = document.currentScript;
@@ -137,37 +138,9 @@ export function scriptDeCaptacion(opciones: { urlDestino: string; empresa: strin
 
   // --- Atribución y píxel de Meta (solo si la empresa conectó su píxel en el CRM y no se pidió data-sin-pixel) -----------
   var PIXEL = yo.getAttribute("data-sin-pixel") === null ? CFG.pixel : "";
-  var LLAVE = "machea_atrib_v1";
-  function galleta(n) { var p = document.cookie.split("; "); for (var i = 0; i < p.length; i++) { var kv = p[i].split("="); if (kv[0] === n) { try { return decodeURIComponent(kv.slice(1).join("=")); } catch (e) { return ""; } } } return ""; }
-  function atribucion() {
-    var a = {}, q = {};
-    try { a = JSON.parse(localStorage.getItem(LLAVE) || "{}") || {}; } catch (e) { a = {}; }
-    if (a.t && Date.now() - a.t > 30 * 86400000) a = {};
-    try { var u = new URLSearchParams(location.search); ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term", "fbclid"].forEach(function (k) { var v = u.get(k); if (v) q[k] = v.slice(0, 200); }); } catch (e) {}
-    for (var k in q) a[k] = q[k];
-    if (!a.t) { a.t = Date.now(); a.referente = (document.referrer || "").slice(0, 500); }
-    try { localStorage.setItem(LLAVE, JSON.stringify(a)); } catch (e) {}
-    // Si llegó de un anuncio (fbclid) y el píxel todavía no puso su cookie _fbc, se arma igual que lo hace Meta.
-    if (a.fbclid && !galleta("_fbc")) { try { document.cookie = "_fbc=fb.1." + Date.now() + "." + encodeURIComponent(a.fbclid) + ";max-age=7776000;path=/;SameSite=Lax"; } catch (e) {} }
-    return a;
-  }
-  var ATRIB = atribucion();
-  function nuevoId() { try { if (window.crypto && crypto.randomUUID) return crypto.randomUUID(); } catch (e) {} return "m" + Date.now().toString(36) + Math.random().toString(36).slice(2, 10); }
-  function iniciarPixel() {
-    if (!PIXEL) return;
-    try {
-      var propio = false;
-      if (!window.fbq) {
-        !function (f, b, e, v, n, t, s) { if (f.fbq) return; n = f.fbq = function () { n.callMethod ? n.callMethod.apply(n, arguments) : n.queue.push(arguments); }; if (!f._fbq) f._fbq = n; n.push = n; n.loaded = !0; n.version = "2.0"; n.queue = []; t = b.createElement(e); t.async = !0; t.src = v; s = b.getElementsByTagName(e)[0]; s.parentNode.insertBefore(t, s); }(window, document, "script", "https://connect.facebook.net/en_US/fbevents.js");
-        propio = true;
-      }
-      var ya = false;
-      try { var ps = (window.fbq.getState && window.fbq.getState().pixels) || []; for (var i = 0; i < ps.length; i++) if (String(ps[i].id) === PIXEL) ya = true; } catch (e) {}
-      if (!ya) { window.fbq("init", PIXEL); window.fbq("trackSingle", PIXEL, "PageView"); }
-      void propio;
-    } catch (e) {}
-  }
-  iniciarPixel();
+  var V = window.MacheaVisita;
+  V.leer("v1");
+  V.pixel(PIXEL);
 
   function etiquetaDe(el) {
     var t = [el.name, el.id, el.placeholder, el.getAttribute("aria-label")];
@@ -214,9 +187,8 @@ export function scriptDeCaptacion(opciones: { urlDestino: string; empresa: strin
       var d = r.datos; d.autoriza = true; d.texto_autorizacion = propia ? CFG.texto : etiquetaDe(r.casilla).slice(0, 700);
       if (interes) d.interes = interes; if (llamar) d.llamar = true;
       // Meta: el mismo id en el píxel del navegador y en el aviso del servidor para que cuente UN solo Lead.
-      d.event_id = nuevoId(); d.fbp = galleta("_fbp"); d.fbc = galleta("_fbc");
-      for (var k in ATRIB) if (k !== "t" && ATRIB[k] && !d[k]) d[k] = ATRIB[k];
-      if (PIXEL && window.fbq) { try { window.fbq("trackSingle", PIXEL, "Lead", {}, { eventID: d.event_id }); } catch (e) {} }
+      var visto = V.leer("v1"); for (var k in visto) if (visto[k] && !d[k]) d[k] = visto[k];
+      d.event_id = V.id(); V.lead(PIXEL, d.event_id);
       try { fetch(CFG.url, { method: "POST", headers: { "Content-Type": "text/plain;charset=UTF-8" }, body: JSON.stringify(d), keepalive: true, mode: "cors" }).catch(function () {}); } catch (e) {}
     }, true);
   }

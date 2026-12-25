@@ -239,10 +239,13 @@
           return { id: String(id), nombre: vm.nombre, score: typeof vm.score === 'number' ? vm.score : null };
         }),
         autorizacion: autorizacionRegistro(state),
+        // De qué anuncio o portal vino (lo define formulario.js del CRM). Sin él, el lead entra igual.
+        atribucion: window.GDF_CRM.visita ? window.GDF_CRM.visita() : undefined,
       }),
       signal: controller ? controller.signal : undefined,
     })
       .then(function (res) {
+        if (res.ok && window.GDF_CRM.leadEnviado) window.GDF_CRM.leadEnviado();
         return res.json().then(function (d) {
           if (!res.ok) {
             console.warn('[GDF/datos] el CRM no guardó el lead (' + res.status + '):', d && d.detail);

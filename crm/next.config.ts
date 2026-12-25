@@ -36,6 +36,13 @@ const politicaConFuentes = politica
   .replace("style-src 'self' 'unsafe-inline'", "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com")
   .replace("font-src 'self' data:", "font-src 'self' data: https://fonts.gstatic.com");
 
+// El píxel de Meta de la empresa, solo en las páginas públicas donde alguien deja sus datos (/f, /p y /c).
+const conPixel = (p: string) =>
+  p
+    .replace("script-src 'self' 'unsafe-inline'", "script-src 'self' 'unsafe-inline' https://connect.facebook.net")
+    .replace("img-src 'self' data: blob:", "img-src 'self' data: blob: https://www.facebook.com")
+    .replace("connect-src 'self'", "connect-src 'self' https://www.facebook.com https://connect.facebook.net");
+
 const config: NextConfig = {
   basePath,
   // Para las direcciones que arma el navegador a mano (por ejemplo el audio de una llamada): Next no les pone el basePath.
@@ -68,12 +75,16 @@ const config: NextConfig = {
         headers: produccion ? [...comunes, { key: "X-Frame-Options", value: "DENY" }, { key: "Content-Security-Policy", value: politica }] : comunes,
       },
       {
-        source: "/:ruta(c/.*|p/.*|formularios/marca)",
+        source: "/:ruta(c/.*|p/.*)",
+        headers: produccion ? [...comunes, { key: "X-Frame-Options", value: "DENY" }, { key: "Content-Security-Policy", value: conPixel(politicaConFuentes) }] : comunes,
+      },
+      {
+        source: "/formularios/marca",
         headers: produccion ? [...comunes, { key: "X-Frame-Options", value: "DENY" }, { key: "Content-Security-Policy", value: politicaConFuentes }] : comunes,
       },
       {
         source: "/f/:slug",
-        headers: produccion ? [...comunes, { key: "Content-Security-Policy", value: politicaFormularios }] : comunes,
+        headers: produccion ? [...comunes, { key: "Content-Security-Policy", value: conPixel(politicaFormularios) }] : comunes,
       },
     ];
   },

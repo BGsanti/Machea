@@ -1,3 +1,5 @@
+import { toquesDe } from "@/crm/canales/datos";
+import { empresaActual } from "@/db/empresa";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { puede } from "@/auth/permisos";
@@ -20,6 +22,7 @@ import { AccionesFicha } from "./acciones-ficha";
 import { NuevoRelacionado, PanelActividad } from "./actividad";
 import { TarjetaLlamadaManuela } from "./llamada-manuela";
 import { MiembrosCampana } from "./miembros";
+import { DeDondeVino } from "./de-donde-vino";
 import { RespuestasFormulario, type RespuestaFormulario } from "./respuestas-formulario";
 import { Pestanas } from "./pestanas";
 import { Ruta } from "./ruta";
@@ -122,6 +125,7 @@ export async function PaginaFicha({ app, objeto, id, usuarioId }: { app: string;
   const miembros = objeto === "campanas" ? await miembrosDe(id) : [];
   const llamadaManuela = personas.includes(objeto) ? await ultimaLlamadaManuela(id) : null;
   const detalleLlamada = llamadaManuela ? await detalleDeLlamada(llamadaManuela.llamadaId).catch(() => null) : null;
+  const toques = objeto === "candidatos" ? await toquesDe(await empresaActual(), id) : [];
   const campoRuta = def.campoRuta ? campoDe(def, def.campoRuta) : undefined;
 
   const panelRelacionado =
@@ -320,6 +324,7 @@ export async function PaginaFicha({ app, objeto, id, usuarioId }: { app: string;
       </div>
       {llamadaManuela ? <TarjetaLlamadaManuela llamada={llamadaManuela} detalle={detalleLlamada} /> : null}
       {objeto === "candidatos" && Array.isArray(fila.respuestas) ? <RespuestasFormulario respuestas={fila.respuestas as RespuestaFormulario[]} /> : null}
+      <DeDondeVino toques={toques} />
       <div className="rounded-xl border border-slate-200 bg-white shadow-sm">
         <Pestanas pestanas={pestanas} inicial={actividades ? "detalles" : undefined} />
       </div>

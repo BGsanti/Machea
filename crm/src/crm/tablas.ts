@@ -7,6 +7,7 @@ export const tablas: Record<string, PgTable> = {
   candidatos: t.candidatos,
   oportunidades: t.oportunidades,
   productos: t.productos,
+  canales: t.canales,
   proyectos: t.proyectos,
   inmuebles: t.inmuebles,
   "listas-precios": t.listasPrecios,

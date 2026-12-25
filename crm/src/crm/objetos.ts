@@ -1,3 +1,4 @@
+import { TIPOS_CANAL } from "./canales/tipos";
 import * as op from "./opciones";
 import type { Campo, DefObjeto, VistaLista } from "./tipos";
 
@@ -148,6 +149,11 @@ const camposCandidato: Campo[] = [
   { nombre: "numeroEmpleados", etiqueta: "Número de empleados", tipo: "numero", min: 0 },
   { nombre: "ingresosAnuales", etiqueta: "Ingresos anuales", tipo: "moneda", min: 0 },
   { nombre: "origen", etiqueta: "Origen del lead", tipo: "lista", opciones: op.origenesCandidato },
+  { nombre: "canalId", etiqueta: "Canal", tipo: "busqueda", objetoDestino: "canales", ayuda: "Por dónde llegó: Metrocuadrado, Meta Ads, WhatsApp…" },
+  { nombre: "canalMotivo", etiqueta: "Cómo lo sabemos", tipo: "texto", soloLectura: true },
+  { nombre: "campana", etiqueta: "Campaña", tipo: "texto", soloLectura: true },
+  { nombre: "conjunto", etiqueta: "Conjunto de anuncios", tipo: "texto", soloLectura: true },
+  { nombre: "anuncio", etiqueta: "Anuncio", tipo: "texto", soloLectura: true },
   { nombre: "sector", etiqueta: "Sector", tipo: "lista", opciones: op.sectores },
   { nombre: "convertido", etiqueta: "Convertido", tipo: "casilla", soloLectura: true },
   { nombre: "convertidoEn", etiqueta: "Fecha de conversión", tipo: "fechaHora", soloLectura: true },
@@ -175,13 +181,14 @@ const candidatos: DefObjeto = {
       titulo: "Contacto",
       campos: ["telefono", "email", { grupo: "Dirección", campos: ["pais", "calle", "ciudad", "estadoProvincia", "codigoPostal"] }],
     },
-    { titulo: "Segmento", campos: ["numeroEmpleados", "ingresosAnuales", "origen", "sector"] },
+    { titulo: "De dónde llegó", campos: ["canalId", "canalMotivo", "campana", "conjunto", "anuncio", "origen"] },
+    { titulo: "Segmento", campos: ["numeroEmpleados", "ingresosAnuales", "sector"] },
     { titulo: "Conversión", campos: ["convertido", "convertidoEn", "cuentaConvertidaId", "contactoConvertidoId", "oportunidadConvertidaId"] },
   ],
   // Alta rápida: solo lo que hace falta para no perder el lead. El resto (dirección, segmento, empresa...) se
   // completa después editándolo, si hace falta.
-  seccionesAlta: [{ titulo: "Nuevo lead", campos: [{ grupo: "Nombre completo", campos: ["nombre", "apellidos"] }, "telefono", "interes", "origen"] }],
-  columnas: ["nombre", "telefono", "valoracion", "estado", "origen", "email", "creadoEn", "propietarioId"],
+  seccionesAlta: [{ titulo: "Nuevo lead", campos: [{ grupo: "Nombre completo", campos: ["nombre", "apellidos"] }, "telefono", "interes", "canalId"] }],
+  columnas: ["nombre", "telefono", "valoracion", "estado", "canalId", "email", "creadoEn", "propietarioId"],
   vistas: [
     { id: "abiertos", etiqueta: "Todos los leads abiertos", orden: masNuevos, condiciones: [{ campo: "convertido", operador: "falso" }] },
     {
@@ -209,7 +216,7 @@ const candidatos: DefObjeto = {
   ],
   vistaPorDefecto: "abiertos",
   busqueda: ["nombre", "apellidos", "compania", "email", "telefono", "interes"],
-  camposResaltados: ["telefono", "email", "valoracion", "origen"],
+  camposResaltados: ["telefono", "email", "valoracion", "canalId"],
   campoRuta: "estado",
   campoKanban: "estado",
   actividades: true,
@@ -921,6 +928,33 @@ const proyectos: DefObjeto = {
   vacio: { titulo: "Carga tus proyectos", texto: "Los leads y los formularios pueden preguntar por un proyecto, y el asesor ve de cuál se trata." },
 };
 
+/** Por dónde llegan los leads. Se manejan en la pantalla Canales (/canales); aquí están para elegirlos y filtrar por ellos. */
+const canales: DefObjeto = {
+  api: "canales",
+  etiqueta: "Canal",
+  etiquetaPlural: "Canales",
+  genero: "m",
+  icono: "Share2",
+  color: "bg-teal-600",
+  camposNombre: ["nombre"],
+  campos: [
+    { nombre: "nombre", etiqueta: "Nombre", tipo: "texto", requerido: true },
+    { nombre: "tipo", etiqueta: "Tipo", tipo: "lista", opciones: Object.entries(TIPOS_CANAL).map(([valor, t]) => ({ valor, etiqueta: t.etiqueta })), requerido: true, porDefecto: "otro" },
+    { nombre: "activo", etiqueta: "Activo", tipo: "casilla", porDefecto: true },
+    { nombre: "codigo", etiqueta: "Código", tipo: "texto", soloLectura: true },
+    { nombre: "notas", etiqueta: "Notas", tipo: "areaTexto" },
+    ...sistema,
+  ],
+  secciones: [{ titulo: "Canal", campos: ["nombre", "tipo", "activo", "codigo", "notas"] }],
+  columnas: ["nombre", "tipo", "activo", "codigo", "creadoEn"],
+  vistas: [{ id: "activos", etiqueta: "Canales activos", condiciones: [{ campo: "activo", operador: "verdadero" }] }, todos("Todos los canales"), recientes],
+  vistaPorDefecto: "activos",
+  busqueda: ["nombre"],
+  camposResaltados: ["tipo", "activo", "codigo"],
+  acciones: { nuevo: true },
+  vacio: { titulo: "Por dónde llegan tus leads", texto: "Los canales conocidos aparecen solos cuando llega el primer lead por cada uno." },
+};
+
 const inmuebles: DefObjeto = {
   api: "inmuebles",
   etiqueta: "Inmueble",
@@ -981,6 +1015,7 @@ export const objetos: Record<string, DefObjeto> = Object.fromEntries(
     oportunidades,
     productos,
     proyectos,
+    canales,
     inmuebles,
     listasPrecios,
     entradasListaPrecios,

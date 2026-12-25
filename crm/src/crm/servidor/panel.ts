@@ -62,7 +62,7 @@ export interface ResumenPanel {
   serie: { dia: string; total: number; aTiempo: number }[];
   porAsesor: FilaAsesor[];
   embudo: { estado: string; total: number }[];
-  porFuente: { origen: string | null; total: number; calientes: number; contactados: number }[];
+  porFuente: { canalId: string | null; nombre: string | null; total: number; calientes: number; contactados: number }[];
   atrasados: LeadAtrasado[];
   totalAtrasados: number;
 }
@@ -155,12 +155,12 @@ export async function resumenPanel(dias: Periodo, slaMinutos: number): Promise<R
     db.execute<{ estado: string; total: string }>(sql`
       select estado, count(*) as total from crm.candidatos
       where empresa_id = ${empresaId} and not convertido group by estado`),
-    db.execute<{ origen: string | null; total: string; calientes: string; contactados: string }>(sql`
-      select origen, count(*) as total, count(*) filter (where valoracion = 'caliente') as calientes,
-        count(*) filter (where primer_contacto_en is not null or estado <> 'nuevo') as contactados
-      from crm.candidatos
-      where empresa_id = ${empresaId} and creado_en >= now() - make_interval(days => (${dias})::int)
-      group by origen order by count(*) desc limit 8`),
+    db.execute<{ canal_id: string | null; nombre: string | null; total: string; calientes: string; contactados: string }>(sql`
+      select l.canal_id, k.nombre, count(*) as total, count(*) filter (where l.valoracion = 'caliente') as calientes,
+        count(*) filter (where l.primer_contacto_en is not null or l.estado <> 'nuevo') as contactados
+      from crm.candidatos l left join crm.canales k on k.id = l.canal_id and k.empresa_id = ${empresaId}
+      where l.empresa_id = ${empresaId} and l.creado_en >= now() - make_interval(days => (${dias})::int)
+      group by l.canal_id, k.nombre order by count(*) desc limit 8`),
     db.execute<{ id: string; nombre: string | null; apellidos: string; telefono: string | null; interes: string | null; asesor_id: string | null; asesor: string | null; minutos: string }>(sql`
       select c.id, c.nombre, c.apellidos, c.telefono, c.interes, c.propietario_id as asesor_id, u.name as asesor,
         extract(epoch from (now() - coalesce(c.asignado_en, c.creado_en))) / 60.0 as minutos
@@ -198,7 +198,7 @@ export async function resumenPanel(dias: Periodo, slaMinutos: number): Promise<R
       tareasVencidas: num(f.tareas_vencidas),
     })),
     embudo: embudo.rows.map((f) => ({ estado: f.estado, total: num(f.total) })),
-    porFuente: porFuente.rows.map((f) => ({ origen: f.origen, total: num(f.total), calientes: num(f.calientes), contactados: num(f.contactados) })),
+    porFuente: porFuente.rows.map((f) => ({ canalId: f.canal_id, nombre: f.nombre, total: num(f.total), calientes: num(f.calientes), contactados: num(f.contactados) })),
     atrasados: atrasados.rows.map((f) => ({
       id: f.id,
       nombre: [f.nombre, f.apellidos].filter((x) => x && x !== "(sin apellido)").join(" ") || "Sin nombre",

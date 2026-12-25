@@ -1,5 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { bd } from "@/db/cliente";
+import { asegurarCanalesBase } from "../canales/datos";
 import { carpetasTexto, configuracion, informes, listasPrecios, paneles } from "@/db/esquema";
 
 /** Datos mínimos de una empresa nueva: configuración, lista estándar, informes y paneles. */
@@ -9,6 +10,8 @@ export async function inicializarOrganizacion(usuarioId: string, empresaId: stri
     .insert(configuracion)
     .values({ empresaId, nombreEmpresa: empresa?.trim() || "Mi empresa", ...(perfil ? { perfil } : {}) })
     .onConflictDoNothing();
+
+  await asegurarCanalesBase(empresaId);
 
   const [estandar] = await db
     .select()

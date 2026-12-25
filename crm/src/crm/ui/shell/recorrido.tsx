@@ -31,6 +31,7 @@ export function pasosDe(rol: string, enPrueba: boolean): Paso[] {
     { id: "leads", icono: "UserPlus", objetivo: "leads", titulo: "Cada persona que llega", texto: "Todos los interesados en una lista: de dónde vinieron, qué respondieron y en qué punto van. Entra a uno para llamarlo, escribirle o agendar una visita." },
     { id: "citas", icono: "CalendarDays", objetivo: "citas", titulo: "Visitas y llamadas", texto: "Las citas con tus asesores, en un calendario. Cuando un lead agenda, aparece solo y con su ficha lista." },
     { id: "formularios", icono: "ClipboardList", objetivo: "formularios", titulo: "De dónde salen los leads", texto: "Tu formulario de match y el de cada proyecto ya están publicados. Y si tu sitio ya tiene uno, aquí lo conectas en dos minutos." },
+    { id: "canales", icono: "Share2", objetivo: "canales", titulo: "Por dónde llega cada lead", texto: "Pauta, portales, WhatsApp o tu sitio: aquí ves qué canal y qué campaña trae los leads que sí agendan, para poner la plata ahí." },
     { id: "configuracion", icono: "Settings", objetivo: "configuracion", titulo: "Tu empresa y tu equipo", texto: "Logo, colores, asesores y cómo se reparten los leads entre ellos." },
   ].filter((p) => enlacePermitido(rol, p.id));
   return [
