@@ -45,6 +45,7 @@ from api import agentes as agentes_mod
 from api import agentes_crm as agentes_crm_mod
 from api import admin as admin_mod
 from api import captacion as captacion_mod
+from api import webinar as webinar_mod
 from api import texto as texto_mod
 from api import cuentas as cuentas_mod
 from api import fuentes as fuentes_mod
@@ -99,6 +100,7 @@ from Model.prep import SMMLV as SMMLV_COP
 app.include_router(demo_mod.router)
 app.include_router(admin_mod.router)
 app.include_router(captacion_mod.router)
+app.include_router(webinar_mod.router)
 app.include_router(texto_mod.router)
 app.include_router(agentes_crm_mod.router)
 # Aprobación de cuentas de empresas desde /admin (login; ver design/login/CONTRATO_AUTH.md).
@@ -193,7 +195,7 @@ async def _cabeceras_y_limites(request: Request, call_next):
 
 def _origenes_permitidos() -> list[str]:
     """Quién puede llamar a la API desde un navegador: la landing y, si se agrega, lo de CORS_ORIGENES (coma)."""
-    base = ["https://www.machea.co", "https://machea.co", "https://my-project-orcin-chi.vercel.app"]
+    base = ["https://www.machea.co", "https://machea.co", "https://webinar.machea.co", "https://my-project-orcin-chi.vercel.app"]
     extra = [o.strip().rstrip("/") for o in os.environ.get("CORS_ORIGENES", "").split(",") if o.strip()]
     return base + [o for o in extra if o not in base]
 

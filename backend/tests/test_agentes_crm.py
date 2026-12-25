@@ -223,7 +223,9 @@ class AvisoAlCrm(unittest.TestCase):
         def abrir(*a, **k):
             raise OSError("sin red")
 
-        self.assertFalse(agentes_crm._avisar_al_crm(CUENTA, "listo", abrir=abrir))
+        esperas = []                       # sin esto la prueba esperaba de verdad 2 + 10 + 30 segundos
+        self.assertFalse(agentes_crm._avisar_al_crm(CUENTA, "listo", abrir=abrir, dormir=esperas.append))
+        self.assertEqual(esperas, [2, 10, 30])
 
 
 if __name__ == "__main__":
