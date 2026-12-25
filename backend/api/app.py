@@ -44,6 +44,7 @@ from api import acceso as acceso_mod
 from api import agentes as agentes_mod
 from api import agentes_crm as agentes_crm_mod
 from api import admin as admin_mod
+from api import asistente as asistente_mod
 from api import captacion as captacion_mod
 from api import webinar as webinar_mod
 from api import texto as texto_mod
@@ -102,6 +103,7 @@ app.include_router(admin_mod.router)
 app.include_router(captacion_mod.router)
 app.include_router(webinar_mod.router)
 app.include_router(texto_mod.router)
+app.include_router(asistente_mod.router)
 app.include_router(agentes_crm_mod.router)
 # Aprobación de cuentas de empresas desde /admin (login; ver design/login/CONTRATO_AUTH.md).
 # Sin almacén de la nube conectado responde 503 `no_disponible`.

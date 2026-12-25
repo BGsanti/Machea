@@ -14,7 +14,7 @@ Pantalla **Conexiones** del CRM (`/crm/conexiones`). Tres cosas: leads de Facebo
 Las empresas clientes no crean nada: tocan «Conectar Facebook», eligen sus páginas y vuelven.
 
 1. En developers.facebook.com, crear una app de tipo Empresa, ligada al portafolio comercial de Machea **verificado**.
-2. Agregar «Inicio de sesión con Facebook para empresas» y crear una configuración con token de usuario y estos permisos: `pages_show_list`, `pages_read_engagement`, `pages_manage_metadata`, `leads_retrieval`, `ads_management`.
+2. Agregar «Inicio de sesión con Facebook para empresas» y crear una configuración con token de usuario y estos permisos: `pages_show_list`, `pages_read_engagement`, `pages_manage_metadata`, `leads_retrieval`, `pages_manage_ads`, `ads_management`.
 3. URI de redirección: `https://www.machea.co/crm/api/facebook/volver`.
 4. Webhooks → Page → campo `leadgen`. Dirección: `https://www.machea.co/crm/api/facebook/webhook`. Token: el de `META_WEBHOOK_VERIFY_TOKEN`.
 5. Pedir acceso avanzado (revisión de la app) para esos permisos. Antes de la aprobación solo funciona con personas que tengan un rol en la app.

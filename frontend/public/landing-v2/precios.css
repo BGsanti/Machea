@@ -24,7 +24,10 @@
 .precios .plan-leads{margin:0 0 26px}
 /* Una etiqueta (p. ej. "Recomendado") va en la esquina y no empuja el botón: todos quedan al mismo nivel */
 .precios .plan-leads .tag{position:absolute;top:34px;right:30px}
-.precios .plan-ctas{margin:0}
+.precios .plan-ctas{margin:0;flex-direction:column;align-items:stretch}
+.precios .plan-pagar{display:block;width:fit-content;margin:6px auto 0;padding:8px 10px;font-size:15px;font-weight:600;color:#1f2c3d;text-decoration:underline;text-underline-offset:4px;text-decoration-color:rgba(31,44,61,.3)}
+.precios .plan-pagar:hover{color:#a92720;text-decoration-color:currentColor}
+.precios .plan-pagar:focus-visible{outline:3px solid #c9322a;outline-offset:2px;border-radius:8px}
 .precios .plan-ctas .btn{margin-top:0}
 
 .precios .plan-feats{
@@ -41,6 +44,7 @@
 
 @media (min-width:900px){
   .precios .plan{min-height:720px}
+  .precios .plan-price span{flex:0 0 100%} /* en los tres planes, para que los botones queden al mismo nivel */
 }
 
 /* Sin el botón de volver, el título necesita aire bajo el menú (el padding inline del HTML se pisa con !important) */

@@ -105,7 +105,7 @@
   ],
   "headers": [
     {
-      "source": "/((?!docs|admin|acceso|inicio|experiencia|anterior\\.html|crm|p/|c/).*)",
+      "source": "/((?!docs|\\.well-known|admin|acceso|inicio|experiencia|anterior\\.html|crm|p/|c/).*)",
       "headers": [
         {
           "key": "X-Content-Type-Options",
@@ -133,7 +133,7 @@
         },
         {
           "key": "Content-Security-Policy",
-          "value": "default-src 'self'; script-src 'self' 'sha256-K8CLifKgNULcVH1YihiB6J9eDon6bfK2ezLgXr0U6nY='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://machea-api.onrender.com; connect-src 'self' https://machea-api.onrender.com https://ndfsrstnzttbmcxukixw.supabase.co https://photon.komoot.io; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'; upgrade-insecure-requests"
+          "value": "default-src 'self'; script-src 'self' 'sha256-K8CLifKgNULcVH1YihiB6J9eDon6bfK2ezLgXr0U6nY='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://machea-api.onrender.com; connect-src 'self' https://machea-api.onrender.com https://ndfsrstnzttbmcxukixw.supabase.co https://photon.komoot.io; frame-src https://drive.google.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'; upgrade-insecure-requests"
         }
       ]
     },
