@@ -12,6 +12,21 @@
   html body #inicio .hero-foto,html body #inicio .hero-foto img{transform:none!important}
 }
 
+/* Video de la portada (video.js): horizontal en computador, vertical en celular. La portada se dibuja aquí, sin imagen. */
+@layer zip{
+  html body #inicio .hero-demo .video-frame{background:radial-gradient(60% 90% at 88% 100%,#ff6259 0,#ff625900 70%),radial-gradient(70% 80% at 8% 0,#3d5470 0,#3d547000 70%),#1b2737!important}
+  html body #inicio .video-frame:after{display:none!important}
+  html body #inicio .vp-texto{position:absolute;inset:0;z-index:1;display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;padding:clamp(20px,3.6vw,44px);color:#fff;pointer-events:none}
+  html body #inicio .vp-logo{width:clamp(118px,13vw,168px);height:auto}
+  html body #inicio .vp-texto span{max-width:15ch;font-size:clamp(1.35rem,3vw,2.3rem);font-weight:700;line-height:1.12;letter-spacing:-.02em;text-wrap:balance}
+  html body #inicio .video-frame .vplay{z-index:2;background:#fff!important;color:#c9322a!important;box-shadow:0 0 0 10px #ffffff2e,0 24px 50px -18px #000!important}
+  html body #inicio .video-frame iframe{position:absolute;inset:0;z-index:3;width:100%;height:100%;border:0;background:#000}
+  @media (max-width:760px){
+    html body #inicio .hero-demo .hero-video{max-width:330px!important}
+    html body #inicio .hero-demo .video-frame{aspect-ratio:9/16!important}
+  }
+}
+
 /* Nada se sale de la pantalla en celular (las tarjetas que entran desde un lado empujaban la página 24 px) */
 html,body{overflow-x:clip}
 /* Barra fija de abajo: «Empezar prueba gratis» cabe completo en pantallas de 375 y 360 px */

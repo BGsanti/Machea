@@ -1,6 +1,7 @@
 /* Machi, el asistente de la página (machi.js). Todo vive bajo .mc para no tocar el resto. */
 .mc{--t:118px;--base:16px;--lado:18px;--ph:0px;--teclado:0px;--navy:#1f2c3d;--coral:#c9322a;position:relative;z-index:47;font-family:inherit;color:var(--navy);visibility:hidden}
 .mc.mc-lista-ya{visibility:visible;transition:opacity .25s,visibility .25s}
+html.video-a-la-vista .mc:not(.mc-abierto){opacity:0;visibility:hidden}
 .mc *{box-sizing:border-box}
 .mc [hidden]{display:none!important}
 .mc button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
