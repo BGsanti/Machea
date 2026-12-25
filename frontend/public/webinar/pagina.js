@@ -70,7 +70,7 @@
   form.addEventListener('submit', function (ev) {
     ev.preventDefault(); var b = $('#enviar'), d = leer(); if (!d || b.disabled) return;
     var antes = b.textContent; b.disabled = true; b.textContent = 'Guardando…';
-    guardar(d).then(function (r) { listo(d, r.correo); }, function (e) { b.disabled = false; b.textContent = antes; mal(null, e.http ? e.message : 'No pudimos guardar tus datos. Intenta otra vez o escríbenos a equipo@machea.co.'); });
+    guardar(d).then(function (r) { listo(d, r.correo); }, function (e) { b.disabled = false; b.textContent = antes; mal(null, e.http ? e.message : 'No pudimos guardar tus datos. Intenta otra vez o escríbenos a direccion@machea.co.'); });
   });
   function listo(d, correo) {
     luz = 1; form.hidden = true;

@@ -36,6 +36,13 @@ services:
         sync: false
       - key: DEMO_SOLICITUDES_POR_IP_HORA   # demos con marca por conexión y hora (por defecto 12)
         sync: false
+      # --- Machi, el asistente de la página (api/asistente.py). Apagado hasta definir ANTHROPIC_API_KEY. ---
+      - key: ANTHROPIC_API_KEY          # SECRETA. Clave de la consola de Claude
+        sync: false
+      - key: ASISTENTE_MODELO           # por defecto claude-opus-5-6; claude-haiku-5-5 es el más barato
+        sync: false
+      - key: ASISTENTE_TOPE_DIA         # preguntas al día en total (por defecto 300)
+        sync: false
       # --- Panel de administración (/admin/ en el front). Apagado hasta definir ADMIN_PASSWORD. ---
       - key: ADMIN_PASSWORD             # 16+ caracteres; es la llave de entrada al panel
         sync: false

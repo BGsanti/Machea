@@ -11,3 +11,13 @@
   /* Edificios quietos: sin acercamiento al bajar */
   html body #inicio .hero-foto,html body #inicio .hero-foto img{transform:none!important}
 }
+
+/* Nada se sale de la pantalla en celular (las tarjetas que entran desde un lado empujaban la página 24 px) */
+html,body{overflow-x:clip}
+/* Barra fija de abajo: «Empezar prueba gratis» cabe completo en pantallas de 375 y 360 px */
+@layer zip{
+  @media (max-width:480px){
+    html body .barra-cta .btn:not(#_){padding-inline:10px!important;font-size:.94rem!important;letter-spacing:-.01em!important;white-space:nowrap}
+    html body .barra-cta .btn:first-child:not(#_){flex:1.45 1 0!important}
+  }
+}

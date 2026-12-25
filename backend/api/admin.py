@@ -99,7 +99,7 @@ VARIABLES = [
     ("CORREO_EQUIPO", "opcional", "A dónde avisa cada demo solicitada"),
     ("DAPTA_WHATSAPP_FLOW_URL", "opcional", "Seguimiento por WhatsApp tras una llamada no lograda"),
     ("LIMITE_TELEFONOS_EXENTOS", "opcional", "Teléfonos del equipo que no se topan (pruebas)"),
-    ("ANTHROPIC_API_KEY", "opcional", "Comprueba la conexión con Claude si Machea llega a usarlo"),
+    ("ANTHROPIC_API_KEY", "opcional", "Enciende a Machi, el asistente de la página, para lo que no está en su conocimiento"),
     ("OPENAI_API_KEY", "opcional", "Comprueba la conexión con OpenAI si Machea llega a usarlo"),
 ]
 

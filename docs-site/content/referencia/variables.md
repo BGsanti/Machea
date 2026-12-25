@@ -39,6 +39,15 @@ Aquí solo se documentan los **nombres** y para qué sirven, nunca los valores. 
 | `LLAMADA_INMEDIATA_CON_AUTORIZACION` | `1` deja que Manuela llame **ya**, también fuera del horario, a quien marcó la casilla aparte «llámame ahora». Apagada por defecto; encender solo con el visto bueno de legal y la migración `20261223120000` aplicada | No |
 | `CAPTACION_LLAMADAS_DIA` | Tope diario de llamadas de captación (por defecto 60) | No |
 
+### Machi, el asistente de la página
+
+| Variable | Para qué | Secreta |
+|---|---|:---:|
+| `ANTHROPIC_API_KEY` | Clave de Claude. Con ella Machi responde lo que no está en su lista de temas; sin ella, ofrece escribirle al equipo | Sí |
+| `ASISTENTE_MODELO` | Modelo de Claude (por defecto `claude-opus-5-6`; `claude-haiku-5-5` cuesta unas 40 veces menos) | No |
+| `ASISTENTE_TOPE_DIA` | Preguntas a Claude por día, entre todos (por defecto 300) | No |
+| `ASISTENTE_POR_IP_HORA` | Preguntas a Claude por conexión y hora (por defecto 20) | No |
+
 ### Cuentas y administración
 
 | Variable | Para qué | Secreta |
