@@ -5,11 +5,12 @@ import { crearAdministrador, iniciarSesion, type EstadoLogin } from "@/auth/acci
 import { claseInput, Etiqueta } from "@/ui/basicos";
 import { Boton } from "@/ui/boton";
 
-export function FormularioAcceso({ primeraVez }: { primeraVez: boolean }) {
+export function FormularioAcceso({ primeraVez, volver }: { primeraVez: boolean; volver?: string }) {
   const [estado, accion, pendiente] = useActionState<EstadoLogin, FormData>(primeraVez ? crearAdministrador : iniciarSesion, {});
   return (
     <form action={accion} className="mt-6 space-y-4">
       {estado.error ? <p className="rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">{estado.error}</p> : null}
+      {volver ? <input type="hidden" name="volver" value={volver} /> : null}
       {primeraVez ? (
         <>
           <div>

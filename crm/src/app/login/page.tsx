@@ -9,7 +9,7 @@ import { FormularioAcceso } from "./formulario";
 
 export const metadata: Metadata = { title: "Iniciar sesión" };
 
-export default async function Login() {
+export default async function Login({ searchParams }: { searchParams: Promise<{ volver?: string }> }) {
   // Con el login de Machea, esta pantalla no existe: se entra por /acceso/ de Machea.
   if (modoAuth() === "machea") redirect(`${urlMachea()}/acceso/?volver=${encodeURIComponent("/crm/")}`);
   if (await usuarioActual()) redirect("/");
@@ -27,7 +27,7 @@ export default async function Login() {
               ? "Es la primera vez que se abre el CRM. Esta cuenta podrá crear al resto de usuarios."
               : "Escribe tu correo y contraseña para continuar."}
           </p>
-          <FormularioAcceso primeraVez={primeraVez} />
+          <FormularioAcceso primeraVez={primeraVez} volver={(await searchParams).volver} />
         </div>
       </div>
     </main>

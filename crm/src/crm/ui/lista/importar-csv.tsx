@@ -6,12 +6,27 @@ import { claseInput } from "@/ui/basicos";
 import { Boton } from "@/ui/boton";
 import { Icono } from "@/ui/icono";
 import { Modal } from "@/ui/modal";
-import { asociarColumnas, faltanPorAsociar, leerListaCsv, LIMITES_IMPORTACION } from "../../importacion";
+import { tamanoDescomprimido } from "../../catalogo/zip";
+import { asociarColumnas, columnaDeLlegada, deHojaDeExcel, faltanPorAsociar, leerListaCsv, LIMITES_IMPORTACION, type Archivo } from "../../importacion";
 import { obtenerObjeto } from "../../objetos";
 import { importarRegistros, type ResultadoImportacion } from "../../servidor/acciones";
 import { camposFormulario } from "../../validacion";
 
-export function ImportarCsv({ objeto, alCerrar }: { objeto: string; alCerrar: () => void }) {
+/** El Excel se lee en el navegador: el archivo no sale del computador, solo las filas que se importan. */
+async function leerExcel(datos: Uint8Array<ArrayBuffer>): Promise<Archivo> {
+  const malo = { error: "No pudimos leer este Excel. Guárdalo de nuevo como .xlsx o como CSV." };
+  const pesa = tamanoDescomprimido(datos);
+  if (datos.byteLength > LIMITES_IMPORTACION.bytes || pesa === null || pesa > 80 * 1024 * 1024) return malo;
+  try {
+    const { readSheet } = await import("read-excel-file/browser");
+    return deHojaDeExcel(await readSheet(new Blob([datos])));
+  } catch {
+    return malo;
+  }
+}
+
+/** `de`: el CRM de donde sale la lista, cuando se llega desde Conexiones. */
+export function ImportarCsv({ objeto, de, alCerrar }: { objeto: string; de?: string; alCerrar: () => void }) {
   const def = obtenerObjeto(objeto)!;
   const campos = camposFormulario(def).filter((c) => c.tipo !== "polimorfico");
   const [cabeceras, setCabeceras] = useState<string[]>([]);
@@ -21,10 +36,13 @@ export function ImportarCsv({ objeto, alCerrar }: { objeto: string; alCerrar: ()
   const [error, setError] = useState<string | null>(null);
   const [avance, setAvance] = useState(0);
   const [pendiente, iniciar] = useTransition();
+  const [deAntes, setDeAntes] = useState(Boolean(de));
+  const [llegada, setLlegada] = useState("");
 
   const leerArchivo = async (archivo: File) => {
     setResultado(null);
-    const r = leerListaCsv(new Uint8Array(await archivo.arrayBuffer()));
+    const datos = new Uint8Array(await archivo.arrayBuffer());
+    const r = datos[0] === 0x50 && datos[1] === 0x4b ? await leerExcel(datos) : leerListaCsv(datos);
     if ("error" in r) {
       setError(r.error);
       setCabeceras([]);
@@ -35,18 +53,19 @@ export function ImportarCsv({ objeto, alCerrar }: { objeto: string; alCerrar: ()
     setCabeceras(r.columnas);
     setFilas(r.filas);
     setMapa(asociarColumnas(campos, r.columnas));
+    setLlegada(columnaDeLlegada(r.columnas));
   };
 
   // Por lotes: una lista larga avanza a la vista y, si se corta la conexión, lo ya importado queda guardado.
   const importar = () =>
     iniciar(async () => {
-      const convertidas = filas.map((f) => Object.fromEntries(Object.entries(mapa).filter(([, h]) => h).map(([campo, h]) => [campo, f[h] ?? ""])));
+      const convertidas = filas.map((f) => Object.fromEntries(Object.entries(mapa).filter(([, h]) => h).map(([campo, h]) => [campo, f[h] ?? ""]).concat(deAntes && llegada ? [["llego", f[llegada] ?? ""]] : [])));
       const total: ResultadoImportacion = { ok: true, creados: 0, repetidos: 0, fallidos: [] };
       let corte: string | null = null;
       for (let i = 0; i < convertidas.length && !corte; i += LIMITES_IMPORTACION.porLote) {
         setAvance(i);
         try {
-          const r = await importarRegistros(objeto, convertidas.slice(i, i + LIMITES_IMPORTACION.porLote), i);
+          const r = await importarRegistros(objeto, convertidas.slice(i, i + LIMITES_IMPORTACION.porLote), i, deAntes && objeto === "candidatos" ? { de: de ?? "archivo" } : undefined);
           total.creados += r.creados;
           total.repetidos += r.repetidos;
           total.fallidos.push(...r.fallidos);
@@ -111,9 +130,9 @@ export function ImportarCsv({ objeto, alCerrar }: { objeto: string; alCerrar: ()
         <div className="space-y-4">
           <label className="flex cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-dashed border-slate-300 px-6 py-8 text-center hover:border-marca-600 hover:bg-marca-50/40">
             <Icono nombre="Upload" className="size-8 text-slate-400" />
-            <span className="mt-2 text-sm font-medium text-slate-700">Elige un archivo CSV</span>
+            <span className="mt-2 text-sm font-medium text-slate-700">Elige un archivo de Excel o CSV</span>
             <span className="text-xs text-slate-500">La primera fila debe tener los nombres de las columnas. Máximo 5.000 filas por archivo.</span>
-            <input type="file" accept=".csv,text/csv" className="sr-only" onChange={(e) => {
+            <input type="file" accept=".xlsx,.csv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" className="sr-only" onChange={(e) => {
                 const archivo = e.target.files?.[0];
                 e.target.value = ""; // así se puede volver a elegir el mismo archivo después de corregirlo
                 if (archivo) void leerArchivo(archivo);
@@ -121,6 +140,30 @@ export function ImportarCsv({ objeto, alCerrar }: { objeto: string; alCerrar: ()
           </label>
           {cabeceras.length ? (
             <>
+              {objeto === "candidatos" ? (
+                <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5">
+                  <label className="flex items-start gap-2 text-sm text-slate-700">
+                    <input type="checkbox" className="mt-0.5" checked={deAntes} onChange={(e) => setDeAntes(e.target.checked)} />
+                    <span>
+                      Son contactos de antes, no leads que acaban de llegar
+                      <span className="block text-xs text-slate-500">Entran como «Contactado» y no cuentan para el tiempo de respuesta de tu equipo.</span>
+                    </span>
+                  </label>
+                  {deAntes ? (
+                    <label className="mt-2 block text-xs text-slate-600">
+                      Fecha en que llegó cada uno
+                      <select value={llegada} onChange={(e) => setLlegada(e.target.value)} className={`${claseInput} mt-1`}>
+                        <option value="">(la lista no la trae)</option>
+                        {cabeceras.map((h) => (
+                          <option key={h} value={h}>
+                            {h}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  ) : null}
+                </div>
+              ) : null}
               <p className="text-sm text-slate-700">
                 {filas.length} filas leídas. Asocia cada campo con una columna del archivo:
               </p>

@@ -17,6 +17,8 @@ export function periodoDe(valor: unknown): Periodo {
 const num = (v: unknown): number => (v === null || v === undefined ? 0 : Number(v));
 const numONull = (v: unknown): number | null => (v === null || v === undefined ? null : Number(v));
 
+// Los contactos traídos de otro CRM (`migrado_de`) no son leads nuevos: contarlos aquí dañaría el tiempo de respuesta del equipo.
+
 /** Expresión SQL: cuándo empezó a correr el reloj de respuesta de un lead (cuando se le asignó o, si no, cuando entró). */
 const inicioReloj = sql`coalesce(asignado_en, creado_en)`;
 const minutosHastaContacto = sql`extract(epoch from (primer_contacto_en - coalesce(asignado_en, creado_en))) / 60.0`;
@@ -77,7 +79,7 @@ async function resumenDe(empresaId: string, sla: number, desdeDias: number, hast
       count(*) filter (where primer_contacto_en is not null and ${minutosHastaContacto} <= ${sla}) as en_tiempo,
       percentile_cont(0.5) within group (order by ${minutosHastaContacto}) filter (where primer_contacto_en is not null) as mediana
     from crm.candidatos
-    where empresa_id = ${empresaId}
+    where empresa_id = ${empresaId} and migrado_de is null
       and creado_en >= now() - make_interval(days => (${desdeDias})::int)
       and creado_en < now() - make_interval(days => (${hastaDias})::int)`);
   const f = r.rows[0]!;
@@ -113,7 +115,7 @@ export async function resumenPanel(dias: Periodo, slaMinutos: number): Promise<R
         select (creado_en at time zone ${ZONA_HORARIA})::date as dia, count(*) as total,
           count(*) filter (where primer_contacto_en is not null and ${minutosHastaContacto} <= ${slaMinutos}) as a_tiempo
         from crm.candidatos
-        where empresa_id = ${empresaId} and creado_en >= now() - make_interval(days => (${dias + 1})::int) group by 1
+        where empresa_id = ${empresaId} and migrado_de is null and creado_en >= now() - make_interval(days => (${dias + 1})::int) group by 1
       ) c on c.dia = d::date
       order by d`),
     db.execute<{
@@ -131,7 +133,7 @@ export async function resumenPanel(dias: Periodo, slaMinutos: number): Promise<R
           count(*) filter (where primer_contacto_en is not null and ${minutosHastaContacto} <= ${slaMinutos}) as en_tiempo,
           percentile_cont(0.5) within group (order by ${minutosHastaContacto}) filter (where primer_contacto_en is not null) as mediana
         from crm.candidatos
-        where empresa_id = ${empresaId} and creado_en >= now() - make_interval(days => (${dias})::int)
+        where empresa_id = ${empresaId} and migrado_de is null and creado_en >= now() - make_interval(days => (${dias})::int)
         group by propietario_id
       ) l on l.propietario_id = u.id
       left join (
@@ -159,7 +161,7 @@ export async function resumenPanel(dias: Periodo, slaMinutos: number): Promise<R
       select l.canal_id, k.nombre, count(*) as total, count(*) filter (where l.valoracion = 'caliente') as calientes,
         count(*) filter (where l.primer_contacto_en is not null or l.estado <> 'nuevo') as contactados
       from crm.candidatos l left join crm.canales k on k.id = l.canal_id and k.empresa_id = ${empresaId}
-      where l.empresa_id = ${empresaId} and l.creado_en >= now() - make_interval(days => (${dias})::int)
+      where l.empresa_id = ${empresaId} and l.migrado_de is null and l.creado_en >= now() - make_interval(days => (${dias})::int)
       group by l.canal_id, k.nombre order by count(*) desc limit 8`),
     db.execute<{ id: string; nombre: string | null; apellidos: string; telefono: string | null; interes: string | null; asesor_id: string | null; asesor: string | null; minutos: string }>(sql`
       select c.id, c.nombre, c.apellidos, c.telefono, c.interes, c.propietario_id as asesor_id, u.name as asesor,
@@ -275,7 +277,7 @@ export async function datosMiDia(usuarioId: string, slaMinutos: number): Promise
         (select count(*) from crm.eventos e where e.empresa_id = ${empresaId} and e.propietario_id = ${usuarioId}
           and e.quien_objeto in ('candidatos', 'contactos') and e.creado_en >= now() - interval '7 days') as citas
       from crm.candidatos
-      where empresa_id = ${empresaId} and propietario_id = ${usuarioId} and creado_en >= now() - interval '7 days'`),
+      where empresa_id = ${empresaId} and migrado_de is null and propietario_id = ${usuarioId} and creado_en >= now() - interval '7 days'`),
     db.execute<{ n: string }>(sql`
       select count(*) as n from crm.candidatos
       where empresa_id = ${empresaId} and propietario_id = ${usuarioId} and not convertido and estado <> 'no_calificado'`),
@@ -333,7 +335,7 @@ export async function medidorRespuesta(usuarioId: string | null, slaMinutos: num
       count(*) filter (where primer_contacto_en is not null and ${minutosHastaContacto} <= ${slaMinutos}) as en_tiempo,
       percentile_cont(0.5) within group (order by ${minutosHastaContacto}) filter (where primer_contacto_en is not null) as mediana
     from crm.candidatos
-    where empresa_id = ${empresaId} ${dueno}
+    where empresa_id = ${empresaId} and migrado_de is null ${dueno}
       and (creado_en >= now() - interval '7 days' or (primer_contacto_en is null and not convertido and estado = 'nuevo'))`);
   // Arriba: además de los 7 días, los leads viejos que siguen sin contactar. Si no, el medidor decía «sin leads» mientras
   // la alerta de «sin contactar» (que no mira la fecha) mostraba los mismos leads atrasados.

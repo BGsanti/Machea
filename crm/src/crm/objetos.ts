@@ -141,6 +141,7 @@ const camposCandidato: Campo[] = [
   { nombre: "interes", etiqueta: "Interés", tipo: "texto", ayuda: "El proyecto, inmueble o producto por el que preguntó." },
   { nombre: "telefono", etiqueta: "Teléfono", tipo: "telefono" },
   { nombre: "email", etiqueta: "Correo electrónico", tipo: "email" },
+  { nombre: "noContactar", etiqueta: "No contactar", tipo: "casilla", ayuda: "La persona pidió que no la llamen ni le escriban." },
   { nombre: "pais", etiqueta: "País", tipo: "texto" },
   { nombre: "calle", etiqueta: "Calle", tipo: "texto" },
   { nombre: "ciudad", etiqueta: "Ciudad", tipo: "texto" },
@@ -179,7 +180,7 @@ const candidatos: DefObjeto = {
     },
     {
       titulo: "Contacto",
-      campos: ["telefono", "email", { grupo: "Dirección", campos: ["pais", "calle", "ciudad", "estadoProvincia", "codigoPostal"] }],
+      campos: ["telefono", "email", "noContactar", { grupo: "Dirección", campos: ["pais", "calle", "ciudad", "estadoProvincia", "codigoPostal"] }],
     },
     { titulo: "De dónde llegó", campos: ["canalId", "canalMotivo", "campana", "conjunto", "anuncio", "origen"] },
     { titulo: "Segmento", campos: ["numeroEmpleados", "ingresosAnuales", "sector"] },

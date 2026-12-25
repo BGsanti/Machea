@@ -78,7 +78,7 @@ export async function informeDeCanales(dias: number): Promise<InformeCanales> {
         coalesce(sum(o.importe), 0) as valor
       from crm.candidatos l
       left join crm.oportunidades o on o.id = l.oportunidad_convertida_id and o.empresa_id = ${empresaId} and o.etapa = 'cerrada_ganada'
-      where l.empresa_id = ${empresaId} and (l.creado_en at time zone ${ZONA_HORARIA})::date between ${desde} and ${hoy}
+      where l.empresa_id = ${empresaId} and l.migrado_de is null and (l.creado_en at time zone ${ZONA_HORARIA})::date between ${desde} and ${hoy}
       group by 1, 2, 3, 4`),
     db.execute<{ canal_id: string; total: string }>(sql`
       select canal_id, sum(total) as total from crm.clics_canal where empresa_id = ${empresaId} and dia between ${desde} and ${hoy} group by 1`),

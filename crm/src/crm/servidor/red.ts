@@ -30,7 +30,6 @@ for (const [red, prefijo] of [
 }
 for (const [red, prefijo] of [
   ["::", 127],
-  ["::ffff:0:0", 96],
   ["64:ff9b::", 96],
   ["100::", 64],
   ["2001:db8::", 32],
@@ -41,7 +40,9 @@ for (const [red, prefijo] of [
   privadas.addSubnet(red, prefijo, "ipv6");
 }
 
-function esPrivada(ip: string): boolean {
+// Sin ::ffff:0:0/96 (IPv4 escrita como IPv6): Node compara las IPv4 contra esa red y todas quedaban como privadas, así que ninguna
+// conexión salía. No hace falta: una ::ffff:10.0.0.1 ya cae en las reglas de IPv4 de arriba.
+export function esPrivada(ip: string): boolean {
   const familia = isIP(ip);
   if (familia === 0) return true;
   return privadas.check(ip, familia === 4 ? "ipv4" : "ipv6");

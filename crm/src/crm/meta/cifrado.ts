@@ -1,16 +1,29 @@
-import { createCipheriv, createDecipheriv, createHash, randomBytes } from "node:crypto";
+import { createCipheriv, createDecipheriv, createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 
 /**
- * Cifrado del token de la API de Conversiones de cada empresa (AES-256-GCM). El token nunca se guarda en claro ni se
- * devuelve al navegador. La clave sale de META_CIFRADO_CLAVE (la misma del backend de Machea, si se quiere un solo
+ * Cifrado de las claves de cada empresa: el token de Meta y las de las conexiones externas (AES-256-GCM). Nunca se guardan en claro ni se
+ * devuelven al navegador. La clave sale de META_CIFRADO_CLAVE (la misma del backend de Machea, si se quiere un solo
  * secreto) o, si no existe, de AUTH_SECRET. Cambiar esa clave invalida los tokens guardados: hay que volver a pegarlos.
  */
 const PREFIJO = "v1";
 
-function clave(): Buffer {
-  const secreto = process.env.META_CIFRADO_CLAVE || process.env.AUTH_SECRET;
-  if (!secreto || secreto.length < 16) throw new Error("Falta META_CIFRADO_CLAVE (o AUTH_SECRET) para guardar el token de Meta.");
-  return createHash("sha256").update(`machea-meta-token:${secreto}`).digest();
+const secretoBase = () => process.env.META_CIFRADO_CLAVE || process.env.AUTH_SECRET || "";
+export const hayClaveDeCifrado = () => secretoBase().length >= 16;
+
+function secreto(): string {
+  if (!hayClaveDeCifrado()) throw new Error("Falta META_CIFRADO_CLAVE (o AUTH_SECRET) en el servidor para guardar las claves cifradas.");
+  return secretoBase();
+}
+
+const clave = () => createHash("sha256").update(`machea-meta-token:${secreto()}`).digest();
+
+/** Firma algo que sale del servidor y vuelve (un estado de OAuth, el id de un cliente): si lo cambian, se nota. `uso` separa las firmas. */
+export const firmar = (uso: string, texto: string): string => createHmac("sha256", `machea-firma:${uso}:${secreto()}`).update(texto).digest("base64url");
+
+export function firmaValida(uso: string, texto: string, firma: string): boolean {
+  const esperada = Buffer.from(firmar(uso, texto));
+  const recibida = Buffer.from(firma);
+  return esperada.length === recibida.length && timingSafeEqual(esperada, recibida);
 }
 
 export function cifrar(texto: string): string {

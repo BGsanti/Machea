@@ -53,6 +53,18 @@
       "destination": "https://machea-api.onrender.com/api/marca/leer"
     },
     {
+      "source": "/.well-known/oauth-protected-resource/crm/api/mcp",
+      "destination": "https://machea2.vercel.app/crm/.well-known/oauth-protected-resource"
+    },
+    {
+      "source": "/.well-known/oauth-authorization-server/crm",
+      "destination": "https://machea2.vercel.app/crm/.well-known/oauth-authorization-server"
+    },
+    {
+      "source": "/.well-known/openid-configuration/crm",
+      "destination": "https://machea2.vercel.app/crm/.well-known/openid-configuration"
+    },
+    {
       "source": "/crm",
       "destination": "https://machea2.vercel.app/crm"
     },
