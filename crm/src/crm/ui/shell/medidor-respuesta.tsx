@@ -18,7 +18,7 @@ export function TarjetaMedidor({ m }: { m: MedidorRespuesta }) {
           <span className="text-xs text-white">{m.pct === null ? "—" : `${m.pct}%`}</span>
         </Anillo>
         <div className="min-w-0 text-xs leading-snug">
-          <p className={clsx("font-medium", m.pct === null ? "text-riel-texto" : "text-white")}>{m.pct === null ? "Sin leads nuevos en 7 días" : "a tiempo en 7 días"}</p>
+          <p className={clsx("font-medium", m.pct === null ? "text-riel-texto" : "text-white")}>{m.pct === null ? "Nada que medir todavía" : "a tiempo en 7 días"}</p>
           <p className="text-riel-suave">{m.esperando > 0 ? `${m.esperando.toLocaleString("es-CO")} ${m.esperando === 1 ? "espera" : "esperan"} respuesta` : `Meta: ${m.slaMinutos} min`}</p>
         </div>
       </div>

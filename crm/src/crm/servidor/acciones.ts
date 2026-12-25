@@ -62,7 +62,7 @@ export async function eliminarRegistros(objeto: string, ids: string[]): Promise<
   try {
     const n = await repo.eliminar(objeto, ids);
     revalidatePath("/", "layout");
-    return { ok: true, mensaje: n === 1 ? `${def.etiqueta} eliminado.` : `${n} registros eliminados.` };
+    return { ok: true, mensaje: n === 1 ? `${def.etiqueta} eliminado.` : `${n} ${def.etiquetaPlural.toLowerCase()}: se eliminaron.` };
   } catch (e) {
     const texto = e instanceof Error && /foreign key|violates/i.test(e.message)
       ? "No se puede eliminar: otros registros dependen de este."
@@ -74,11 +74,12 @@ export async function eliminarRegistros(objeto: string, ids: string[]): Promise<
 export async function cambiarPropietario(objeto: string, ids: string[], propietarioId: string): Promise<EstadoAccion> {
   const usuario = await requerirPermiso("repartir");
   defObjeto(objeto);
-  if (!propietarioId) return { ok: false, mensaje: "Elige un usuario." };
+  if (!propietarioId) return { ok: false, mensaje: "Elige a una persona." };
   try {
     for (const id of ids) await repo.actualizar(objeto, id, { propietarioId }, usuario.id);
     revalidatePath("/", "layout");
-    return { ok: true, mensaje: `Propietario cambiado en ${ids.length} registro${ids.length === 1 ? "" : "s"}.` };
+    const n = ids.length;
+    return { ok: true, mensaje: objeto === "candidatos" ? (n === 1 ? "El lead cambió de asesor." : `${n} leads cambiaron de asesor.`) : `Propietario cambiado en ${n} registro${n === 1 ? "" : "s"}.` };
   } catch (e) {
     return mensajeError(e);
   }

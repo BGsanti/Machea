@@ -65,10 +65,10 @@ export function Avisos() {
         <div
           key={a.id}
           role={a.tipo === "error" ? "alert" : "status"}
-          className={`animate-deslizar pointer-events-auto flex w-max max-w-[min(36rem,100%)] flex-wrap items-center gap-x-3 gap-y-2 rounded-xl px-4 py-3 text-sm shadow-lg ${ESTILO[a.tipo].caja}`}
+          className={`animate-deslizar pointer-events-auto flex w-max max-w-[min(36rem,100%)] flex-wrap items-center gap-x-3 gap-y-2 rounded-xl px-4 py-3 sm:flex-nowrap text-sm shadow-lg ${ESTILO[a.tipo].caja}`}
         >
           <Icono nombre={ESTILO[a.tipo].icono} className={`size-4 shrink-0 ${ESTILO[a.tipo].color ?? ""}`} />
-          <span className="min-w-0 flex-1 basis-40">{a.texto}</span>
+          <span className="min-w-0 flex-1 basis-40 sm:basis-auto">{a.texto}</span>
           {a.acciones.map((x) =>
             x.href ? (
               <Link key={x.texto} href={x.href} onClick={() => cerrar(a.id)} className={BOTON}>

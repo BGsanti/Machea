@@ -80,7 +80,7 @@ export function Modal({
           </button>
         </div>
         <div className="desplazable flex-1 overflow-y-auto px-6 py-5">{children}</div>
-        {pie ? <div className="flex justify-end gap-2 border-t border-slate-200 bg-slate-50 px-6 py-3">{pie}</div> : null}
+        {pie ? <div className="flex flex-wrap justify-end gap-2 border-t border-slate-200 bg-slate-50 px-4 py-3 sm:px-6">{pie}</div> : null}
       </div>
     </div>
   );

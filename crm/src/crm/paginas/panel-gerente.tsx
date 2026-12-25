@@ -60,7 +60,7 @@ export function PanelGerente({ r, dias, sinCita }: { r: ResumenPanel; dias: Peri
         </nav>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         <Tile etiqueta="Leads nuevos" icono="UserPlus" href="/ventas/o/candidatos" indice={0}>
           <p className="text-3xl font-semibold text-slate-800">
             <NumeroAnimado valor={r.nuevos} />
@@ -75,7 +75,7 @@ export function PanelGerente({ r, dias, sinCita }: { r: ResumenPanel; dias: Peri
           <p className="text-3xl font-semibold text-slate-800">
             <NumeroAnimado valor={calificados} />
           </p>
-          <p className="mt-1 text-xs text-slate-500">{sinCita.total > 0 ? `${formatoNumero(sinCita.total)} todavía sin cita` : "a todos ya se les puso cita"}</p>
+          <p className="mt-1 text-xs text-slate-500">{calificados === 0 ? "todavía ninguno" : sinCita.total > 0 ? `${formatoNumero(sinCita.total)} todavía sin cita` : "a todos ya se les puso cita"}</p>
         </Tile>
 
         <Tile etiqueta="Contactados a tiempo" icono="Timer" href="/ventas/o/candidatos?vista=sin_contactar" indice={2}>

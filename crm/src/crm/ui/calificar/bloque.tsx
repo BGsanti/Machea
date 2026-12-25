@@ -75,8 +75,8 @@ export function BloqueCalificar({
             ) : (
               "No aparece en la lista por calificar."
             )}
-            {quien ? <span className="ml-1.5">{quien}</span> : null}
-          </p>
+            </p>
+          {quien ? <p className="text-xs opacity-85 first-letter:uppercase">{quien}</p> : null}
           {d?.nota ? <p className="mt-1 text-xs">«{d.nota}»</p> : null}
         </div>
         {puede ? (

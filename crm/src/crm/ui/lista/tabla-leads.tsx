@@ -66,7 +66,7 @@ export function TablaLeads({
     f.convertido ? null : POR_DECIDIR.includes(String(f.estado)) ? (
       <CalificarBoton lead={{ id: f.id, nombre }} sugerencia={sugerirDecision({ valoracion: f.valoracion ? String(f.valoracion) : null, cita: false })} />
     ) : f.estado === "calificado" && !citas[f.id] ? (
-      <AgendarBoton lead={{ id: f.id, nombre }} />
+      <AgendarBoton lead={{ id: f.id, nombre }} etiqueta="Agendar" />
     ) : null;
   const botonMenu = (f: FilaConNombres, nombre: string) => (
     <button type="button" onClick={(e) => alMenu(f, e.currentTarget)} aria-haspopup="menu" aria-label={`Más acciones de ${nombre}`} className="inline-flex size-8 items-center justify-center rounded-[10px] text-slate-500 hover:bg-slate-200 hover:text-slate-800">
@@ -135,7 +135,7 @@ export function TablaLeads({
             const marcada = seleccion.includes(f.id);
             const estado = String(f.estado ?? "");
             const cita = citas[f.id];
-            const fondo = marcada ? "bg-marca-50" : "bg-white group-hover/fila:bg-slate-50";
+            const fondo = marcada ? "bg-slate-100" : "bg-white group-hover/fila:bg-slate-50";
             return (
               <tr
                 key={f.id}
@@ -151,7 +151,7 @@ export function TablaLeads({
                   <input type="checkbox" checked={marcada} onChange={() => alternar(f.id)} aria-label={`Seleccionar ${nombre}`} className="size-4 accent-marca-700" />
                 </td>
                 {columnas.map((c, j) => (
-                  <td key={c.nombre} className={clsx("px-2.5 py-2.5 text-slate-700", j === 0 ? "max-w-48" : "max-w-44", fondo)}>
+                  <td key={c.nombre} className={clsx("px-2.5 py-2.5 text-slate-700", j === 0 ? "max-w-48" : "max-w-40", fondo)}>
                     {j === 0 ? (
                       <Link
                         href={`${base}/${f.id}`}
@@ -177,7 +177,7 @@ export function TablaLeads({
                           {haceCuanto(f.creadoEn as string, ahora)}
                         </time>
                         {conCanal ? (
-                          <span className="block max-w-36 truncate text-xs text-slate-500">{f.canalId ? <ValorCampo campo={canal!} fila={f} app={app} moneda={moneda} /> : "Sin identificar"}</span>
+                          <span className="block max-w-32 truncate text-xs text-slate-500">{f.canalId ? <ValorCampo campo={canal!} fila={f} app={app} moneda={moneda} /> : "Sin identificar"}</span>
                         ) : null}
                       </>
                     ) : c.nombre === "canalId" && !f.canalId ? (

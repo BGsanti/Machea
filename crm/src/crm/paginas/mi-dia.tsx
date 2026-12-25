@@ -9,7 +9,7 @@ import { Icono } from "@/ui/icono";
 import { NumeroAnimado } from "@/ui/numero-animado";
 import { enlaceRegistro } from "../apps";
 import { fechaLocal, ZONA_HORARIA } from "../fechas";
-import { formatoFechaHora } from "../formato";
+import { formatoCita } from "../formato";
 import { perfilDe } from "../perfiles";
 import { obtenerConfiguracion } from "../servidor/consultas";
 import { calificadosSinCita, contarPorCalificar } from "../servidor/calificacion-datos";
@@ -68,10 +68,10 @@ export async function PaginaMiDia({ usuario }: { usuario: Usuario }) {
 
       <EmpezarACalificar total={porCalificar.todos} calientes={porCalificar.calientes} puede />
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         {tiles.map((t, i) => (
           <div key={t.etiqueta} style={{ animationDelay: `${i * 45}ms` }} className="animate-subir rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-            <div className="flex items-center justify-between text-slate-500">
+            <div className="flex items-center justify-between gap-2 text-slate-500">
               <span className="text-xs font-medium">{t.etiqueta}</span>
               <span className="inline-flex size-7 items-center justify-center rounded-lg bg-slate-100 text-slate-600">
                 <Icono nombre={t.icono} className="size-4" />
@@ -84,14 +84,14 @@ export async function PaginaMiDia({ usuario }: { usuario: Usuario }) {
           </div>
         ))}
         <div style={{ animationDelay: "135ms" }} className="animate-subir rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-          <div className="flex items-center justify-between text-slate-500">
+          <div className="flex items-center justify-between gap-2 text-slate-500">
             <span className="text-xs font-medium">Tu tiempo de respuesta</span>
             <span className="inline-flex size-7 items-center justify-center rounded-lg bg-slate-100 text-slate-600">
               <Icono nombre="Gauge" className="size-4" />
             </span>
           </div>
           <p className="mt-2 text-3xl font-semibold text-slate-800">{duracionCorta(d.semana.medianaMin)}</p>
-          <p className="text-xs text-slate-500">{d.semana.enTiempoPct === null ? "mediana de la semana" : `${d.semana.enTiempoPct}% dentro de ${d.slaMinutos} min`}</p>
+          <p className="text-xs text-slate-500">{d.semana.enTiempoPct === null ? "lo normal esta semana" : `${d.semana.enTiempoPct}% dentro de ${d.slaMinutos} min`}</p>
         </div>
       </div>
 
@@ -135,7 +135,7 @@ export async function PaginaMiDia({ usuario }: { usuario: Usuario }) {
                   <li key={c.id}>
                     <Link href={enlaceRegistro("eventos", c.id)} className="flex items-center justify-between gap-3 px-4 py-2.5 transition-colors hover:bg-slate-50">
                       <span className="min-w-0 truncate text-sm text-slate-800">{c.asunto}</span>
-                      <span className="shrink-0 text-xs text-slate-500">{formatoFechaHora(c.inicio)}</span>
+                      <span className="shrink-0 text-xs text-slate-500">{formatoCita(c.inicio)}</span>
                     </Link>
                   </li>
                 ))}

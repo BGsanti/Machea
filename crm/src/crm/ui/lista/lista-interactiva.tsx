@@ -438,7 +438,7 @@ export function ListaInteractiva({
               ) : null}
             </EstadoVacio>
           ) : estado.modo === "kanban" && def.campoKanban ? (
-            <Kanban objeto={objeto} app={app} filas={filas} columnas={columnasKanban} moneda={moneda} editable={permisos.escribir} alAbrir={esLeads ? setRapido : undefined} />
+            <Kanban objeto={objeto} app={app} filas={filas} columnas={columnasKanban} moneda={moneda} editable={permisos.escribir} alAbrir={esLeads ? setRapido : undefined} citas={citas} />
           ) : esLeads ? (
             <TablaLeads
               def={def}

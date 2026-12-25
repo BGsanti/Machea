@@ -3,6 +3,7 @@
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
 import { avisar } from "@/ui/avisos";
 import type { Decision } from "../../calificacion";
+import { proximaHoraDeCita } from "../../fechas";
 import { calificarLead, deshacerCalificacion, type ExtraDecision, type ResultadoCalificar } from "../../servidor/calificar";
 import { FormularioRegistro } from "../formulario-registro";
 
@@ -40,7 +41,7 @@ const TITULO: Record<Decision, (n: string) => string> = {
 export function ProveedorCalificar({ deEmpresas, puede, children }: { deEmpresas: boolean; puede: boolean; children: ReactNode }) {
   const [cita, setCita] = useState<{ lead: LeadBreve; alCerrar?: () => void; inicio: Date } | null>(null);
 
-  const agendar = useCallback((lead: LeadBreve, alCerrar?: () => void) => setCita({ lead, alCerrar, inicio: new Date(Math.ceil(Date.now() / 1_800_000) * 1_800_000) }), []);
+  const agendar = useCallback((lead: LeadBreve, alCerrar?: () => void) => setCita({ lead, alCerrar, inicio: proximaHoraDeCita(new Date()) }), []);
   const calificar = useCallback(
     async (lead: LeadBreve, decision: Decision, extra?: ExtraDecision) => {
       const r = await calificarLead(lead.id, decision, extra).catch((): ResultadoCalificar => ({ ok: false, mensaje: "No hay conexión. Inténtalo de nuevo." }));
@@ -69,6 +70,8 @@ export function ProveedorCalificar({ deEmpresas, puede, children }: { deEmpresas
       {cita ? (
         <FormularioRegistro
           objeto="eventos"
+          titulo="Agendar cita"
+          textoGuardar="Agendar"
           abierto
           irAlRegistro={false}
           valoresIniciales={{

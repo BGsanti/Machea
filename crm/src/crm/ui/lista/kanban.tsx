@@ -5,14 +5,14 @@ import Link from "next/link";
 import { useState, useTransition } from "react";
 import { avisar } from "@/ui/avisos";
 import { Icono } from "@/ui/icono";
-import { formatoMoneda, formatoNumero, nombreVisible, type FilaConNombres } from "../../formato";
+import { formatoCita, formatoMoneda, formatoNumero, nombreVisible, type FilaConNombres } from "../../formato";
 import { campoDe, obtenerObjeto } from "../../objetos";
 import { actualizarCampo } from "../../servidor/acciones";
 import { Insignia } from "@/ui/basicos";
 import { POR_DECIDIR, sugerirDecision } from "../../calificacion";
 import { AccionesContacto } from "../acciones-contacto";
 import { useCalificar } from "../calificar/contexto";
-import { CalificarBoton } from "../calificar/opciones";
+import { AgendarBoton, CalificarBoton } from "../calificar/opciones";
 import { AvatarLead } from "../insignias-lead";
 import { ValorCampo } from "../valor-campo";
 
@@ -34,6 +34,7 @@ export function Kanban({
   moneda,
   editable = true,
   alAbrir,
+  citas = {},
 }: {
   objeto: string;
   app: string;
@@ -43,6 +44,8 @@ export function Kanban({
   editable?: boolean;
   /** Un clic en el nombre abre la vista rápida en vez de la ficha (leads). */
   alAbrir?: (fila: FilaConNombres) => void;
+  /** La próxima cita de cada lead calificado. */
+  citas?: Record<string, string>;
 }) {
   const def = obtenerObjeto(objeto)!;
   const campo = campoDe(def, def.campoKanban!)!;
@@ -186,6 +189,12 @@ export function Kanban({
                   </dl>
                   {esLeads && editable && POR_DECIDIR.includes(valorDe(f)) ? (
                     <CalificarBoton clase="mt-2.5 w-full justify-center" lead={{ id: f.id, nombre: nombreVisible(def, f) }} sugerencia={sugerirDecision({ valoracion: f.valoracion ? String(f.valoracion) : null, cita: false })} />
+                  ) : esLeads && valorDe(f) === "calificado" && citas[f.id] ? (
+                    <p className="mt-2 flex items-center gap-1.5 text-xs font-medium whitespace-nowrap text-si-texto">
+                      <Icono nombre="CalendarCheck" className="size-3.5 shrink-0" /> <span className="sr-only">Cita:</span> {formatoCita(citas[f.id]!)}
+                    </p>
+                  ) : esLeads && editable && valorDe(f) === "calificado" && !f.convertido ? (
+                    <AgendarBoton clase="mt-2.5 w-full justify-center" lead={{ id: f.id, nombre: nombreVisible(def, f) }} />
                   ) : null}
                   <div className="mt-2 flex items-center justify-between gap-2">
                     {editable ? (
