@@ -243,7 +243,7 @@ async function ejemploVivienda(ctx: Contexto, tipo: Extract<PerfilId, "construct
   await agente(
     4,
     "Isabella ya conoce la oferta y quiere visitarla. Confirmó presupuesto y que decide ella sola.",
-    "Confirme la visita un día antes y lleve la simulación del crédito.",
+    "Confirma la visita un día antes y lleva la simulación del crédito.",
     null,
     hora(2, 10, 30),
     [
@@ -258,7 +258,7 @@ async function ejemploVivienda(ctx: Contexto, tipo: Extract<PerfilId, "construct
   await agente(
     5,
     "Tomás está comparando dos opciones de la zona y espera una respuesta esta semana.",
-    "Envíe hoy la ficha con los precios y proponga una llamada corta mañana para resolver dudas.",
+    "Envía hoy la ficha con los precios y propón una llamada corta mañana para resolver dudas.",
     "El precio frente a otra opción de la zona.",
     null,
     [

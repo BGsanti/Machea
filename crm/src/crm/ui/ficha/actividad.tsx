@@ -15,7 +15,7 @@ const iconos: Record<string, { icono: string; color: string }> = {
   tarea: { icono: "ListChecks", color: "bg-lime-600" },
   llamada: { icono: "PhoneCall", color: "bg-teal-600" },
   correo: { icono: "Mail", color: "bg-slate-500" },
-  evento: { icono: "CalendarDays", color: "bg-pink-500" },
+  evento: { icono: "CalendarDays", color: "bg-pink-600" },
 };
 
 export function PanelActividad({
@@ -83,19 +83,19 @@ export function PanelActividad({
           Nueva tarea
         </Boton>
         <Boton tamano="sm" icono="CalendarPlus" onClick={() => setNuevo("evento")}>
-          Nuevo evento
+          Nueva cita
         </Boton>
         <Boton tamano="sm" icono="PhoneCall" onClick={() => setNuevo("llamada")}>
           Registrar una llamada
         </Boton>
       </div>
-      <h3 className="mt-5 text-xs font-semibold tracking-wide text-slate-500 uppercase">Próximas y vencidas</h3>
+      <h3 className="mt-5 text-xs font-semibold tracking-wide text-slate-500 uppercase">Lo que sigue</h3>
       {pendientes.length ? (
         <ul className="divide-y divide-slate-100">{pendientes.map((a) => elemento(a, true))}</ul>
       ) : (
-        <p className="py-3 text-sm text-slate-500">No hay actividades pendientes. Para empezar, programe una tarea o un evento.</p>
+        <p className="py-3 text-sm text-slate-500">No hay nada pendiente. Crea una tarea o una cita para no perderle el hilo.</p>
       )}
-      <h3 className="mt-5 text-xs font-semibold tracking-wide text-slate-500 uppercase">Actividad pasada</h3>
+      <h3 className="mt-5 text-xs font-semibold tracking-wide text-slate-500 uppercase">Lo que ya pasó</h3>
       {pasadas.length ? (
         <ul className="divide-y divide-slate-100">{pasadas.map((a) => elemento(a, false))}</ul>
       ) : (

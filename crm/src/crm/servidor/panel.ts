@@ -320,6 +320,8 @@ export interface MedidorRespuesta {
   pct: number | null;
   medianaMin: number | null;
   slaMinutos: number;
+  /** Leads de cualquier fecha que siguen sin contactar y ya pasaron la meta. Va aparte: mezclarlos daba un % distinto al del Inicio. */
+  esperando: number;
   /** De quién es: «tu» (un asesor, solo lo suyo) o «el equipo». */
   alcance: "tu" | "equipo";
 }
@@ -329,17 +331,17 @@ export async function medidorRespuesta(usuarioId: string | null, slaMinutos: num
   const db = await bd();
   const empresaId = await empresaActual();
   const dueno = usuarioId ? sql`and propietario_id = ${usuarioId}` : sql``;
-  const r = await db.execute<{ debidos: string; en_tiempo: string; mediana: string | null }>(sql`
+  const reciente = sql`creado_en >= now() - interval '7 days'`;
+  const r = await db.execute<{ debidos: string; en_tiempo: string; esperando: string; mediana: string | null }>(sql`
     select
-      count(*) filter (where primer_contacto_en is not null or ${inicioReloj} < now() - make_interval(mins => (${slaMinutos})::int)) as debidos,
-      count(*) filter (where primer_contacto_en is not null and ${minutosHastaContacto} <= ${slaMinutos}) as en_tiempo,
-      percentile_cont(0.5) within group (order by ${minutosHastaContacto}) filter (where primer_contacto_en is not null) as mediana
+      count(*) filter (where ${reciente} and (primer_contacto_en is not null or ${inicioReloj} < now() - make_interval(mins => (${slaMinutos})::int))) as debidos,
+      count(*) filter (where ${reciente} and primer_contacto_en is not null and ${minutosHastaContacto} <= ${slaMinutos}) as en_tiempo,
+      count(*) filter (where not convertido and estado = 'nuevo' and primer_contacto_en is null and ${inicioReloj} < now() - make_interval(mins => (${slaMinutos})::int)) as esperando,
+      percentile_cont(0.5) within group (order by ${minutosHastaContacto}) filter (where ${reciente} and primer_contacto_en is not null) as mediana
     from crm.candidatos
     where empresa_id = ${empresaId} and migrado_de is null ${dueno}
-      and (creado_en >= now() - interval '7 days' or (primer_contacto_en is null and not convertido and estado = 'nuevo'))`);
-  // Arriba: además de los 7 días, los leads viejos que siguen sin contactar. Si no, el medidor decía «sin leads» mientras
-  // la alerta de «sin contactar» (que no mira la fecha) mostraba los mismos leads atrasados.
+      and (${reciente} or (primer_contacto_en is null and not convertido and estado = 'nuevo'))`);
   const f = r.rows[0]!;
   const debidos = num(f.debidos);
-  return { pct: debidos > 0 ? Math.round((num(f.en_tiempo) / debidos) * 100) : null, medianaMin: numONull(f.mediana), slaMinutos, alcance: usuarioId ? "tu" : "equipo" };
+  return { pct: debidos > 0 ? Math.round((num(f.en_tiempo) / debidos) * 100) : null, medianaMin: numONull(f.mediana), slaMinutos, esperando: num(f.esperando), alcance: usuarioId ? "tu" : "equipo" };
 }

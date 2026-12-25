@@ -27,9 +27,9 @@ export interface Paso {
  */
 export function pasosDe(rol: string, enPrueba: boolean): Paso[] {
   const nav: Paso[] = [
-    { id: "inicio", icono: "House", objetivo: "inicio", titulo: "Tu día de un vistazo", texto: "Aquí ves cuántos leads llegaron, qué visitas tienes esta semana y qué llamadas quedaron pendientes para hoy." },
-    { id: "leads", icono: "UserPlus", objetivo: "leads", titulo: "Cada persona que llega", texto: "Todos los interesados en una lista: de dónde vinieron, qué respondieron y en qué punto van. Entra a uno para llamarlo, escribirle o agendar una visita." },
-    { id: "citas", icono: "CalendarDays", objetivo: "citas", titulo: "Visitas y llamadas", texto: "Las citas con tus asesores, en un calendario. Cuando un lead agenda, aparece solo y con su ficha lista." },
+    { id: "inicio", icono: "House", objetivo: "inicio", titulo: "Tu día de un vistazo", texto: "Aquí ves cuántos leads llegaron, qué citas tienes esta semana y qué llamadas quedaron pendientes para hoy." },
+    { id: "leads", icono: "UserPlus", objetivo: "leads", titulo: "Cada persona que llega", texto: "Todos los interesados en una lista: de dónde vinieron, qué respondieron y en qué punto van. Con «Calificar leads» los ves uno por uno y respondes si sirven; los que califican quedan en verde." },
+    { id: "citas", icono: "CalendarDays", objetivo: "citas", titulo: "Tu agenda", texto: "Las citas con tus asesores, por día o por semana. Cuando un lead agenda, aparece solo y con su ficha lista." },
     { id: "formularios", icono: "ClipboardList", objetivo: "formularios", titulo: "De dónde salen los leads", texto: "Tu formulario de match y el de cada proyecto ya están publicados. Y si tu sitio ya tiene uno, aquí lo conectas en dos minutos." },
     { id: "canales", icono: "Share2", objetivo: "canales", titulo: "Por dónde llega cada lead", texto: "Pauta, portales, WhatsApp o tu sitio: aquí ves qué canal y qué campaña trae los leads que sí agendan, para poner la plata ahí." },
     { id: "conexiones", icono: "Plug", objetivo: "conexiones", titulo: "Conecta lo que ya usas", texto: "Facebook, tu CRM anterior y Claude, con un botón. Y aquí vuelves a mover los leads que se enfriaron." },
@@ -53,10 +53,12 @@ interface Caja {
 }
 
 function medir(objetivo: string): Caja | null {
-  const el = document.querySelector(`[data-recorrido="${objetivo}"]`);
-  if (!el) return null;
-  const r = el.getBoundingClientRect();
-  return r.width > 0 && r.height > 0 ? { x: r.left, y: r.top, w: r.width, h: r.height } : null;
+  // Puede haber dos (la barra lateral y la de abajo del celular): vale la que se ve.
+  for (const el of document.querySelectorAll(`[data-recorrido="${objetivo}"]`)) {
+    const r = el.getBoundingClientRect();
+    if (r.width > 0 && r.height > 0) return { x: r.left, y: r.top, w: r.width, h: r.height };
+  }
+  return null;
 }
 
 const ANCHO = 348;

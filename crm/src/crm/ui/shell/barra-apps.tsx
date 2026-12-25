@@ -14,8 +14,8 @@ const CLAVE_BARRA = "machea-barra";
 
 /**
  * Barra lateral del panel de Machea. Pantallas anchas: logo, empresa y secciones con nombre; abajo, lo que acompaña todo el
- * día (cómo va la respuesta) y la cuenta. Se puede plegar a solo íconos con el botón de arriba; en pantallas angostas
- * está siempre plegada. «Más herramientas» solo aparece si `navMasHerramientas` tiene enlaces (hoy está vacía).
+ * día (cómo va la respuesta) y la cuenta. Se puede plegar a solo íconos con el botón de arriba; en pantallas medianas
+ * está siempre plegada y en el celular la reemplaza `BarraMovil`. «Más herramientas» solo aparece si `navMasHerramientas` tiene enlaces (hoy está vacía).
  */
 export function BarraApps({ empresa, perfil, rol, pie, cuenta }: { empresa: string; perfil: string; rol: string; pie?: ReactNode; cuenta: ReactNode }) {
   const ruta = usePathname();
@@ -47,7 +47,7 @@ export function BarraApps({ empresa, perfil, rol, pie, cuenta }: { empresa: stri
   return (
     <aside
       data-colapsada={colapsada}
-      className={clsx("group/barra flex shrink-0 flex-col bg-riel text-white transition-[width] duration-200", colapsada ? "w-16" : "w-16 lg:w-64")}
+      className={clsx("group/barra hidden shrink-0 flex-col bg-riel md:flex text-white transition-[width] duration-200", colapsada ? "w-16" : "w-16 lg:w-64")}
     >
       <div className="flex h-14 shrink-0 items-center justify-center gap-1 px-3 lg:justify-between lg:px-4 group-data-[colapsada=true]/barra:justify-center group-data-[colapsada=true]/barra:px-3">
         <Link href="/inicio" aria-label="Machea, ir al inicio" className="flex items-center">

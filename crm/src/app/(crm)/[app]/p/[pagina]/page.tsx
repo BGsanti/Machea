@@ -20,7 +20,7 @@ import {
 const titulos: Record<string, string> = {
   inicio: "Inicio",
   "informacion-general": "Información general",
-  calendario: "Calendario",
+  calendario: "Agenda",
   analisis: "Análisis",
   "textos-rapidos": "Textos rápidos",
   marketing: "Marketing",

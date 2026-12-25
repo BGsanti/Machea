@@ -25,18 +25,21 @@ export const tratamientos: Opcion[] = ["Sr.", "Sra.", "Dr.", "Dra.", "Prof.", "M
   etiqueta: t,
 }));
 
+// El estado de un lead va en píldora y con ícono; «Calificado» es la única píldora llena, para que salte a la vista.
+// «No calificado» es gris, no rojo: descartar a alguien es parte normal del trabajo, no un error.
 export const estadosCandidato: Opcion[] = [
-  { valor: "nuevo", etiqueta: "Nuevo", color: azul },
-  { valor: "contactado", etiqueta: "Contactado", color: violeta },
-  { valor: "en_seguimiento", etiqueta: "En seguimiento", color: ambar },
-  { valor: "calificado", etiqueta: "Calificado", color: verde },
-  { valor: "no_calificado", etiqueta: "No calificado", color: rojo },
+  { valor: "nuevo", etiqueta: "Nuevo", color: azul, icono: "Sparkles" },
+  { valor: "contactado", etiqueta: "Contactado", color: violeta, icono: "PhoneCall" },
+  { valor: "en_seguimiento", etiqueta: "En seguimiento", color: ambar, icono: "Clock" },
+  { valor: "calificado", etiqueta: "Calificado", color: "bg-si text-si-sobre font-semibold", icono: "BadgeCheck" },
+  { valor: "no_calificado", etiqueta: "No calificado", color: gris, icono: "Ban" },
 ];
 
+// La temperatura va sin píldora (ícono y texto): así no se confunde con el estado. Caliente es naranja, no rojo.
 export const valoraciones: Opcion[] = [
-  { valor: "caliente", etiqueta: "Caliente", color: rojo },
-  { valor: "tibio", etiqueta: "Tibio", color: ambar },
-  { valor: "frio", etiqueta: "Frío", color: azul },
+  { valor: "caliente", etiqueta: "Caliente", color: "text-orange-600", icono: "Flame", simple: true },
+  { valor: "tibio", etiqueta: "Tibio", color: "text-amber-600", icono: "Thermometer", simple: true },
+  { valor: "frio", etiqueta: "Frío", color: "text-sky-600", icono: "Snowflake", simple: true },
 ];
 
 export const origenesCandidato: Opcion[] = [

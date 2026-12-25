@@ -2,7 +2,7 @@
 
 import clsx from "clsx";
 import Link from "next/link";
-import { useCallback, useEffect, useState, useTransition } from "react";
+import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { avisar } from "@/ui/avisos";
 import { Boton } from "@/ui/boton";
 import { Icono } from "@/ui/icono";
@@ -11,14 +11,18 @@ import { enlaceLlamada, enlaceWhatsApp, nombreVisible, type FilaConNombres } fro
 import type { Campo, DefObjeto } from "../../tipos";
 import { actualizarCampo } from "../../servidor/acciones";
 import { actividadDeLead, type ActividadDeLead } from "../../servidor/especiales";
-import { FormularioRegistro } from "../formulario-registro";
+import { calificacionDeLead } from "../../servidor/calificar";
+import type { ResumenCalificacion } from "../../servidor/calificacion-datos";
+import { BloqueCalificar } from "../calificar/bloque";
+import { useCalificar } from "../calificar/contexto";
+import { AvatarLead, InsigniaEstado, InsigniaTemperatura } from "../insignias-lead";
 import { PanelActividad } from "../ficha/actividad";
 import { ValorCampo } from "../valor-campo";
 
 /**
  * Vista rápida de un lead: se abre al lado de la lista, sin cambiar de página (como la ficha de contacto de Dapta).
- * Arriba, las cuatro cosas que se hacen con un lead: llamar, escribir, agendar y abrir la ficha completa.
- * Usa lo que la lista ya trajo; la actividad y las notas están en la ficha.
+ * Arriba, lo que se hace con un lead: llamar, escribir, agendar, abrir la ficha y decidir si califica. Con las flechas se pasa
+ * al anterior o al siguiente de la lista sin cerrar.
  */
 export function PanelLead({
   fila,
@@ -27,6 +31,8 @@ export function PanelLead({
   moneda,
   columnas,
   alCerrar,
+  alAnterior,
+  alSiguiente,
 }: {
   fila: FilaConNombres;
   def: DefObjeto;
@@ -34,32 +40,44 @@ export function PanelLead({
   moneda: string;
   columnas: Campo[];
   alCerrar: () => void;
+  alAnterior?: () => void;
+  alSiguiente?: () => void;
 }) {
   const [pestana, setPestana] = useState<"info" | "actividad" | "notas">("info");
-  const [agendando, setAgendando] = useState(false);
+  const { agendar, puede } = useCalificar();
+  const [decision, setDecision] = useState<(ResumenCalificacion & { estado: string }) | null>(null);
+  const caja = useRef<HTMLElement>(null);
   const [datos, setDatos] = useState<ActividadDeLead | null>(null);
   const [notas, setNotas] = useState("");
   const [guardando, guardar] = useTransition();
 
   // La actividad y la nota se piden al abrir el panel y otra vez al cerrar un formulario, para que lo recién creado aparezca.
   const cargar = useCallback(() => {
-    actividadDeLead(fila.id).then((r) => {
+    void actividadDeLead(fila.id).then((r) => {
       setDatos(r);
       setNotas(r.notas);
     });
+    void calificacionDeLead(fila.id).then(setDecision);
   }, [fila.id]);
+  // También cuando la lista trae el lead cambiado (por ejemplo, al deshacer desde el aviso).
   useEffect(() => {
     cargar();
-  }, [cargar]);
+  }, [cargar, fila.estado, fila.actualizadoEn]);
+  // El foco entra al panel al abrirlo y vuelve a la fila al cerrarlo.
+  useEffect(() => {
+    const antes = document.activeElement as HTMLElement | null;
+    caja.current?.focus();
+    return () => antes?.focus?.();
+  }, []);
 
   useEffect(() => {
     const alTeclear = (e: KeyboardEvent) => {
       // Con un formulario abierto, Esc es del formulario.
-      if (e.key === "Escape" && !agendando) alCerrar();
+      if (e.key === "Escape" && document.querySelectorAll("[role=dialog]").length <= 1) alCerrar();
     };
     window.addEventListener("keydown", alTeclear);
     return () => window.removeEventListener("keydown", alTeclear);
-  }, [alCerrar, agendando]);
+  }, [alCerrar]);
 
   const nombre = nombreVisible(def, fila);
   const llamar = enlaceLlamada(fila.telefono);
@@ -67,23 +85,35 @@ export function PanelLead({
   const ficha = `/${app}/o/${def.api}/${fila.id}`;
   // El lead queda como «quién» de la actividad que se cree desde aquí (misma forma que en la ficha).
   const prefijo: Partial<FilaConNombres> = { quienObjeto: "candidatos", quienId: fila.id, __nombres: { quien: nombre } };
-  const inicioCita = new Date(Math.ceil(Date.now() / 1800000) * 1800000);
+  const estado = decision?.estado ?? String(fila.estado ?? "");
   const notasCambiaron = datos !== null && notas !== datos.notas;
   // Se muestran las columnas de la lista menos el nombre, que ya es el título.
-  const datosLista = columnas.filter((c) => !def.camposNombre.includes(c.nombre));
+  const datosLista = columnas.filter((c) => !def.camposNombre.includes(c.nombre) && c.nombre !== "estado" && c.nombre !== "valoracion");
 
   return (
     <div className="fixed inset-0 z-40 flex justify-end" role="presentation">
       <button type="button" aria-label="Cerrar" onClick={alCerrar} className="animate-aparecer absolute inset-0 cursor-default bg-black/40" />
-      <aside role="dialog" aria-modal="true" aria-label={`Vista rápida de ${nombre}`} className="animate-subir relative flex h-full w-full max-w-md flex-col border-l border-slate-200 bg-white shadow-2xl">
+      <aside ref={caja} tabIndex={-1} role="dialog" aria-modal="true" aria-label={`Vista rápida de ${nombre}`} className="animate-entra-lado relative flex h-full outline-none w-full max-w-md flex-col border-l border-slate-200 bg-white shadow-2xl">
         <header className="flex items-start gap-3 border-b border-slate-200 px-5 py-4">
-          <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-marca-50 text-sm font-semibold text-marca-800">
-            {nombre.split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0]!.toUpperCase()).join("") || "?"}
-          </span>
+          <AvatarLead nombre={nombre} estado={estado} tamano="md" />
           <div className="min-w-0 flex-1">
             <h2 className="truncate text-lg font-semibold text-slate-800">{nombre}</h2>
-            <p className="truncate text-sm text-slate-500">{fila.telefono ? String(fila.telefono) : "Sin teléfono"}</p>
+            <p className="mt-0.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-sm text-slate-500">
+              <InsigniaEstado estado={estado} />
+              <InsigniaTemperatura valor={fila.valoracion} />
+              <span className="tabular-nums">{fila.telefono ? String(fila.telefono) : "Sin teléfono"}</span>
+            </p>
           </div>
+          {alAnterior || alSiguiente ? (
+            <span className="flex">
+              <button type="button" onClick={alAnterior} disabled={!alAnterior} aria-label="Lead anterior" title="Lead anterior" className="inline-flex size-8 items-center justify-center rounded-full text-slate-500 hover:bg-slate-100 disabled:opacity-30">
+                <Icono nombre="ArrowUp" className="size-4" />
+              </button>
+              <button type="button" onClick={alSiguiente} disabled={!alSiguiente} aria-label="Lead siguiente" title="Lead siguiente" className="inline-flex size-8 items-center justify-center rounded-full text-slate-500 hover:bg-slate-100 disabled:opacity-30">
+                <Icono nombre="ArrowDown" className="size-4" />
+              </button>
+            </span>
+          ) : null}
           <button type="button" onClick={alCerrar} aria-label="Cerrar" className="inline-flex size-8 items-center justify-center rounded-full text-slate-500 hover:bg-slate-100">
             <Icono nombre="X" className="size-4" />
           </button>
@@ -92,9 +122,14 @@ export function PanelLead({
         <div className="grid grid-cols-2 gap-2 px-5 py-4 sm:grid-cols-4">
           <Accion href={llamar} icono="PhoneCall" etiqueta="Llamar" />
           <Accion href={whatsapp} icono="WhatsApp" etiqueta="WhatsApp" externo />
-          <Accion onClick={() => setAgendando(true)} icono="CalendarPlus" etiqueta="Agendar" />
+          {puede ? <Accion onClick={() => agendar({ id: fila.id, nombre }, cargar)} icono="CalendarPlus" etiqueta="Agendar" /> : null}
           <Accion href={ficha} icono="ExternalLink" etiqueta="Ficha" />
         </div>
+        {fila.convertido ? null : (
+          <div className="px-5 pb-4">
+            <BloqueCalificar lead={{ id: fila.id, nombre }} estado={estado} valoracion={fila.valoracion ? String(fila.valoracion) : null} resumen={decision} alCambiar={cargar} />
+          </div>
+        )}
 
         <div role="tablist" className="flex gap-1 border-b border-slate-200 px-5">
           {(["info", "actividad", "notas"] as const).map((id) => (
@@ -175,19 +210,6 @@ export function PanelLead({
           </Link>
         </footer>
       </aside>
-      {agendando ? (
-        <FormularioRegistro
-          objeto="eventos"
-          app={app}
-          abierto
-          irAlRegistro={false}
-          valoresIniciales={{ ...prefijo, asunto: `Cita con ${nombre}`, inicio: inicioCita, fin: new Date(inicioCita.getTime() + 3600000) }}
-          alCerrar={() => {
-            setAgendando(false);
-            cargar();
-          }}
-        />
-      ) : null}
     </div>
   );
 }

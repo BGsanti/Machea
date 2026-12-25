@@ -26,7 +26,7 @@ export function ModalCambiarPropietario({ objeto, ids, alCerrar, alTerminar }: P
     <Modal
       abierto
       alCerrar={alCerrar}
-      titulo="Cambiar propietario"
+      titulo={objeto === "candidatos" ? "Cambiar asesor" : "Cambiar propietario"}
       ancho="sm"
       pie={
         <>
@@ -46,15 +46,15 @@ export function ModalCambiarPropietario({ objeto, ids, alCerrar, alTerminar }: P
               })
             }
           >
-            Enviar
+            Cambiar
           </Boton>
         </>
       }
     >
       <p className="mb-3 text-sm text-slate-600">
-        El nuevo propietario será responsable de {ids.length} registro{ids.length === 1 ? "" : "s"}.
+        {objeto === "candidatos" ? "Este asesor" : "El nuevo propietario"} queda a cargo de {ids.length} {objeto === "candidatos" ? "lead" : "registro"}{ids.length === 1 ? "" : "s"}.
       </p>
-      <Etiqueta>Buscar usuarios</Etiqueta>
+      <Etiqueta>¿Quién lo va a atender?</Etiqueta>
       <BusquedaRegistro nombre="usuario" objeto="usuarios" alSeleccionar={(o) => setUsuario(o?.id ?? "")} />
     </Modal>
   );

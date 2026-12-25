@@ -4,13 +4,19 @@ import Link from "next/link";
 import { useSyncExternalStore } from "react";
 import { Icono } from "./icono";
 
-type TipoAviso = "exito" | "error" | "info" | "caliente";
+type TipoAviso = "exito" | "error" | "info" | "caliente" | "califico";
+
+export interface AccionAviso {
+  texto: string;
+  href?: string;
+  alClic?: () => void;
+}
 
 interface Aviso {
   id: number;
   texto: string;
   tipo: TipoAviso;
-  accion?: { texto: string; href?: string; alClic?: () => void };
+  acciones: AccionAviso[];
 }
 
 let avisos: Aviso[] = [];
@@ -22,9 +28,9 @@ function emitir() {
 }
 
 /** Muestra un aviso temporal en la esquina de la pantalla. */
-export function avisar(texto: string, tipo: TipoAviso = "exito", opciones?: { accion?: Aviso["accion"]; duracion?: number }) {
+export function avisar(texto: string, tipo: TipoAviso = "exito", opciones?: { accion?: AccionAviso | AccionAviso[]; duracion?: number }) {
   const id = siguiente++;
-  avisos = [...avisos, { id, texto, tipo, accion: opciones?.accion }];
+  avisos = [...avisos, { id, texto, tipo, acciones: opciones?.accion ? [opciones.accion].flat() : [] }];
   emitir();
   setTimeout(() => cerrar(id), opciones?.duracion ?? (tipo === "error" ? 7000 : 4000));
 }
@@ -41,6 +47,15 @@ function suscribir(o: () => void) {
 
 const vacio: Aviso[] = [];
 
+const ESTILO: Record<TipoAviso, { caja: string; icono: string; color?: string }> = {
+  exito: { caja: "bg-emerald-700 text-white", icono: "CircleCheck" },
+  error: { caja: "bg-rose-700 text-white", icono: "TriangleAlert" },
+  info: { caja: "bg-slate-800 text-white", icono: "Info" },
+  caliente: { caja: "bg-slate-800 text-white", icono: "Flame", color: "text-orange-500" },
+  califico: { caja: "bg-si text-si-sobre", icono: "BadgeCheck" },
+};
+const BOTON = "rounded-md bg-current/15 px-2.5 py-1 text-xs font-semibold whitespace-nowrap hover:bg-current/25";
+
 export function Avisos() {
   const lista = useSyncExternalStore(suscribir, () => avisos, () => vacio);
   if (lista.length === 0) return null;
@@ -49,33 +64,30 @@ export function Avisos() {
       {lista.map((a) => (
         <div
           key={a.id}
-          role="status"
-          className={`animate-deslizar pointer-events-auto flex max-w-xl items-start gap-3 rounded-lg px-4 py-3 text-sm text-white shadow-lg ${
-            a.tipo === "error" ? "bg-rose-700" : a.tipo === "info" ? "bg-slate-800" : a.tipo === "caliente" ? "bg-marca-700" : "bg-emerald-700"
-          }`}
+          role={a.tipo === "error" ? "alert" : "status"}
+          className={`animate-deslizar pointer-events-auto flex w-max max-w-[min(36rem,100%)] flex-wrap items-center gap-x-3 gap-y-2 rounded-xl px-4 py-3 text-sm shadow-lg ${ESTILO[a.tipo].caja}`}
         >
-          <Icono
-            nombre={a.tipo === "error" ? "TriangleAlert" : a.tipo === "info" ? "Info" : a.tipo === "caliente" ? "Flame" : "CircleCheck"}
-            className="mt-0.5 size-4 shrink-0"
-          />
-          <span className="flex-1">{a.texto}</span>
-          {a.accion?.href ? (
-            <Link href={a.accion.href} onClick={() => cerrar(a.id)} className="rounded bg-white/20 px-2 py-0.5 text-xs font-semibold hover:bg-white/30">
-              {a.accion.texto}
-            </Link>
-          ) : null}
-          {a.accion?.alClic ? (
-            <button
-              type="button"
-              onClick={() => {
-                cerrar(a.id);
-                a.accion?.alClic?.();
-              }}
-              className="rounded bg-white/20 px-2 py-0.5 text-xs font-semibold hover:bg-white/30"
-            >
-              {a.accion.texto}
-            </button>
-          ) : null}
+          <Icono nombre={ESTILO[a.tipo].icono} className={`size-4 shrink-0 ${ESTILO[a.tipo].color ?? ""}`} />
+          <span className="min-w-0 flex-1 basis-40">{a.texto}</span>
+          {a.acciones.map((x) =>
+            x.href ? (
+              <Link key={x.texto} href={x.href} onClick={() => cerrar(a.id)} className={BOTON}>
+                {x.texto}
+              </Link>
+            ) : (
+              <button
+                key={x.texto}
+                type="button"
+                onClick={() => {
+                  cerrar(a.id);
+                  x.alClic?.();
+                }}
+                className={BOTON}
+              >
+                {x.texto}
+              </button>
+            ),
+          )}
           <button type="button" onClick={() => cerrar(a.id)} className="opacity-80 hover:opacity-100" aria-label="Cerrar aviso">
             <Icono nombre="X" />
           </button>

@@ -7,7 +7,8 @@ import { Icono } from "@/ui/icono";
 import { enlaceRegistro } from "../apps";
 import { AccionesContacto } from "../ui/acciones-contacto";
 import { duracionCorta } from "../ui/graficos-panel";
-import { ResultadoLlamadaBoton } from "../ui/resultado-llamada";
+import { sugerirDecision } from "../calificacion";
+import { CalificarBoton } from "../ui/calificar/opciones";
 import type { LeadPorContactar } from "../servidor/panel";
 
 /** Minutos transcurridos desde `desde`, que se actualizan cada 20 s sin pedir nada al servidor. */
@@ -42,12 +43,9 @@ function Reloj({ desde, minutosIniciales, sla }: { desde: string; minutosInicial
   );
 }
 
-/** «Contacta primero»: los leads nuevos del asesor, con el reloj de respuesta y Llamar, WhatsApp y el resultado a un clic. */
+/** «Contacta primero»: los leads nuevos del asesor, con el reloj de respuesta y Llamar, WhatsApp y Calificar a un clic. */
 export function ListaPorContactar({ leads, total, sla }: { leads: LeadPorContactar[]; total: number; sla: number }) {
-  const [hechos, setHechos] = useState<Set<string>>(new Set());
-  const pendientes = leads.filter((l) => !hechos.has(l.id));
-
-  if (pendientes.length === 0) {
+  if (leads.length === 0) {
     return (
       <div className="animate-aparecer flex flex-col items-center px-4 py-10 text-center">
         <span className="inline-flex size-12 items-center justify-center rounded-full bg-emerald-50 text-emerald-600">
@@ -61,9 +59,9 @@ export function ListaPorContactar({ leads, total, sla }: { leads: LeadPorContact
   return (
     <>
       <ul className="divide-y divide-slate-100">
-        {pendientes.map((l, i) => (
+        {leads.map((l, i) => (
           <li key={l.id} style={{ animationDelay: `${Math.min(i, 6) * 35}ms` }} className="animate-subir flex flex-wrap items-center gap-3 px-4 py-3.5">
-            <span className={clsx("inline-flex size-9 shrink-0 items-center justify-center rounded-full", l.valoracion === "caliente" ? "bg-rose-50 text-rose-600" : "bg-slate-100 text-slate-500")}>
+            <span className={clsx("inline-flex size-9 shrink-0 items-center justify-center rounded-full", l.valoracion === "caliente" ? "bg-orange-100 text-orange-600" : "bg-slate-100 text-slate-500")}>
               <Icono nombre={l.valoracion === "caliente" ? "Flame" : "UserRound"} className="size-4.5" />
             </span>
             <Link href={enlaceRegistro("candidatos", l.id)} className="min-w-0 flex-1 basis-44">
@@ -73,7 +71,7 @@ export function ListaPorContactar({ leads, total, sla }: { leads: LeadPorContact
             <Reloj desde={l.desde} minutosIniciales={l.minutos} sla={sla} />
             <span className="flex items-center gap-1.5">
               <AccionesContacto telefono={l.telefono} nombre={l.nombre} />
-              <ResultadoLlamadaBoton objeto="candidatos" id={l.id} etiqueta="Resultado" alRegistrar={() => setHechos((s) => new Set(s).add(l.id))} />
+              <CalificarBoton lead={{ id: l.id, nombre: l.nombre }} sugerencia={sugerirDecision({ valoracion: l.valoracion, cita: false })} />
             </span>
           </li>
         ))}

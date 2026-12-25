@@ -50,7 +50,8 @@ export function FormularioRegistro({
   const fila: Partial<FilaConNombres> = registro ?? valoresIniciales ?? {};
   const editando = Boolean(registro);
   const titulo = editando ? `Modificar ${def.etiqueta.toLowerCase()}` : `${def.genero === "f" ? "Nueva" : "Nuevo"} ${def.etiqueta.toLowerCase()}`;
-  const secciones = !editando && def.seccionesAlta ? def.seccionesAlta : def.secciones;
+  // El alta rápida no pide «Relacionado con»: si ya viene puesto (desde un negocio o una empresa), se usa el formulario entero para no perderlo.
+  const secciones = !editando && def.seccionesAlta && !valoresIniciales?.relacionadoId ? def.seccionesAlta : def.secciones;
 
   const fijar = (campo: string, valor: string) => {
     const el = formulario.current?.elements.namedItem(campo);

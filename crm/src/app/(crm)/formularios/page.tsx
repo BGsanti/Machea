@@ -67,17 +67,22 @@ export default async function PaginaFormularios() {
                 {enMatch.length === 1 ? "proyecto puntúa" : "proyectos puntúan"}.
               </p>
               <div className="mt-3 flex flex-wrap items-center gap-2">
-                <a href={urlDelMatch(slug)} target="_blank" rel="noopener" className={clasesBoton("secundario", "sm")}>
-                  <Icono nombre="ExternalLink" className="size-3.5" /> Abrir el formulario
-                </a>
                 <CopiarEnlace ruta={urlDelMatch(slug)} />
-                <a href={`/c/${slug}`} target="_blank" rel="noopener" className={clasesBoton("secundario", "sm")}>
-                  <Icono nombre="Building2" className="size-3.5" /> Tu catálogo
+                <a href={urlDelMatch(slug)} target="_blank" rel="noopener" className={clasesBoton("secundario", "sm")}>
+                  <Icono nombre="ExternalLink" className="size-3.5" /> Verlo
                 </a>
-                <CopiarEnlace ruta={`/c/${slug}`} etiqueta="Copiar enlace del catálogo" />
                 <Link href="/formularios/match" className={clasesBoton("secundario", "sm")}>
                   <Icono nombre="Pencil" className="size-3.5" /> Editar preguntas
                 </Link>
+              </div>
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-3">
+                <p className="text-sm text-slate-600">Tu catálogo: la página con todos tus proyectos, para mandarla por WhatsApp.</p>
+                <span className="flex flex-wrap gap-2">
+                  <CopiarEnlace ruta={`/c/${slug}`} etiqueta="Copiar enlace del catálogo" />
+                  <a href={`/c/${slug}`} target="_blank" rel="noopener" className={clasesBoton("secundario", "sm")}>
+                    <Icono nombre="Building2" className="size-3.5" /> Verlo
+                  </a>
+                </span>
               </div>
             </Tarjeta>
 

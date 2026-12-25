@@ -33,7 +33,11 @@ const nombresDia = ["dom.", "lun.", "mar.", "mié.", "jue.", "vie.", "sáb."];
 
 /** Minutos desde la medianoche de una hora "AAAA-MM-DDTHH:mm". */
 const minutos = (local: string) => Number(local.slice(11, 13)) * 60 + Number(local.slice(14, 16));
-const hora = (local: string) => local.slice(11, 16);
+/** Las horas como se dicen aquí y en el resto del CRM: «3:30 p. m.», no «15:30». */
+const hora = (local: string) => {
+  const h = Number(local.slice(11, 13));
+  return `${h % 12 || 12}:${local.slice(14, 16)} ${h < 12 ? "a. m." : "p. m."}`;
+};
 const formatoTitulo = (fecha: string, opciones: Intl.DateTimeFormatOptions) =>
   new Intl.DateTimeFormat("es-CO", { ...opciones, timeZone: "UTC" }).format(new Date(`${fecha}T12:00:00Z`));
 
@@ -169,7 +173,7 @@ export function CalendarioCliente({
                 title={`Atajo: ${v === "agenda" ? "A" : v === "dia" ? "D" : v === "semana" ? "S" : "M"}`}
                 className={clsx("px-3 py-1.5", vista === v ? "bg-marca-50 font-semibold text-marca-800" : "bg-white hover:bg-slate-50")}
               >
-                {v === "agenda" ? "Agenda" : v === "dia" ? "Día" : v === "semana" ? "Semana" : "Mes"}
+                {v === "agenda" ? "Lista" : v === "dia" ? "Día" : v === "semana" ? "Semana" : "Mes"}
               </Link>
             ))}
           </div>
@@ -214,7 +218,7 @@ export function CalendarioCliente({
                   {delDia(dia).map((e) => (
                     <li key={e.id}>
                       <Link href={`/${app}/o/eventos/${e.id}`} className={clsx("flex items-center gap-3 rounded-lg border-l-4 px-3 py-2 text-sm transition-colors", CITA)}>
-                        <span className="w-24 shrink-0 text-xs font-medium tabular-nums">{e.todoElDia ? "Todo el día" : `${hora(e.ini)} – ${hora(e.fin)}`}</span>
+                        <span className="w-40 shrink-0 text-xs font-medium tabular-nums">{e.todoElDia ? "Todo el día" : `${hora(e.ini)} – ${hora(e.fin)}`}</span>
                         <span className="min-w-0 flex-1 truncate font-medium">{rotulo(e)}</span>
                         {e.ubicacion && !e.privado ? <span className="hidden truncate text-xs text-slate-600 sm:inline">{e.ubicacion}</span> : null}
                       </Link>
@@ -295,7 +299,7 @@ export function CalendarioCliente({
             <div className="border-r border-slate-100">
               {Array.from({ length: HORA_FIN - HORA_INICIO }, (_, i) => (
                 <div key={i} className="relative border-b border-slate-50 pr-1 text-right text-[10px] text-slate-400" style={{ height: ALTO_HORA }}>
-                  {`${HORA_INICIO + i}:00`}
+                  {`${(HORA_INICIO + i) % 12 || 12} ${HORA_INICIO + i < 12 ? "a. m." : "p. m."}`}
                 </div>
               ))}
             </div>
@@ -308,7 +312,7 @@ export function CalendarioCliente({
                     onClick={() => crearEn(dia, HORA_INICIO + i)}
                     className="block w-full border-b border-slate-50 hover:bg-marca-50/50"
                     style={{ height: ALTO_HORA }}
-                    aria-label={`Nuevo evento el ${dia} a las ${HORA_INICIO + i}:00`}
+                    aria-label={`Nueva cita el ${dia} a las ${HORA_INICIO + i}:00`}
                   />
                 ))}
                 {ahoraLocal && ahoraLocal.slice(0, 10) === dia && minutos(ahoraLocal) >= HORA_INICIO * 60 && minutos(ahoraLocal) < HORA_FIN * 60 ? (
@@ -338,7 +342,7 @@ export function CalendarioCliente({
                         <p className="truncate font-semibold">{rotulo(e)}</p>
                         {fin - inicio > 30 ? (
                           <p className="truncate text-slate-600">
-                            {hora(e.ini)} – {hora(e.fin)}
+                            {hora(e.ini)}
                             {e.ubicacion && !e.privado ? ` · ${e.ubicacion}` : ""}
                           </p>
                         ) : null}

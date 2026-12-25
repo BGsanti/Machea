@@ -28,7 +28,9 @@ interface Comando {
 const COMANDOS: Comando[] = [
   { id: "inicio", etiqueta: "Inicio", icono: "House", href: "/inicio", grupo: "Ir a", claves: "mi dia panel resumen", atajo: "G I" },
   { id: "leads", etiqueta: "Leads", icono: "UserPlus", href: "/ventas/o/candidatos", grupo: "Ir a", claves: "candidatos interesados prospectos", atajo: "G L" },
-  { id: "citas", etiqueta: "Citas y calendario", icono: "CalendarDays", href: "/ventas/p/calendario", grupo: "Ir a", claves: "visitas agenda calendario", atajo: "G C" },
+  { id: "calificar", etiqueta: "Calificar leads", icono: "BadgeCheck", href: "/calificar", grupo: "Ir a", claves: "decidir sirve no sirve cola siguiente", permiso: "escribir", atajo: "G Q" },
+  { id: "calificados", etiqueta: "Leads calificados", icono: "UserCheck", href: "/ventas/o/candidatos?vista=calificados", grupo: "Ir a", claves: "aprobados buenos listos" },
+  { id: "citas", etiqueta: "Agenda", icono: "CalendarDays", href: "/ventas/p/calendario", grupo: "Ir a", claves: "citas visitas demos calendario", atajo: "G C" },
   { id: "tareas", etiqueta: "Mis tareas", icono: "ListChecks", href: "/ventas/o/tareas?vista=mias_abiertas", grupo: "Ir a", claves: "pendientes seguimiento" },
   { id: "formularios", etiqueta: "Formularios", icono: "ClipboardList", href: "/formularios", grupo: "Ir a", claves: "captura embebido", permiso: "formularios" },
   { id: "configuracion", etiqueta: "Configuración de la empresa", icono: "Settings", href: "/configuracion", grupo: "Ir a", claves: "ajustes moneda perfil", permiso: "configurar" },
@@ -94,7 +96,7 @@ export function PaletaComandos({ rol }: { rol: string }) {
       } else if (e.key === "g") {
         esperandoG = Date.now();
       } else if (esperandoG && Date.now() - esperandoG < 1200) {
-        const destino = { i: "/inicio", l: "/ventas/o/candidatos", c: "/ventas/p/calendario" }[e.key.toLowerCase()];
+        const destino = { i: "/inicio", l: "/ventas/o/candidatos", c: "/ventas/p/calendario", ...(puede(rol, "escribir") ? { q: "/calificar" } : {}) }[e.key.toLowerCase()];
         esperandoG = 0;
         if (destino) ir(destino);
       }

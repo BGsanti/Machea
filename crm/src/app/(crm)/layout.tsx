@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { urlMachea } from "@/auth/machea";
-import { soloVeLoSuyo } from "@/auth/permisos";
+import { puede, soloVeLoSuyo } from "@/auth/permisos";
 import { modoAuth } from "@/auth/servidor";
 import { requerirUsuario } from "@/auth/sesion";
 import { esEsquemaIncompleto } from "@/db/esquema-listo";
@@ -10,6 +10,8 @@ import { notificacionesDe, obtenerConfiguracion, tareasAbiertas } from "@/crm/se
 import { procesarBandeja } from "@/crm/servidor/ingesta";
 import { medidorRespuesta } from "@/crm/servidor/panel";
 import { estadoDePrueba } from "@/crm/servidor/prueba";
+import { ProveedorCalificar } from "@/crm/ui/calificar/contexto";
+import { BarraMovil } from "@/crm/ui/shell/barra-movil";
 import { BarraApps } from "@/crm/ui/shell/barra-apps";
 import { BarraProgreso } from "@/crm/ui/shell/barra-progreso";
 import { AvisosEnVivo } from "@/crm/ui/shell/avisos-en-vivo";
@@ -47,7 +49,8 @@ export default async function LayoutCrm({ children }: { children: React.ReactNod
   if (prueba?.enPrueba && !config.onboardingEn && usuario.rol === "admin") redirect("/bienvenida");
   const enMachea = modoAuth() === "machea";
   return (
-    <div className="flex h-screen overflow-hidden">
+    <ProveedorCalificar deEmpresas={config.perfil === "machea"} puede={puede(usuario.rol, "escribir")}>
+    <div className="flex h-dvh overflow-hidden">
       <BarraApps
         empresa={config.nombreEmpresa}
         perfil={config.perfil}
@@ -78,7 +81,9 @@ export default async function LayoutCrm({ children }: { children: React.ReactNod
         <BarraUtilidades
           tareas={tareas.map((t) => ({ id: t.id, asunto: t.asunto, fechaVencimiento: t.fechaVencimiento, prioridad: t.prioridad }))}
         />
+        <BarraMovil perfil={config.perfil} rol={usuario.rol} cuenta={<CuentaMenu conNombre usuario={{ nombre: usuario.nombre, email: usuario.email, rol: usuario.rol }} urlMachea={enMachea ? urlMachea() : undefined} />} />
       </div>
     </div>
+    </ProveedorCalificar>
   );
 }

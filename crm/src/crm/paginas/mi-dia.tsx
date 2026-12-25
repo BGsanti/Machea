@@ -12,6 +12,8 @@ import { fechaLocal, ZONA_HORARIA } from "../fechas";
 import { formatoFechaHora } from "../formato";
 import { perfilDe } from "../perfiles";
 import { obtenerConfiguracion } from "../servidor/consultas";
+import { calificadosSinCita, contarPorCalificar } from "../servidor/calificacion-datos";
+import { CalificadosSinCita, EmpezarACalificar } from "./calificados-sin-cita";
 import { datosMiDia } from "../servidor/panel";
 import { duracionCorta } from "../ui/graficos-panel";
 import { EncabezadoInicio } from "./encabezado-inicio";
@@ -27,7 +29,7 @@ export async function PaginaMiDia({ usuario }: { usuario: Usuario }) {
   const config = await obtenerConfiguracion();
   const perfil = perfilDe(config.perfil);
   const hoy = fechaLocal();
-  const [d, tareasHoy] = await Promise.all([
+  const [d, tareasHoy, porCalificar, sinCita] = await Promise.all([
     datosMiDia(usuario.id, config.slaMinutos),
     db
       .select({ id: tareas.id, asunto: tareas.asunto, fechaVencimiento: tareas.fechaVencimiento, prioridad: tareas.prioridad })
@@ -35,6 +37,8 @@ export async function PaginaMiDia({ usuario }: { usuario: Usuario }) {
       .where(and(eq(tareas.empresaId, empresaId), eq(tareas.propietarioId, usuario.id), ne(tareas.estado, "completada"), sql`${tareas.fechaVencimiento} <= ${hoy}::date`))
       .orderBy(tareas.fechaVencimiento)
       .limit(30),
+    contarPorCalificar(),
+    calificadosSinCita(5),
   ]);
 
   const h = Number(new Intl.DateTimeFormat("es-CO", { timeZone: ZONA_HORARIA, hour: "numeric", hourCycle: "h23" }).format(new Date()));
@@ -56,11 +60,13 @@ export async function PaginaMiDia({ usuario }: { usuario: Usuario }) {
             : `Estás al día con tus leads nuevos. ${perfil.inicio.resumen}`
         }
         accesos={[
-          { etiqueta: "Nuevo lead", href: "/ventas/o/candidatos?nuevo=1", icono: "UserPlus", primario: true },
-          { etiqueta: "Mi calendario", href: "/ventas/p/calendario", icono: "CalendarDays" },
+          { etiqueta: "Nuevo lead", href: "/ventas/o/candidatos?nuevo=1", icono: "UserPlus" },
+          { etiqueta: "Mi agenda", href: "/ventas/p/calendario", icono: "CalendarDays" },
           { etiqueta: "Mis tareas", href: "/ventas/o/tareas?vista=mias_abiertas", icono: "ListChecks" },
         ]}
       />
+
+      <EmpezarACalificar total={porCalificar.todos} calientes={porCalificar.calientes} puede />
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {tiles.map((t, i) => (
@@ -94,6 +100,7 @@ export async function PaginaMiDia({ usuario }: { usuario: Usuario }) {
           <Tarjeta titulo="Contacta primero" icono={<Icono nombre="Zap" className="size-4 text-marca-700" />} sinRelleno>
             <ListaPorContactar leads={d.porContactar} total={d.totalPorContactar} sla={d.slaMinutos} />
           </Tarjeta>
+          <CalificadosSinCita total={sinCita.total} leads={sinCita.leads} />
           <Tarjeta titulo="Tareas y seguimientos" icono={<Icono nombre="ListChecks" className="size-4 text-marca-700" />} sinRelleno>
             <ListaParaHoy hoy={hoy} calientes={[]} tareas={tareasHoy.map((t) => ({ id: t.id, asunto: t.asunto, fechaVencimiento: t.fechaVencimiento, prioridad: t.prioridad }))} />
           </Tarjeta>

@@ -482,7 +482,7 @@ export async function actualizar(objeto: string, id: string, datos: Record<strin
   if (!anterior) throw new Error("El registro ya no existe.");
   // Un asesor no se pasa un registro a otra persona ni se lo quita a sí mismo: eso lo hace quien reparte.
   if (cols.propietarioId && "propietarioId" in datos && datos.propietarioId !== anterior.propietarioId && (await soloDe())) {
-    throw new Error("Solo quien reparte los leads puedes cambiar el asesor.");
+    throw new Error("Solo quien reparte los leads puede cambiar el asesor.");
   }
   const errores = aplicarReglas(objeto, datos, anterior);
   if (errores) throw new ErrorValidacion(errores);

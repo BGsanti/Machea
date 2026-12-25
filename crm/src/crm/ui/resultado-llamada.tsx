@@ -9,7 +9,7 @@ import { registrarResultadoLlamada, type ResultadoLlamada } from "../servidor/es
 const opciones: { valor: ResultadoLlamada; etiqueta: string; ayuda: string; icono: string; color: string }[] = [
   { valor: "contesto_interesado", etiqueta: "Contestó, le interesa", ayuda: "Pasa a «En seguimiento»", icono: "CircleCheck", color: "text-emerald-600" },
   { valor: "no_contesto", etiqueta: "No contestó", ayuda: "Queda «Volver a llamar» mañana", icono: "PhoneOff", color: "text-amber-600" },
-  { valor: "contesto_no_interesado", etiqueta: "Contestó, no le interesa", ayuda: "Pasa a «No calificado»", icono: "CircleX", color: "text-rose-600" },
+  { valor: "contesto_no_interesado", etiqueta: "Contestó, no le interesa", ayuda: "Pasa a «No calificado»", icono: "Ban", color: "text-slate-500" },
   { valor: "numero_equivocado", etiqueta: "Número equivocado", ayuda: "Pasa a «No calificado»", icono: "TriangleAlert", color: "text-slate-500" },
 ];
 
