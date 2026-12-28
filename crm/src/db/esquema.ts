@@ -1220,3 +1220,88 @@ export const mcpAcciones = crm.table(
   },
   (t) => [index().on(t.empresaId, t.creadoEn), index().on(t.accesoId, t.creadoEn)],
 );
+
+// ---------------------------------------------------------------------------
+// Prospección: las empresas que Machea quiere de clientes, antes de que respondan. Van aparte de los leads (`candidatos`) para
+// que no cuenten como leads que llegaron ni en el tiempo de respuesta: pasan a leads cuando agendan una demo.
+// ---------------------------------------------------------------------------
+
+export const prospectos = crm.table(
+  "prospectos",
+  {
+    ...comunes(),
+    nombre: text().notNull(),
+    /** El nombre sin tildes ni «S.A.S.», para no repetir empresas al importar. */
+    clave: text().notNull(),
+    tipo: text().notNull().default("inmobiliaria"),
+    ciudad: text(),
+    sitioWeb: text(),
+    dominio: text(),
+    linkedin: text(),
+    telefonos: jsonb().$type<string[]>().notNull().default([]),
+    correos: jsonb().$type<string[]>().notNull().default([]),
+    /** A, B o C. */
+    prioridad: text().notNull().default("C"),
+    puntaje: integer(),
+    porque: text(),
+    proyecto: text(),
+    notas: text(),
+    /** De qué lista salió: hay que poder decirlo si alguien pregunta de dónde tenemos sus datos. */
+    fuente: text(),
+    /** sin_empezar, en_secuencia, respondio, demo, sin_respuesta, no_interesa (src/crm/prospeccion/secuencia.ts). */
+    estado: text().notNull().default("sin_empezar"),
+    /** En qué paso de la secuencia va, y qué día toca. */
+    paso: integer().notNull().default(0),
+    proximoEn: date({ mode: "string" }),
+    ultimoContactoEn: marcaTiempo(),
+    /** Pidieron que no los contacten: se bloquean todos los canales. */
+    noContactar: boolean().notNull().default(false),
+    /** Desde cuándo está en la lista de llamadas de Camila: nadie más la llama. */
+    conCamilaEn: marcaTiempo(),
+    /** El lead en que se convirtió. */
+    candidatoId: uuid().references(() => candidatos.id, { onDelete: "set null" }),
+    /** El icono de su página, en base64 (WebP pequeño), y cuándo se buscó. */
+    logo: text(),
+    logoBuscadoEn: marcaTiempo(),
+  },
+  (t) => [uniqueIndex().on(t.empresaId, t.clave), index().on(t.empresaId, t.proximoEn), index().on(t.empresaId, t.propietarioId)],
+);
+
+export const prospectoPersonas = crm.table(
+  "prospecto_personas",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    empresaId: empresa(),
+    prospectoId: uuid()
+      .notNull()
+      .references(() => prospectos.id, { onDelete: "cascade" }),
+    nombre: text().notNull(),
+    cargo: text(),
+    correo: text(),
+    telefono: text(),
+    linkedin: text(),
+    fuente: text(),
+    creadoEn: marcaTiempo().notNull().defaultNow(),
+  },
+  (t) => [index().on(t.prospectoId)],
+);
+
+/** Cada contacto con una empresa, por el canal que sea: todo el historial en un solo lugar. */
+export const prospectoContactos = crm.table(
+  "prospecto_contactos",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    empresaId: empresa(),
+    prospectoId: uuid()
+      .notNull()
+      .references(() => prospectos.id, { onDelete: "cascade" }),
+    usuarioId: text().references(() => usuarios.id, { onDelete: "set null" }),
+    canal: text().notNull(),
+    resultado: text().notNull(),
+    nota: text(),
+    /** Cómo estaba la empresa antes, para poder deshacer. */
+    antes: jsonb().$type<Record<string, unknown>>(),
+    creadoEn: marcaTiempo().notNull().defaultNow(),
+  },
+  (t) => [index().on(t.prospectoId, t.creadoEn), index().on(t.empresaId, t.creadoEn)],
+);
