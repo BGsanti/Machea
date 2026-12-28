@@ -16,6 +16,9 @@ import { CANALES, esDiaDeContacto, PASOS, pasoDisponible, puedeWhatsapp, RESULTA
 import { mediosDeVista, siguientePaso } from "../vista";
 import { EstadoProspecto, fechaCorta, IconoCanal, Logo, Prioridad, telefonoBonito } from "./piezas";
 
+// El historial ya visto sale al instante y se refresca por detrás.
+const vistos = new Map<string, ContactoVista[]>();
+
 type CanalMensaje = Exclude<Canal, "visita">;
 
 async function copiar(texto: string) {
@@ -29,11 +32,11 @@ async function copiar(texto: string) {
 }
 
 /** Todo de una empresa: a quién hablarle, el mensaje listo y qué pasó. Sirve igual en «Hoy te toca» y desde la lista. */
-export function Ficha({ p, yo, hoy, puedeEscribir, alEditar, alListo }: { p: ProspectoVista; yo: string; hoy: string; puedeEscribir: boolean; alEditar: () => void; alListo?: () => void }) {
+export function Ficha({ p, yo, hoy, canalInicial, puedeEscribir, alEditar, alListo }: { canalInicial?: string; p: ProspectoVista; yo: string; hoy: string; puedeEscribir: boolean; alEditar: () => void; alListo?: () => void }) {
   const paso = siguientePaso(p);
   const medios = mediosDeVista(p);
   const canales: CanalMensaje[] = ["linkedin", ...(medios.correo ? (["correo"] as const) : []), ...(medios.llamada && !p.conCamila ? (["llamada"] as const) : []), ...(puedeWhatsapp(p) && p.telefonos.some((t) => numeroWhatsapp(t)) ? (["whatsapp"] as const) : [])];
-  const [canal, setCanal] = useState<CanalMensaje>(canales.find((c) => c === paso?.canal) ?? canales[0]!);
+  const [canal, setCanal] = useState<CanalMensaje>(canales.find((c) => c === canalInicial) ?? canales.find((c) => c === paso?.canal) ?? canales[0]!);
   const [personaId, setPersonaId] = useState(p.personas[0]?.id ?? "");
   const persona = p.personas.find((x) => x.id === personaId) ?? null;
   const indice = pasoDisponible(p.paso, medios) ?? PASOS.length;
@@ -45,13 +48,16 @@ export function Ficha({ p, yo, hoy, puedeEscribir, alEditar, alListo }: { p: Pro
   const texto = editado[llave] ?? mensaje.texto;
   const [demo, setDemo] = useState<string | null>(null);
   const [nota, setNota] = useState("");
-  const [historial, setHistorial] = useState<ContactoVista[] | null>(null);
+  const [historial, setHistorial] = useState<ContactoVista[] | null>(() => vistos.get(p.id) ?? null);
   const [vuelta, setVuelta] = useState(0);
   const [pendiente, iniciar] = useTransition();
 
   useEffect(() => {
     let vivo = true;
-    void verHistorial(p.id).then((h) => vivo && setHistorial(h), () => vivo && setHistorial([]));
+    void verHistorial(p.id).then((h) => {
+      vistos.set(p.id, h);
+      if (vivo) setHistorial(h);
+    }, () => vivo && setHistorial([]));
     return () => {
       vivo = false;
     };

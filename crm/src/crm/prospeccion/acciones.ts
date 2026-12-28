@@ -1,6 +1,6 @@
 "use server";
 
-import { and, asc, eq, inArray, isNotNull, sql } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { ErrorPermiso, puede, type Permiso } from "@/auth/permisos";
 import { requerirPermiso, requerirUsuario } from "@/auth/sesion";
@@ -15,6 +15,7 @@ import { camilaConectada, encolar, sacarDeLaCola, telefonoDeCamila } from "./cam
 import { delUsuario, historialDe, mediosDe, type ContactoVista } from "./datos";
 import { agrupar, leerFila, type Mapa, type ProspectoNuevo } from "./importar";
 import { claveDeEmpresa, correosDe, dominioDe, linkedinLimpio, sinTildes, telefonosDe, urlLimpia } from "./limpieza";
+import { moverLote, PRIMERO_LAS_MEJORES, programarCanal } from "./lote";
 import { anotarContacto, deshacerUltimo, pasarALead } from "./registro";
 import { CAMILA, CANALES, diaHabil, esDiaDeContacto, PASO_LLAMADA, pasoDisponible, pasoInicial, PASOS, repartirDias, RESULTADOS, tieneClave, type Canal, type Paso, type Responsables } from "./secuencia";
 
@@ -127,7 +128,6 @@ const diaDesde = (v: unknown) => {
   return typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v)) && v > hoy ? v : hoy;
 };
 const ritmo = (v: unknown, porDefecto: number) => Math.min(100, Math.max(1, Math.trunc(Number(v)) || porDefecto));
-const PRIMERO_LAS_MEJORES = [asc(prospectos.prioridad), sql`${prospectos.puntaje} desc nulls last`, asc(prospectos.nombre)];
 
 /** Las pone en la cola de Camila, `porDia` cada día. Devuelve cuántas quedaron. Las que no tienen dueño quedan a nombre de quien las manda. */
 async function mandarACamila(tx: Tx, u: Usuario, filas: Fila[], porDia: number, desde: string): Promise<number> {
@@ -166,6 +166,34 @@ export async function marcarCamila(lista: string[], conCamila: boolean, datos: {
       const fuera = elegidas.length - n;
       return n ? { ok: true, mensaje: `${n} en la cola de Camila.${fuera ? ` ${fuera} no entraron.` : ""}` } : falla("Ninguna se puede llamar: no tienen teléfono, ya hablaron con Camila o pidieron que no las contacten.");
     });
+  });
+}
+
+/** Empieza (o sigue) por un canal con una lista de empresas: cada día `porDia`, a nombre de `quien`. Las llamadas las puede hacer Camila. */
+export async function lanzarCanal(lista: string[], datos: { canal: Paso["canal"]; quien: string; porDia: number; desde: string }): Promise<EstadoAccion> {
+  const { canal, quien } = datos;
+  if (quien === CAMILA) return canal === "llamada" ? marcarCamila(lista, true, datos) : falla("Camila solo hace llamadas.");
+  return correr("repartir", async ({ u, db }) => {
+    const elegidas = ids(lista);
+    if (!elegidas.length || !PASOS.some((x) => x.canal === canal)) return falla("Elige las empresas y el canal.");
+    const [persona] = await db.select({ nombre: usuarios.name, rol: usuarios.rol }).from(usuarios).where(and(eq(usuarios.id, corto(quien, 100)), eq(usuarios.empresaId, u.empresaId), eq(usuarios.activo, true)));
+    if (!persona || !puede(persona.rol, "escribir")) return falla("Elige a alguien del equipo que pueda contactar.");
+    const n = await programarCanal(db, u, elegidas, { canal, quien, porDia: ritmo(datos.porDia, 20), desde: diaDesde(datos.desde) });
+    if (!n) return falla("Ninguna tiene ese dato de contacto.");
+    const fuera = elegidas.length - n;
+    return { ok: true, mensaje: `${n} ${n === 1 ? "programada" : "programadas"} para ${persona.nombre}.${fuera ? ` ${fuera} no entraron.` : ""}` };
+  });
+}
+
+/** Mueve de una vez la fecha de las que ya están programadas, `porDia` cada día. Las de Camila cambian también en su cola. */
+export async function moverFechas(lista: string[], datos: { porDia: number; desde: string }): Promise<EstadoAccion> {
+  return correr("repartir", async ({ u, db }) => {
+    const elegidas = ids(lista);
+    if (!elegidas.length) return falla("Elige las empresas.");
+    const dias = await moverLote(db, u, elegidas, { porDia: ritmo(datos.porDia, 20), desde: diaDesde(datos.desde) });
+    const ultima = dias.at(-1);
+    if (!ultima) return falla("Ninguna de esas está programada todavía.");
+    return { ok: true, mensaje: `${dias.length} ${dias.length === 1 ? "empresa movida" : "empresas movidas"}, hasta el ${ultima.slice(8)}/${ultima.slice(5, 7)}.` };
   });
 }
 const SIN_CAMILA = "Falta conectar a Camila con la base de datos.";

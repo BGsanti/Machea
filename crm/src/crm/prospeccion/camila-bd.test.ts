@@ -17,8 +17,8 @@ const DUENA = { id: "u-a", nombre: "Dueña", email: "a@prueba.example", rol: "ad
 const VENDE = { id: "u-li", nombre: "LinkedIn", email: "li@prueba.example", rol: "asesor" as const, empresaId: A };
 
 async function cargar() {
-  const [cliente, e, ini, datos, o, reg, { conEmpresa }, cola, ingesta] = await Promise.all([import("@/db/cliente"), import("@/db/esquema"), import("../servidor/inicializar"), import("./datos"), import("drizzle-orm"), import("./registro"), import("@/db/contexto"), import("./camila"), import("../servidor/ingesta")]);
-  return { ...cliente, e, ini, datos, o, reg, conEmpresa, cola, ingesta };
+  const [cliente, e, ini, datos, o, reg, { conEmpresa }, cola, ingesta, lote] = await Promise.all([import("@/db/cliente"), import("@/db/esquema"), import("../servidor/inicializar"), import("./datos"), import("drizzle-orm"), import("./registro"), import("@/db/contexto"), import("./camila"), import("../servidor/ingesta"), import("./lote")]);
+  return { ...cliente, e, ini, datos, o, reg, conEmpresa, cola, ingesta, lote };
 }
 let m: Awaited<ReturnType<typeof cargar>>;
 let db: Awaited<ReturnType<(typeof m)["bd"]>>;
@@ -137,4 +137,26 @@ test("no le interesa y no contactar cierran la empresa sin crear leads", { timeo
     assert.deepEqual([f.estado, f.noContactar, f.conCamilaEn, f.candidatoId], ["no_interesa", estado === "no_contactar", null, null]);
   }
   assert.equal((await filas("select 1 from crm.bandeja_leads where error is not null")).length, 0);
+});
+
+test("mover fechas en lote cambia también la cola de Camila y se salta los días en que no se contacta", { timeout: 30_000 }, async () => {
+  const a = await crear("Lote A", "3105550201", { prioridad: "A", estado: "en_secuencia", paso: 3, proximoEn: "2027-01-05", conCamilaEn: new Date() });
+  const b = await crear("Lote B", "3105550202", { prioridad: "B", proximoEn: "2027-01-05" });
+  const c = await crear("Lote C", "3105550203", { prioridad: "C" });
+  await m.cola.encolar(db, A, a, "2027-01-05");
+  // El 9 es sábado; el 10, domingo; y el 11, festivo: arranca el 12.
+  assert.deepEqual(await m.lote.moverLote(db, DUENA, [c.id, b.id, a.id], { porDia: 1, desde: "2027-01-09" }), ["2027-01-12", "2027-01-13"]);
+  assert.deepEqual([(await ver("Lote A")).proximoEn, (await enCola("3105550201"))!.dia, (await ver("Lote B")).proximoEn, (await ver("Lote C")).proximoEn], ["2027-01-12", "2027-01-12", "2027-01-13", null]);
+});
+
+test("programar un canal en lote saca de la cola de Camila y deja fuera a las que no tienen ese dato", { timeout: 30_000 }, async () => {
+  const con = await crear("Con correo", "3105550204", { correos: ["x@lote.example"], estado: "en_secuencia", paso: 3, proximoEn: "2027-01-05", conCamilaEn: new Date() });
+  const sin = await crear("Sin correo", "3105550205");
+  const no = await crear("No molestar", "3105550206", { correos: ["n@lote.example"], noContactar: true });
+  await m.cola.encolar(db, A, con, "2027-01-05");
+  assert.equal(await m.lote.programarCanal(db, DUENA, [con.id, sin.id, no.id], { canal: "correo", quien: "u-li", porDia: 10, desde: "2027-01-06" }), 1);
+  const f = await ver("Con correo");
+  assert.deepEqual([f.propietarioId, f.paso, f.proximoEn, f.conCamilaEn], ["u-li", 2, "2027-01-06", null]);
+  assert.notEqual((await enCola("3105550204"))!.estado, "en_cola");
+  assert.deepEqual([(await ver("Sin correo")).proximoEn, (await ver("No molestar")).proximoEn], [null, null]);
 });

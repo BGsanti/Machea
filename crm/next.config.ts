@@ -50,6 +50,8 @@ const config: NextConfig = {
   // PGlite carga su WebAssembly desde node_modules; si se empaqueta, no lo encuentra.
   serverExternalPackages: ["@electric-sql/pglite"],
   experimental: {
+    // Volver a una pantalla vista hace menos de 30 s es instantáneo. Guardar algo borra esta memoria, así que lo propio nunca sale viejo.
+    staleTimes: { dynamic: 30, static: 30 },
     serverActions: {
       // El archivo de proyectos (hasta 5 MB) y las fotos (hasta 8 MB) llegan por server actions: el tope de Next es 1 MB.
       bodySizeLimit: "10mb",
