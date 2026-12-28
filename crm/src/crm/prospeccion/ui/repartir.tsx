@@ -6,7 +6,7 @@ import { avisar } from "@/ui/avisos";
 import { claseInput, Etiqueta } from "@/ui/basicos";
 import { Boton } from "@/ui/boton";
 import { Modal } from "@/ui/modal";
-import { marcarCamila, repartirPorCanal } from "../acciones";
+import { repartirPorCanal } from "../acciones";
 import type { ProspectoVista } from "../datos";
 import { CAMILA, CANALES, diaHabil, pasoInicial, PASOS, type Paso, type Responsables } from "../secuencia";
 import { mediosDeVista } from "../vista";
@@ -108,66 +108,6 @@ export function Repartir({ elegidas, equipo, yo, responsables, hoy, alCerrar, al
         {soloPersonal ? <p>{cuantas(soloPersonal)} solo {soloPersonal === 1 ? "tiene" : "tienen"} el teléfono de una persona: Camila no {soloPersonal === 1 ? "la" : "las"} llama.</p> : null}
         {sinCanal ? <p>{cuantas(sinCanal)} sin persona, correo ni teléfono: falta buscarle un contacto.</p> : null}
         <p className="text-slate-500">No se programa nada en fines de semana, festivos ni el 31 de diciembre.</p>
-      </div>
-    </Modal>
-  );
-}
-
-/** Pone o saca empresas de la cola de llamadas de Camila. */
-export function Camila({ elegidas, hoy, alCerrar, alListo }: { elegidas: ProspectoVista[]; hoy: string; alCerrar: () => void; alListo: () => void }) {
-  const [porDia, setPorDia] = useState("20");
-  const [desde, setDesde] = useState(() => diaHabil(hoy));
-  const [pendiente, iniciar] = useTransition();
-  const yaEstan = elegidas.filter((p) => p.conCamila);
-  const van = elegidas.filter((p) => !p.conCamila && p.telefonos.length && !p.noContactar && ["sin_empezar", "en_secuencia", "sin_respuesta"].includes(p.estado));
-  const fuera = elegidas.length - van.length - yaEstan.length;
-  const hacer = (lista: ProspectoVista[], conCamila: boolean) =>
-    iniciar(async () => {
-      const r = await marcarCamila(
-        lista.map((p) => p.id),
-        conCamila,
-        { porDia: Number(porDia), desde },
-      );
-      avisar(r.mensaje ?? "", r.ok ? "exito" : "error");
-      if (r.ok) alListo();
-    });
-  return (
-    <Modal
-      abierto
-      alCerrar={alCerrar}
-      titulo="Llamadas de Camila"
-      ancho="sm"
-      pie={
-        <>
-          <Boton onClick={alCerrar}>Cancelar</Boton>
-          {yaEstan.length ? (
-            <Boton disabled={pendiente} onClick={() => hacer(yaEstan, false)}>
-              Sacar {yaEstan.length} de la cola
-            </Boton>
-          ) : null}
-          {van.length ? (
-            <Boton variante="primario" cargando={pendiente} onClick={() => hacer(van, true)}>
-              Poner {van.length} en la cola
-            </Boton>
-          ) : null}
-        </>
-      }
-    >
-      <div className="space-y-3 text-sm text-slate-700">
-        <p>Camila las llama sola, al teléfono de la empresa, hasta 3 veces. Lo que pase en cada llamada queda aquí en su historial, y si alguien responde por otro canal, sale de la cola.</p>
-        {van.length ? (
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <Etiqueta htmlFor="c-por-dia">Nuevas al día</Etiqueta>
-              <input id="c-por-dia" type="number" min={1} max={100} value={porDia} onChange={(e) => setPorDia(e.target.value)} className={claseInput} />
-            </div>
-            <div>
-              <Etiqueta htmlFor="c-desde">Empezar el</Etiqueta>
-              <input id="c-desde" type="date" min={hoy} value={desde} onChange={(e) => setDesde(e.target.value)} className={claseInput} />
-            </div>
-          </div>
-        ) : null}
-        {fuera ? <p className="text-slate-500">{cuantas(fuera)} no {fuera === 1 ? "va: no tiene" : "van: no tienen"} teléfono de empresa, ya respondieron o pidieron que no las contacten.</p> : null}
       </div>
     </Modal>
   );

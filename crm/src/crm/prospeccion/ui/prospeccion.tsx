@@ -10,12 +10,15 @@ import { Modal } from "@/ui/modal";
 import { asignar, borrarPersona, eliminarProspectos, guardarProspecto } from "../acciones";
 import type { FilaResultado, ProspectoVista } from "../datos";
 import { CANALES, diaHabil, esDiaDeContacto, tieneClave, type Responsables } from "../secuencia";
-import { siguientePaso, SIN_FILTROS, tocaHoy } from "../vista";
+import { porContactar, siguientePaso, SIN_FILTROS, tocaHoy, type CanalLanzable, type Filtros } from "../vista";
 import { Empresas } from "./empresas";
 import { Ficha } from "./ficha";
 import { ImportarProspectos } from "./importar";
 import { fechaCorta, IconoCanal, Logo, Prioridad, telefonoBonito } from "./piezas";
-import { Camila, Repartir } from "./repartir";
+import { AccionesRapidas } from "./acciones-rapidas";
+import { Lanzar, MoverFechas } from "./lanzar";
+import { Panel } from "./panel";
+import { Repartir } from "./repartir";
 
 interface Props {
   prospectos: ProspectoVista[];
@@ -28,30 +31,65 @@ interface Props {
   puede: { escribir: boolean; repartir: boolean; importar: boolean; eliminar: boolean };
 }
 type Pestana = "hoy" | "empresas" | "resultados";
-type Ventana = "importar" | "nueva" | "repartir" | "asignar" | "camila" | "borrar" | null;
+type Ventana = "importar" | "nueva" | "repartir" | "asignar" | "lanzar" | "fechas" | "borrar" | null;
+
+// Al volver de otra pantalla, los filtros siguen como estaban (se cambia solo desde el navegador).
+let ultimosFiltros = SIN_FILTROS;
 
 export function Prospeccion({ prospectos, resultados, equipo, yo, hoy, responsables, puede }: Props) {
-  const [pestana, setPestana] = useState<Pestana>("hoy");
+  const [pestana, setPestana] = useState<Pestana>(() => (prospectos.some((p) => tocaHoy(p, hoy)) ? "hoy" : "empresas"));
   const [ventana, setVentana] = useState<Ventana>(null);
   const [abiertaId, setAbiertaId] = useState<string | null>(null);
+  const [canalFicha, setCanalFicha] = useState<string>();
+  const [lanzar, setLanzar] = useState<{ canal: CanalLanzable; lista: string[] | null }>({ canal: "llamada", lista: null });
   const [editarId, setEditarId] = useState<string | null>(null);
   const [marcadas, setMarcadas] = useState<Set<string>>(new Set());
-  const [filtros, setFiltros] = useState(SIN_FILTROS);
+  const [filtros, ponerFiltros] = useState(ultimosFiltros);
+  const setFiltros = (f: Filtros) => {
+    ultimosFiltros = f;
+    ponerFiltros(f);
+  };
+  // Las empresas que se recorren en el panel: se fijan al abrirlo, para que anotar un contacto no cambie el orden.
+  const [recorrido, setRecorrido] = useState<string[]>([]);
   const [soloMias, setSoloMias] = useState(() => prospectos.some((p) => p.propietarioId === yo.id && tocaHoy(p, hoy)));
 
   const pendientes = prospectos.filter((p) => tocaHoy(p, hoy));
   const deHoy = pendientes.filter((p) => !soloMias || p.propietarioId === yo.id).sort((a, b) => Number(b.estado === "respondio") - Number(a.estado === "respondio") || a.prioridad.localeCompare(b.prioridad) || (a.proximoEn ?? "").localeCompare(b.proximoEn ?? ""));
   const sinAsignar = prospectos.filter((p) => p.estado === "sin_empezar" && !p.noContactar && !p.propietarioId);
   const esperandoACamila = prospectos.filter((p) => p.conCamila && p.proximoEn !== null && p.proximoEn < hoy).length;
-  const cifras = [
-    ["Para hoy", pendientes.length],
-    ["En secuencia", prospectos.filter((p) => p.estado === "en_secuencia").length],
-    ["Respondieron", prospectos.filter((p) => p.estado === "respondio").length],
-    ["Demos agendadas", prospectos.filter((p) => p.estado === "demo").length],
-  ] as const;
+  const enCamino = {
+    llamada: prospectos.filter((p) => p.conCamila).length,
+    ...(Object.fromEntries((["linkedin", "correo"] as const).map((c) => [c, prospectos.filter((p) => p.proximoEn !== null && !p.conCamila && siguientePaso(p)?.canal === c).length])) as { linkedin: number; correo: number }),
+  };
+  const listo = () => {
+    setVentana(null);
+    setMarcadas(new Set());
+  };
+  const abrirLanzar = (canal: CanalLanzable, lista: string[] | null) => {
+    setLanzar({ canal, lista });
+    setVentana("lanzar");
+  };
+  // El embudo: cada cifra abre la lista ya filtrada.
+  const cifras: { titulo: string; n: number; filtro: Partial<Filtros> }[] = [
+    { titulo: "Por contactar", n: prospectos.filter(porContactar).length, filtro: { vista: "por_contactar" } },
+    { titulo: "En secuencia", n: prospectos.filter((p) => p.estado === "en_secuencia" && !p.noContactar).length, filtro: { estado: "en_secuencia" } },
+    { titulo: "Respondieron", n: prospectos.filter((p) => p.estado === "respondio" && !p.noContactar).length, filtro: { vista: "respondio" } },
+    { titulo: "Demos agendadas", n: prospectos.filter((p) => p.estado === "demo" && !p.noContactar).length, filtro: { estado: "demo" } },
+  ];
   const abierta = prospectos.find((p) => p.id === abiertaId);
   const enEdicion = prospectos.find((p) => p.id === editarId);
   const elegidas = prospectos.filter((p) => marcadas.has(p.id));
+  const fila = recorrido.filter((id) => prospectos.some((p) => p.id === id));
+  const puesto = abierta ? fila.indexOf(abierta.id) : -1;
+  const abrir = (id: string, lista: string[], canal?: string) => {
+    setCanalFicha(canal);
+    setRecorrido(lista);
+    setAbiertaId(id);
+  };
+  const mover = (paso: 1 | -1) => {
+    const otra = fila[puesto + paso];
+    if (otra) setAbiertaId(otra);
+  };
 
   return (
     <main className="desplazable min-h-0 flex-1 overflow-y-auto p-4">
@@ -76,14 +114,28 @@ export function Prospeccion({ prospectos, resultados, equipo, yo, hoy, responsab
             </div>
           </div>
           {prospectos.length ? (
-            <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-4">
-              {cifras.map(([t, n]) => (
-                <div key={t}>
-                  <dt className="text-xs text-slate-500">{t}</dt>
-                  <dd className="text-2xl font-semibold text-slate-800 tabular-nums">{n}</dd>
-                </div>
+            <div className="-mx-5 mt-4 -mb-4 grid grid-cols-2 border-t border-slate-100 sm:grid-cols-4">
+              {cifras.map((c, i) => (
+                <button
+                  key={c.titulo}
+                  type="button"
+                  onClick={() => {
+                    setFiltros({ ...SIN_FILTROS, ...c.filtro });
+                    setPestana("empresas");
+                  }}
+                  className={clsx("group px-5 py-3.5 text-left transition-colors hover:bg-slate-50", i % 2 && "border-l border-slate-100", i > 1 && "border-t border-slate-100 sm:border-t-0", i === 2 && "sm:border-l")}
+                >
+                  <span className="flex items-center justify-between text-xs text-slate-500">
+                    {c.titulo}
+                    <Icono nombre="ChevronRight" className="size-3.5 opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100" />
+                  </span>
+                  <span className="mt-0.5 flex items-baseline gap-2">
+                    <span className="text-2xl font-semibold text-slate-800 tabular-nums">{c.n}</span>
+                    <span className="text-xs text-slate-500 tabular-nums">{Math.round((c.n / prospectos.length) * 100)}%</span>
+                  </span>
+                </button>
               ))}
-            </dl>
+            </div>
           ) : null}
         </header>
 
@@ -99,24 +151,7 @@ export function Prospeccion({ prospectos, resultados, equipo, yo, hoy, responsab
           </Tarjeta>
         ) : (
           <>
-            {puede.repartir && sinAsignar.length ? (
-              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-marca-200 bg-marca-50 px-4 py-3 text-sm text-slate-800">
-                <span>
-                  <strong>{sinAsignar.length}</strong> {sinAsignar.length === 1 ? "empresa sin asignar" : "empresas sin asignar"}. Cada una empieza por su mejor canal y queda con quien lo lleva.
-                </span>
-                <Boton
-                  variante="primario"
-                  tamano="sm"
-                  icono="UserPlus"
-                  onClick={() => {
-                    setMarcadas(new Set(sinAsignar.map((p) => p.id)));
-                    setVentana("repartir");
-                  }}
-                >
-                  Repartir
-                </Boton>
-              </div>
-            ) : null}
+            {puede.repartir ? <AccionesRapidas prospectos={prospectos} enCamino={enCamino} alLanzar={(canal) => abrirLanzar(canal, null)} alRepartir={sinAsignar.length ? () => { setMarcadas(new Set(sinAsignar.map((p) => p.id))); setVentana("repartir"); } : undefined} /> : null}
             {puede.repartir && esperandoACamila ? (
               <p className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
                 {esperandoACamila} {esperandoACamila === 1 ? "empresa sigue" : "empresas siguen"} esperando la llamada de Camila desde antes de hoy. Revisa que sus llamadas estén encendidas y que no haya llegado al tope del día.
@@ -139,7 +174,7 @@ export function Prospeccion({ prospectos, resultados, equipo, yo, hoy, responsab
             {pestana === "hoy" ? (
               <Hoy lista={deHoy} hoy={hoy} yo={yo.nombre} proximas={prospectos} soloMias={soloMias} hayDeOtros={pendientes.some((p) => p.propietarioId !== yo.id)} alCambiarMias={setSoloMias} puedeEscribir={puede.escribir} alEditar={setEditarId} />
             ) : pestana === "empresas" ? (
-              <Empresas prospectos={prospectos} hoy={hoy} equipo={equipo} filtros={filtros} setFiltros={setFiltros} marcadas={marcadas} setMarcadas={setMarcadas} puede={puede} alAbrir={setAbiertaId} alPedir={setVentana} />
+              <Empresas prospectos={prospectos} hoy={hoy} equipo={equipo} filtros={filtros} setFiltros={setFiltros} marcadas={marcadas} setMarcadas={setMarcadas} puede={puede} abiertaId={abiertaId} alAbrir={abrir} alPedir={setVentana} alLanzar={abrirLanzar} />
             ) : (
               <Resultados filas={resultados} />
             )}
@@ -147,10 +182,10 @@ export function Prospeccion({ prospectos, resultados, equipo, yo, hoy, responsab
         )}
       </div>
 
-      {abierta && !enEdicion ? (
-        <Modal abierto alCerrar={() => setAbiertaId(null)} titulo="Empresa" ancho="md">
-          <Ficha key={abierta.id} p={abierta} yo={yo.nombre} hoy={hoy} puedeEscribir={puede.escribir} alEditar={() => setEditarId(abierta.id)} />
-        </Modal>
+      {abierta && pestana === "empresas" ? (
+        <Panel titulo={abierta.nombre} puesto={puesto + 1} total={fila.length} alMover={mover} alCerrar={() => setAbiertaId(null)}>
+          <Ficha key={`${abierta.id}-${canalFicha ?? ""}`} p={abierta} canalInicial={canalFicha} yo={yo.nombre} hoy={hoy} puedeEscribir={puede.escribir} alEditar={() => setEditarId(abierta.id)} alListo={() => mover(1)} />
+        </Panel>
       ) : null}
       {ventana === "importar" ? <ImportarProspectos alCerrar={() => setVentana(null)} /> : null}
       {ventana === "nueva" || enEdicion ? (
@@ -169,10 +204,7 @@ export function Prospeccion({ prospectos, resultados, equipo, yo, hoy, responsab
           equipo={equipo}
           hoy={hoy}
           alCerrar={() => setVentana(null)}
-          alListo={() => {
-            setVentana(null);
-            setMarcadas(new Set());
-          }}
+          alListo={listo}
         />
       ) : null}
       {ventana === "repartir" ? (
@@ -183,31 +215,28 @@ export function Prospeccion({ prospectos, resultados, equipo, yo, hoy, responsab
           responsables={responsables}
           hoy={hoy}
           alCerrar={() => setVentana(null)}
-          alListo={() => {
-            setVentana(null);
-            setMarcadas(new Set());
-          }}
+          alListo={listo}
         />
       ) : null}
-      {ventana === "camila" ? (
-        <Camila
-          elegidas={elegidas}
+      {ventana === "lanzar" ? (
+        <Lanzar
+          prospectos={prospectos}
+          elegidas={lanzar.lista ? prospectos.filter((p) => lanzar.lista!.includes(p.id)) : null}
+          canalInicial={lanzar.canal}
+          equipo={equipo}
+          yo={yo.id}
+          responsables={responsables}
           hoy={hoy}
           alCerrar={() => setVentana(null)}
-          alListo={() => {
-            setVentana(null);
-            setMarcadas(new Set());
-          }}
+          alListo={listo}
         />
       ) : null}
+      {ventana === "fechas" ? <MoverFechas elegidas={elegidas} hoy={hoy} alCerrar={() => setVentana(null)} alListo={listo} /> : null}
       {ventana === "borrar" ? (
         <Borrar
           elegidas={elegidas}
           alCerrar={() => setVentana(null)}
-          alListo={() => {
-            setVentana(null);
-            setMarcadas(new Set());
-          }}
+          alListo={listo}
         />
       ) : null}
     </main>

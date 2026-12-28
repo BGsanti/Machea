@@ -6,7 +6,8 @@ import { agrupar, asociar, deHoja, leerFila, type ProspectoNuevo } from "./impor
 import { claveDeEmpresa, dominioDe, telefonoLimpio, telefonosDe, urlLimpia } from "./limpieza";
 import { MAX_INVITACION, mensajesDe } from "./mensajes";
 import { avanzar, diaHabil, esDiaDeContacto, pasoInicial, PASOS, puedeWhatsapp, repartirDias, type Situacion } from "./secuencia";
-import { ciudadesDe, contar, filtrar, SIN_FILTROS, type Filtros } from "./vista";
+import { nombreDeVista } from "./ui/vistas-guardadas";
+import { ciudadesDe, contar, filtrar, porContactar, sePuedeLanzar, SIN_FILTROS, type Filtros } from "./vista";
 
 const TODO = { correo: true, llamada: true };
 const inicio: Situacion = { estado: "sin_empezar", paso: 0, proximoEn: "2026-12-29", noContactar: false };
@@ -136,6 +137,17 @@ test("los filtros se combinan, la ciudad doble cuenta en las dos y las vistas di
   assert.deepEqual([nombres({ q: "gerente pena" }), nombres({ datos: "fijo" }), nombres({ fuente: "Lista de Rafael" }), nombres({ estado: "no_contactar" })], [["Uno"], ["Uno"], ["Uno"], ["Cuatro"]]);
   assert.deepEqual(nombres({ orden: "nombre" }), ["Cuatro", "Dos", "Tres", "Uno"]);
   assert.deepEqual(contar(lista, ciudadesDe).slice(0, 2), [{ valor: "Medellín", n: 3 }, { valor: "Bogotá", n: 1 }]);
+});
+
+test("solo se lanza por un canal a quien se puede contactar por ahí", () => {
+  const con = empresa({ telefonos: ["6015550123"], correos: ["a@a.example"] });
+  assert.deepEqual([sePuedeLanzar(con, "llamada"), sePuedeLanzar(con, "correo"), sePuedeLanzar(con, "linkedin"), porContactar(con)], [true, true, false, true]);
+  for (const x of [{ noContactar: true }, { conCamila: true }, { estado: "respondio" }, { estado: "no_interesa" }, { telefonos: [] }]) assert.equal(sePuedeLanzar({ ...con, ...x }, "llamada"), false);
+  assert.equal(porContactar({ ...con, conCamila: true }), false);
+});
+
+test("la vista guardada se llama como lo que se filtró", () => {
+  assert.equal(nombreDeVista({ ...SIN_FILTROS, vista: "por_contactar", ciudad: "Bogotá", prioridad: "A", quien: "u-1" }, () => "Rafael"), "Por contactar · Bogotá · Prioridad A · Rafael");
 });
 
 test("Camila llama al celular de la empresa si lo hay", () => {

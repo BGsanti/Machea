@@ -122,9 +122,14 @@ export function BarraApps({ empresa, perfil, rol, pie, cuenta }: { empresa: stri
 }
 
 function Enlace({ enlace, activo }: { enlace: EnlaceNav; activo: boolean }) {
+  // Al acercar el cursor se trae la página completa: al hacer clic ya está lista.
+  const [cerca, setCerca] = useState(false);
   return (
     <Link
       href={enlace.href}
+      prefetch={cerca ? true : null}
+      onMouseEnter={() => setCerca(true)}
+      onFocus={() => setCerca(true)}
       data-recorrido={enlace.id}
       aria-current={activo ? "page" : undefined}
       title={enlace.etiqueta}

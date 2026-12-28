@@ -37,7 +37,7 @@ export function Modal({
   if (!abierto) return null;
   return (
     <div
-      className="animate-aparecer fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-slate-900/50 px-4 py-10"
+      className="animate-aparecer fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/50 px-4 py-10"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) alCerrar();
       }}

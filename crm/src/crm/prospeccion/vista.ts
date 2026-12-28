@@ -22,6 +22,16 @@ export function siguientePaso(p: ProspectoVista): { canal: string; titulo: strin
   return i === null ? null : PASOS[i]!;
 }
 
+/** Nadie le ha escrito ni la ha llamado, y tampoco está en la cola de Camila. */
+export const porContactar = (p: ProspectoVista) => p.estado === "sin_empezar" && !p.noContactar && !p.conCamila;
+
+export type CanalLanzable = "llamada" | "linkedin" | "correo";
+/** ¿Se le puede empezar a hablar por este canal? Camila solo llama al teléfono de la empresa. */
+export function sePuedeLanzar(p: ProspectoVista, canal: CanalLanzable, conCamila = canal === "llamada"): boolean {
+  if (p.noContactar || p.conCamila || !["sin_empezar", "en_secuencia", "sin_respuesta"].includes(p.estado)) return false;
+  return canal === "llamada" && conCamila ? p.telefonos.length > 0 : mediosDeVista(p)[canal];
+}
+
 export interface Filtros {
   q: string;
   vista: string;
@@ -39,6 +49,7 @@ export const SIN_FILTROS: Filtros = { q: "", vista: "", estado: "", prioridad: "
 /** Las vistas rápidas: a quién hay que hablarle y por dónde. */
 export const VISTAS: { id: string; titulo: string; va: (p: ProspectoVista, hoy: string) => boolean }[] = [
   { id: "", titulo: "Todas", va: () => true },
+  { id: "por_contactar", titulo: "Por contactar", va: porContactar },
   ...(["linkedin", "correo", "llamada"] as const).map((c) => ({ id: c, titulo: { linkedin: "Sigue LinkedIn", correo: "Sigue correo", llamada: "Sigue llamada" }[c], va: (p: ProspectoVista) => p.estado !== "respondio" && siguientePaso(p)?.canal === c })),
   { id: "camila", titulo: "Con Camila", va: (p) => p.conCamila },
   { id: "hoy", titulo: "Para hoy", va: tocaHoy },
