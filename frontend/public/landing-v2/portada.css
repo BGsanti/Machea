@@ -35,4 +35,11 @@ html,body{overflow-x:clip}
     html body .barra-cta .btn:not(#_){padding-inline:10px!important;font-size:.94rem!important;letter-spacing:-.01em!important;white-space:nowrap}
     html body .barra-cta .btn:first-child:not(#_){flex:1.45 1 0!important}
   }
+  /* En celular cada botón toma el ancho de su texto para que ninguno se corte. */
+  @media (max-width:429px){
+    html body .barra-cta .btn:not(#_),html body .barra-cta .btn:first-child:not(#_){flex:1 1 auto!important;padding-inline:8px!important;font-size:.86rem!important}
+  }
+  @media (max-width:359px){
+    html body .barra-cta .btn:not(#_),html body .barra-cta .btn:first-child:not(#_){padding-inline:4px!important;font-size:.76rem!important}
+  }
 }
