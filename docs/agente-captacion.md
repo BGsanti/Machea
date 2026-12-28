@@ -61,7 +61,7 @@ La idea: quien recibe muchos leads, invierte en pauta y los atiende tarde es qui
 ## 4. Seguridad y cumplimiento (leer antes de encender)
 
 - **Horario**: nunca domingos ni festivos de Colombia (Ley Emiliani calculada en código); lunes a viernes 8:00 a 18:00 y
-  sábados 9:00 a 12:00. Es más estricto que la Ley 2300 de 2023 a propósito.
+  sábados 9:00 a 12:00. Es más estricto que la Ley 2300 de 2023 a propósito. El 31 de diciembre tampoco se llama.
 - **Topes**: 1 llamada por número y día, `CAPTACION_LLAMADAS_DIA` por día (por defecto 60), máximo 3 intentos por prospecto,
   3 llamadas por tanda de cola. La demo pública usa además los topes de `/api/llamar` (por teléfono, por IP, por día).
 - **Habeas Data (Ley 1581)**: la lista fría sale de directorios públicos de empresas; antes de una campaña en frío, tener
@@ -138,6 +138,7 @@ flow y la clave de API del workspace de Machea.
 | `CAPTACION_WEBHOOK_SECRET` | 24+ caracteres al azar; el mismo `k=` del webhook |
 | `CAPTACION_API_KEY` | 24+ caracteres al azar, para el importador y el cron |
 | `CAPTACION_LLAMAR_DEMOS` | `true` cuando Camila deba llamar sola a quien pide la demo en la landing |
+| `CAPTACION_LISTA_FRIA` | `true` cuando la cola pueda llamar a la lista fría. Sin ella nadie recibe llamadas en frío, aunque esté en la cola. Exige antes el visto bueno legal y el número colombiano |
 | `CAPTACION_LLAMADAS_DIA` | tope diario de llamadas de captación (por defecto 60) |
 
 ### Historial de afinación (2026-10-20)
@@ -154,6 +155,9 @@ flow y la clave de API del workspace de Machea.
 
 - **Cargar la lista**: `CAPTACION_API_KEY=… python backend/scripts/importar_prospectos.py ~/Desktop/MACHEA/SCRAPING/empresas_objetivo.csv`
   (con `--solo-validar` cuenta cuántos teléfonos sirven sin enviar nada; de las 100 empresas actuales sirven 95). Importar **no llama a nadie**.
+- **Desde el CRM** (Prospección): «Repartir por canal» o «Camila» ponen empresas en la cola con su fecha, y las sacan solas si alguien
+  responde por otro canal o pide no ser contactado (`supabase/migrations/20261228190000_prospeccion_camila.sql`). Solo usa teléfonos de la
+  empresa. Lo que pasa en cada llamada vuelve al historial de la empresa; pasa a Leads cuando hay interés o demo.
 - **Cola**: un cron cada 10 minutos que haga `POST /api/captacion/cola?maximo=3` con la cabecera `X-Captacion-Key`
   (cron-job.org o un Cron Job de Render). Fuera de horario no hace nada. Va despacio a propósito: Dapta limita las llamadas simultáneas y las
   devueltas por un prospecto (entrantes) compiten con ellas.

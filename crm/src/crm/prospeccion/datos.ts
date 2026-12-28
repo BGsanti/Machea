@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, getTableColumns, inArray, sql } from "drizzle-orm";
+import { and, asc, desc, eq, getTableColumns, inArray, or, sql } from "drizzle-orm";
 import { soloVeLoSuyo } from "@/auth/permisos";
 import { bd } from "@/db/cliente";
 import type { Usuario } from "@/db/contexto";
@@ -7,7 +7,12 @@ import type { Medios } from "./secuencia";
 
 /** Lo que se lee de la prospección. Cada consulta se limita a la empresa y, si quien mira es un asesor, a lo suyo. */
 
-export const delUsuario = (u: Usuario) => and(eq(prospectos.empresaId, u.empresaId), soloVeLoSuyo(u.rol) ? eq(prospectos.propietarioId, u.id) : undefined);
+/** Lo suyo son las que tiene asignadas y las que ya contactó: si le contestan cuando la empresa va en otro canal, puede anotarlo. */
+export const delUsuario = (u: Usuario) =>
+  and(
+    eq(prospectos.empresaId, u.empresaId),
+    soloVeLoSuyo(u.rol) ? or(eq(prospectos.propietarioId, u.id), sql`exists (select 1 from crm.prospecto_contactos c where c.prospecto_id = ${prospectos.id} and c.usuario_id = ${u.id})`) : undefined,
+  );
 
 export interface PersonaVista {
   id: string;
@@ -147,17 +152,17 @@ export async function historialDe(u: Usuario, id: string): Promise<ContactoVista
 type Lector = Pick<Awaited<ReturnType<typeof bd>>, "select">;
 
 /** Con qué se puede contactar a cada empresa: lo de la empresa o lo de alguna de sus personas. */
-export async function mediosDe(db: Lector, filas: { id: string; telefonos: string[]; correos: string[]; conCamilaEn: Date | null }[]): Promise<Map<string, Medios>> {
+export async function mediosDe(db: Lector, filas: { id: string; telefonos: string[]; correos: string[] }[]): Promise<Map<string, Medios & { linkedin: boolean }>> {
   const personas = filas.length
     ? await db
-        .select({ id: prospectoPersonas.prospectoId, correo: prospectoPersonas.correo, telefono: prospectoPersonas.telefono })
+        .select({ id: prospectoPersonas.prospectoId, correo: prospectoPersonas.correo, telefono: prospectoPersonas.telefono, linkedin: prospectoPersonas.linkedin })
         .from(prospectoPersonas)
         .where(inArray(prospectoPersonas.prospectoId, filas.map((f) => f.id)))
     : [];
   return new Map(
     filas.map((f) => {
       const suyas = personas.filter((p) => p.id === f.id);
-      return [f.id, { correo: f.correos.length > 0 || suyas.some((p) => p.correo), llamada: !f.conCamilaEn && (f.telefonos.length > 0 || suyas.some((p) => p.telefono)) }];
+      return [f.id, { correo: f.correos.length > 0 || suyas.some((p) => p.correo), llamada: f.telefonos.length > 0 || suyas.some((p) => p.telefono), linkedin: suyas.some((p) => p.linkedin) }];
     }),
   );
 }

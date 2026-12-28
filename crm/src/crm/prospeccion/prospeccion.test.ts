@@ -1,9 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { telefonoDeCamila } from "./camila";
+import type { ProspectoVista } from "./datos";
 import { agrupar, asociar, deHoja, leerFila, type ProspectoNuevo } from "./importar";
 import { claveDeEmpresa, dominioDe, telefonoLimpio, telefonosDe, urlLimpia } from "./limpieza";
 import { MAX_INVITACION, mensajesDe } from "./mensajes";
-import { avanzar, diaHabil, esDiaDeContacto, PASOS, puedeWhatsapp, repartirDias, type Situacion } from "./secuencia";
+import { avanzar, diaHabil, esDiaDeContacto, pasoInicial, PASOS, puedeWhatsapp, repartirDias, type Situacion } from "./secuencia";
+import { ciudadesDe, contar, filtrar, SIN_FILTROS, type Filtros } from "./vista";
 
 const TODO = { correo: true, llamada: true };
 const inicio: Situacion = { estado: "sin_empezar", paso: 0, proximoEn: "2026-12-29", noContactar: false };
@@ -108,15 +111,35 @@ test("los iconos de una página salen del más grande al más pequeño y solo po
   assert.deepEqual(iconosDe(html, "https://empresa.example/inicio"), ["https://x.example/b.png", "https://empresa.example/a.png"]);
 });
 
-test("el archivo de Camila lleva el celular de la empresa y no deja fórmulas de Excel", async () => {
-  const { listaParaCamila } = await import("./camila");
-  const base = { tipo: "constructora", ciudad: "Cali", sitioWeb: null, noContactar: false, estado: "sin_empezar" };
-  const r = listaParaCamila([
-    { ...base, id: "1", nombre: "=HYPERLINK(1)", telefonos: ["6015550123", "3115550147"] },
-    { ...base, id: "2", nombre: "Bloqueada", telefonos: ["3115550147"], noContactar: true },
-    { ...base, id: "3", nombre: "Ya respondió", telefonos: ["3115550147"], estado: "respondio" },
-    { ...base, id: "4", nombre: "Sin teléfono", telefonos: [] },
-  ]);
-  assert.deepEqual(r.ids, ["1"]);
-  assert.match(r.csv, /"'=HYPERLINK\(1\)","3115550147","Constructora","Cali",""/);
+test("empieza por LinkedIn si sabemos con quién hablar; si no, por correo; si no, llamando", () => {
+  const canal = (linkedin: boolean, correo: boolean, llamada: boolean) => {
+    const i = pasoInicial({ linkedin, correo, llamada });
+    return i === null ? null : PASOS[i]!.canal;
+  };
+  assert.deepEqual([canal(true, true, true), canal(false, true, true), canal(false, false, true), canal(false, false, false)], ["linkedin", "correo", "llamada", null]);
+});
+
+const empresa = (x: Partial<ProspectoVista>): ProspectoVista => ({ id: x.nombre ?? "x", nombre: "x", tipo: "inmobiliaria", ciudad: null, sitioWeb: null, linkedin: null, telefonos: [], correos: [], prioridad: "C", puntaje: null, porque: null, proyecto: null, notas: null, fuente: null, estado: "sin_empezar", paso: 0, proximoEn: null, ultimoContactoEn: null, noContactar: false, conCamila: false, propietarioId: null, visitada: false, canales: [], conLogo: false, personas: [], lead: null, ...x });
+
+test("los filtros se combinan, la ciudad doble cuenta en las dos y las vistas dicen por dónde sigue", () => {
+  const ana = { id: "1", nombre: "Ana Peña", cargo: "Gerente comercial", correo: null, telefono: null, linkedin: "https://www.linkedin.com/in/ana" };
+  const lista = [
+    empresa({ nombre: "Uno", ciudad: "Bogotá / Medellín", personas: [ana], telefonos: ["6015550123"], fuente: "Base ICP + Lista de Rafael" }),
+    empresa({ nombre: "Dos", ciudad: "Medellín", correos: ["a@dos.example"], telefonos: ["3115550147"], prioridad: "A" }),
+    empresa({ nombre: "Tres", ciudad: "Cali", telefonos: ["3115550148"], estado: "en_secuencia", paso: 3, proximoEn: "2027-01-04", conCamila: true }),
+    empresa({ nombre: "Cuatro", ciudad: "Medellín", correos: ["a@cuatro.example"], noContactar: true }),
+  ];
+  const nombres = (f: Partial<Filtros>) => filtrar(lista, { ...SIN_FILTROS, ...f }, "2027-01-05").map((p) => p.nombre);
+  assert.deepEqual(nombres({ ciudad: "Medellín" }), ["Uno", "Dos", "Cuatro"]);
+  assert.deepEqual(nombres({ ciudad: "Medellín", vista: "correo" }), ["Dos"]);
+  assert.deepEqual([nombres({ vista: "linkedin" }), nombres({ vista: "llamada" }), nombres({ vista: "camila" }), nombres({ vista: "hoy" })], [["Uno"], ["Tres"], ["Tres"], []]);
+  assert.deepEqual([nombres({ q: "gerente pena" }), nombres({ datos: "fijo" }), nombres({ fuente: "Lista de Rafael" }), nombres({ estado: "no_contactar" })], [["Uno"], ["Uno"], ["Uno"], ["Cuatro"]]);
+  assert.deepEqual(nombres({ orden: "nombre" }), ["Cuatro", "Dos", "Tres", "Uno"]);
+  assert.deepEqual(contar(lista, ciudadesDe).slice(0, 2), [{ valor: "Medellín", n: 3 }, { valor: "Bogotá", n: 1 }]);
+});
+
+test("Camila llama al celular de la empresa si lo hay", () => {
+  assert.equal(telefonoDeCamila(["6015550123", "3115550147"]), "3115550147");
+  assert.equal(telefonoDeCamila(["6015550123"]), "6015550123");
+  assert.equal(telefonoDeCamila([]), null);
 });

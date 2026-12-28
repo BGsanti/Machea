@@ -59,8 +59,19 @@ export function diaHabil(fecha: string): string {
 /** Con qué se puede contactar a la empresa. LinkedIn siempre: si no hay perfil guardado, se busca. */
 export interface Medios {
   correo: boolean;
-  /** Falso si no hay teléfono o si la tiene Camila. */
   llamada: boolean;
+}
+
+/** Quién lleva cada canal: el id de una persona del equipo o, en las llamadas, «camila». */
+export type Responsables = Partial<Record<Paso["canal"], string>>;
+export const CAMILA = "camila";
+/** El paso de la primera llamada: ahí entra una empresa a la cola de Camila. */
+export const PASO_LLAMADA = PASOS.findIndex((p) => p.canal === "llamada");
+
+/** Por dónde empezar: por LinkedIn si sabemos con quién hablar; si no, por correo; si no, llamando. Null: falta buscarle un contacto. */
+export function pasoInicial(m: Medios & { linkedin: boolean }): number | null {
+  const canal = m.linkedin ? "linkedin" : m.correo ? "correo" : m.llamada ? "llamada" : null;
+  return canal && PASOS.findIndex((p) => p.canal === canal);
 }
 
 /** El primer paso posible desde `desde`, o null si ya no queda ninguno. */

@@ -1,0 +1,1 @@
+ALTER TABLE "crm"."configuracion" ADD COLUMN "prospeccion" jsonb;
