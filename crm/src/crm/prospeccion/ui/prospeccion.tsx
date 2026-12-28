@@ -1,20 +1,21 @@
 "use client";
 
 import clsx from "clsx";
-import { useMemo, useState, useTransition } from "react";
+import { useState, useTransition } from "react";
 import { avisar } from "@/ui/avisos";
 import { claseInput, EstadoVacio, Etiqueta, Tarjeta } from "@/ui/basicos";
 import { Boton } from "@/ui/boton";
 import { Icono } from "@/ui/icono";
 import { Modal } from "@/ui/modal";
-import { asignar, borrarPersona, eliminarProspectos, guardarProspecto, marcarCamila } from "../acciones";
+import { asignar, borrarPersona, eliminarProspectos, guardarProspecto } from "../acciones";
 import type { FilaResultado, ProspectoVista } from "../datos";
-import { sinTildes } from "../limpieza";
-import { listaParaCamila } from "../camila";
-import { CANALES, diaHabil, esDiaDeContacto, ESTADOS, tieneClave } from "../secuencia";
-import { Ficha, proximoTexto } from "./ficha";
+import { CANALES, diaHabil, esDiaDeContacto, tieneClave, type Responsables } from "../secuencia";
+import { siguientePaso, SIN_FILTROS, tocaHoy } from "../vista";
+import { Empresas } from "./empresas";
+import { Ficha } from "./ficha";
 import { ImportarProspectos } from "./importar";
-import { EstadoProspecto, fechaCorta, IconoCanal, Logo, Prioridad, siguientePaso, telefonoBonito, tocaHoy } from "./piezas";
+import { fechaCorta, IconoCanal, Logo, Prioridad, telefonoBonito } from "./piezas";
+import { Camila, Repartir } from "./repartir";
 
 interface Props {
   prospectos: ProspectoVista[];
@@ -22,24 +23,26 @@ interface Props {
   equipo: { id: string; nombre: string }[];
   yo: { id: string; nombre: string };
   hoy: string;
+  /** Quién lleva cada canal. */
+  responsables: Responsables;
   puede: { escribir: boolean; repartir: boolean; importar: boolean; eliminar: boolean };
 }
 type Pestana = "hoy" | "empresas" | "resultados";
-type Ventana = "importar" | "nueva" | "asignar" | "camila" | "borrar" | null;
-const POR_PAGINA = 50;
+type Ventana = "importar" | "nueva" | "repartir" | "asignar" | "camila" | "borrar" | null;
 
-export function Prospeccion({ prospectos, resultados, equipo, yo, hoy, puede }: Props) {
+export function Prospeccion({ prospectos, resultados, equipo, yo, hoy, responsables, puede }: Props) {
   const [pestana, setPestana] = useState<Pestana>("hoy");
   const [ventana, setVentana] = useState<Ventana>(null);
   const [abiertaId, setAbiertaId] = useState<string | null>(null);
   const [editarId, setEditarId] = useState<string | null>(null);
   const [marcadas, setMarcadas] = useState<Set<string>>(new Set());
-  const nombreDe = useMemo(() => new Map(equipo.map((e) => [e.id, e.nombre])), [equipo]);
+  const [filtros, setFiltros] = useState(SIN_FILTROS);
   const [soloMias, setSoloMias] = useState(() => prospectos.some((p) => p.propietarioId === yo.id && tocaHoy(p, hoy)));
 
   const pendientes = prospectos.filter((p) => tocaHoy(p, hoy));
   const deHoy = pendientes.filter((p) => !soloMias || p.propietarioId === yo.id).sort((a, b) => Number(b.estado === "respondio") - Number(a.estado === "respondio") || a.prioridad.localeCompare(b.prioridad) || (a.proximoEn ?? "").localeCompare(b.proximoEn ?? ""));
   const sinAsignar = prospectos.filter((p) => p.estado === "sin_empezar" && !p.noContactar && !p.propietarioId);
+  const esperandoACamila = prospectos.filter((p) => p.conCamila && p.proximoEn !== null && p.proximoEn < hoy).length;
   const cifras = [
     ["Para hoy", pendientes.length],
     ["En secuencia", prospectos.filter((p) => p.estado === "en_secuencia").length],
@@ -99,7 +102,7 @@ export function Prospeccion({ prospectos, resultados, equipo, yo, hoy, puede }: 
             {puede.repartir && sinAsignar.length ? (
               <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-marca-200 bg-marca-50 px-4 py-3 text-sm text-slate-800">
                 <span>
-                  <strong>{sinAsignar.length}</strong> {sinAsignar.length === 1 ? "empresa sin asignar" : "empresas sin asignar"}. Al repartirlas, el CRM les pone fecha a cada una.
+                  <strong>{sinAsignar.length}</strong> {sinAsignar.length === 1 ? "empresa sin asignar" : "empresas sin asignar"}. Cada una empieza por su mejor canal y queda con quien lo lleva.
                 </span>
                 <Boton
                   variante="primario"
@@ -107,12 +110,17 @@ export function Prospeccion({ prospectos, resultados, equipo, yo, hoy, puede }: 
                   icono="UserPlus"
                   onClick={() => {
                     setMarcadas(new Set(sinAsignar.map((p) => p.id)));
-                    setVentana("asignar");
+                    setVentana("repartir");
                   }}
                 >
                   Repartir
                 </Boton>
               </div>
+            ) : null}
+            {puede.repartir && esperandoACamila ? (
+              <p className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+                {esperandoACamila} {esperandoACamila === 1 ? "empresa sigue" : "empresas siguen"} esperando la llamada de Camila desde antes de hoy. Revisa que sus llamadas estén encendidas y que no haya llegado al tope del día.
+              </p>
             ) : null}
             <div role="tablist" aria-label="Prospección" className="flex gap-1 overflow-x-auto overflow-y-hidden [scrollbar-width:none] border-b border-slate-200">
               {(
@@ -131,7 +139,7 @@ export function Prospeccion({ prospectos, resultados, equipo, yo, hoy, puede }: 
             {pestana === "hoy" ? (
               <Hoy lista={deHoy} hoy={hoy} yo={yo.nombre} proximas={prospectos} soloMias={soloMias} hayDeOtros={pendientes.some((p) => p.propietarioId !== yo.id)} alCambiarMias={setSoloMias} puedeEscribir={puede.escribir} alEditar={setEditarId} />
             ) : pestana === "empresas" ? (
-              <Empresas prospectos={prospectos} hoy={hoy} equipo={equipo} nombreDe={nombreDe} marcadas={marcadas} setMarcadas={setMarcadas} puede={puede} alAbrir={setAbiertaId} alPedir={setVentana} />
+              <Empresas prospectos={prospectos} hoy={hoy} equipo={equipo} filtros={filtros} setFiltros={setFiltros} marcadas={marcadas} setMarcadas={setMarcadas} puede={puede} alAbrir={setAbiertaId} alPedir={setVentana} />
             ) : (
               <Resultados filas={resultados} />
             )}
@@ -167,9 +175,24 @@ export function Prospeccion({ prospectos, resultados, equipo, yo, hoy, puede }: 
           }}
         />
       ) : null}
+      {ventana === "repartir" ? (
+        <Repartir
+          elegidas={elegidas}
+          equipo={equipo}
+          yo={yo.id}
+          responsables={responsables}
+          hoy={hoy}
+          alCerrar={() => setVentana(null)}
+          alListo={() => {
+            setVentana(null);
+            setMarcadas(new Set());
+          }}
+        />
+      ) : null}
       {ventana === "camila" ? (
         <Camila
           elegidas={elegidas}
+          hoy={hoy}
           alCerrar={() => setVentana(null)}
           alListo={() => {
             setVentana(null);
@@ -258,167 +281,6 @@ function Hoy({ lista, hoy, yo, proximas, soloMias, hayDeOtros, alCambiarMias, pu
   );
 }
 
-const FILTRO_ESTADO = [["", "Todos los estados"], ["hoy", "Para hoy"], ...Object.entries(ESTADOS), ["no_contactar", "No contactar"], ["camila", "Con Camila"]] as const;
-
-function Empresas({ prospectos, hoy, equipo, nombreDe, marcadas, setMarcadas, puede, alAbrir, alPedir }: { prospectos: ProspectoVista[]; hoy: string; equipo: Props["equipo"]; nombreDe: Map<string, string>; marcadas: Set<string>; setMarcadas: (s: Set<string>) => void; puede: Props["puede"]; alAbrir: (id: string) => void; alPedir: (v: Ventana) => void }) {
-  const [q, setQ] = useState("");
-  const [estado, setEstado] = useState("");
-  const [prioridad, setPrioridad] = useState("");
-  const [tipo, setTipo] = useState("");
-  const [quien, setQuien] = useState("");
-  const [cuantas, setCuantas] = useState(POR_PAGINA);
-  const busca = sinTildes(q.trim());
-  const lista = prospectos.filter(
-    (p) =>
-      (!busca || sinTildes([p.nombre, p.ciudad, ...p.personas.map((x) => x.nombre), ...p.correos, ...p.telefonos].join(" ")).includes(busca)) &&
-      (!estado || (estado === "hoy" ? tocaHoy(p, hoy) : estado === "no_contactar" ? p.noContactar : estado === "camila" ? p.conCamila : p.estado === estado && !p.noContactar)) &&
-      (!prioridad || p.prioridad === prioridad) &&
-      (!tipo || p.tipo === tipo) &&
-      (!quien || (quien === "nadie" ? !p.propietarioId : p.propietarioId === quien)),
-  );
-  const seleccionar = puede.repartir || puede.eliminar;
-  const todas = lista.length > 0 && lista.every((p) => marcadas.has(p.id));
-  const marcar = (id: string) => {
-    const s = new Set(marcadas);
-    if (!s.delete(id)) s.add(id);
-    setMarcadas(s);
-  };
-  const cambiar = (f: (v: string) => void) => (e: { target: { value: string } }) => {
-    f(e.target.value);
-    setCuantas(POR_PAGINA);
-  };
-  const filtro = clsx(claseInput, "!w-auto max-w-full py-1.5");
-  return (
-    <Tarjeta sinRelleno>
-      <div className="flex flex-wrap items-center gap-2 border-b border-slate-100 p-3">
-        <input type="search" aria-label="Buscar" placeholder="Buscar empresa, persona o ciudad" value={q} onChange={cambiar(setQ)} className={clsx(claseInput, "!w-auto min-w-48 flex-1 py-1.5")} />
-        <select aria-label="Estado" value={estado} onChange={cambiar(setEstado)} className={filtro}>
-          {FILTRO_ESTADO.map(([v, t]) => (
-            <option key={v} value={v}>
-              {t}
-            </option>
-          ))}
-        </select>
-        <select aria-label="Prioridad" value={prioridad} onChange={cambiar(setPrioridad)} className={filtro}>
-          <option value="">Prioridad</option>
-          <option>A</option>
-          <option>B</option>
-          <option>C</option>
-        </select>
-        <select aria-label="Tipo" value={tipo} onChange={cambiar(setTipo)} className={filtro}>
-          <option value="">Tipo</option>
-          <option value="inmobiliaria">Inmobiliarias</option>
-          <option value="constructora">Constructoras</option>
-        </select>
-        {puede.repartir ? (
-          <select aria-label="Responsable" value={quien} onChange={cambiar(setQuien)} className={filtro}>
-            <option value="">Responsable</option>
-            <option value="nadie">Sin asignar</option>
-            {equipo.map((e) => (
-              <option key={e.id} value={e.id}>
-                {e.nombre}
-              </option>
-            ))}
-          </select>
-        ) : null}
-      </div>
-      {marcadas.size ? (
-        <div className="sticky top-0 z-10 flex flex-wrap items-center gap-2 border-b border-slate-100 bg-marca-50 px-3 py-2 text-sm text-slate-800">
-          <span className="mr-1 font-medium">
-            {marcadas.size} {marcadas.size === 1 ? "elegida" : "elegidas"}
-          </span>
-          {puede.repartir ? (
-            <>
-              <Boton tamano="sm" icono="UserPlus" onClick={() => alPedir("asignar")}>
-                Asignar
-              </Boton>
-              <Boton tamano="sm" icono="Bot" onClick={() => alPedir("camila")}>
-                Lista para Camila
-              </Boton>
-            </>
-          ) : null}
-          {puede.eliminar ? (
-            <Boton tamano="sm" icono="Trash2" onClick={() => alPedir("borrar")}>
-              Borrar
-            </Boton>
-          ) : null}
-          <Boton tamano="sm" variante="fantasma" onClick={() => setMarcadas(new Set())}>
-            Quitar selección
-          </Boton>
-        </div>
-      ) : null}
-      {seleccionar && lista.length ? (
-        <label className="flex items-center gap-3 border-b border-slate-100 px-4 py-2 text-xs text-slate-500">
-          <input
-            type="checkbox"
-            checked={todas}
-            onChange={() => {
-              const s = new Set(marcadas);
-              for (const p of lista) {
-                if (todas) s.delete(p.id);
-                else s.add(p.id);
-              }
-              setMarcadas(s);
-            }}
-          />
-          Elegir las {lista.length} de esta búsqueda
-        </label>
-      ) : null}
-      <ul className="divide-y divide-slate-100">
-        {lista.slice(0, cuantas).map((p) => {
-          const paso = siguientePaso(p);
-          const cuando = proximoTexto(p, hoy);
-          return (
-            <li key={p.id} className="flex items-center gap-3 px-4 py-2.5 hover:bg-slate-50">
-              {seleccionar ? <input type="checkbox" aria-label={`Elegir ${p.nombre}`} checked={marcadas.has(p.id)} onChange={() => marcar(p.id)} /> : null}
-              <button type="button" onClick={() => alAbrir(p.id)} className="flex min-w-0 flex-1 items-center gap-3 text-left">
-                <Logo p={p} />
-                <span className="min-w-0 flex-1">
-                  <span className="flex items-center gap-2">
-                    <span className="truncate text-sm font-medium text-slate-800">{p.nombre}</span>
-                    <Prioridad valor={p.prioridad} />
-                  </span>
-                  <span className="block truncate text-xs text-slate-500">{[p.ciudad, p.personas[0]?.nombre, p.telefonos[0] ? telefonoBonito(p.telefonos[0]) : null].filter(Boolean).join(" · ")}</span>
-                </span>
-                <span className="hidden w-24 shrink-0 items-center gap-2 text-slate-600 md:flex">
-                  {(["linkedin", "correo", "llamada"] as const).map((c) => {
-                    const hay = c === "linkedin" ? p.linkedin || p.personas.some((x) => x.linkedin) : c === "correo" ? p.correos.length || p.personas.some((x) => x.correo) : p.telefonos.length || p.personas.some((x) => x.telefono);
-                    return hay ? (
-                      <span key={c} title={`${CANALES[c]}${p.canales.includes(c) ? ": ya se usó" : ""}`} className="relative">
-                        <IconoCanal canal={c} />
-                        {p.canales.includes(c) ? <Icono nombre="Check" className="absolute -right-1.5 -bottom-1.5 size-3 rounded-full bg-slate-800 p-px text-slate-50" /> : null}
-                      </span>
-                    ) : null;
-                  })}
-                </span>
-                <span className="hidden w-40 shrink-0 text-xs text-slate-600 md:block">
-                  {paso && cuando ? (
-                    <>
-                      <span className={clsx("font-medium", cuando === "Atrasada" ? "text-rose-700" : "text-slate-800")}>{cuando}</span> · {paso.titulo}
-                    </>
-                  ) : p.conCamila ? (
-                    "Con Camila"
-                  ) : null}
-                  {p.propietarioId ? <span className="block truncate text-slate-500">{nombreDe.get(p.propietarioId) ?? "Fuera del equipo"}</span> : <span className="block text-slate-500">Sin asignar</span>}
-                </span>
-                <span className="shrink-0 text-right md:w-32">
-                  <EstadoProspecto p={p} />
-                </span>
-              </button>
-            </li>
-          );
-        })}
-      </ul>
-      {lista.length === 0 ? <p className="px-4 py-10 text-center text-sm text-slate-500">Ninguna empresa coincide con la búsqueda.</p> : null}
-      {lista.length > cuantas ? (
-        <div className="border-t border-slate-100 p-3 text-center">
-          <Boton onClick={() => setCuantas(cuantas + POR_PAGINA)}>Ver más ({lista.length - cuantas})</Boton>
-        </div>
-      ) : null}
-    </Tarjeta>
-  );
-}
-
 function Resultados({ filas }: { filas: FilaResultado[] }) {
   if (!filas.length) {
     return (
@@ -449,7 +311,7 @@ function Resultados({ filas }: { filas: FilaResultado[] }) {
                     {tieneClave(CANALES, f.canal) ? CANALES[f.canal] : f.canal}
                   </span>
                 </td>
-                <td className="px-4 py-2.5">{f.quien ?? "Antes del CRM"}</td>
+                <td className="px-4 py-2.5">{f.quien ?? (f.canal === "llamada" ? "Camila" : "Antes del CRM")}</td>
                 <td className="px-4 py-2.5 text-right tabular-nums">{f.contactadas}</td>
                 <td className="px-4 py-2.5 text-right tabular-nums">
                   {f.respondieron}
@@ -530,62 +392,6 @@ function Asignar({ elegidas, equipo, hoy, alCerrar, alListo }: { elegidas: Prosp
       ) : (
         <p className="mt-3 text-sm text-slate-600">Ya empezaron: cambian de responsable y conservan su fecha.</p>
       )}
-    </Modal>
-  );
-}
-
-function Camila({ elegidas, alCerrar, alListo }: { elegidas: ProspectoVista[]; alCerrar: () => void; alListo: () => void }) {
-  const [pendiente, iniciar] = useTransition();
-  const lista = listaParaCamila(elegidas);
-  const yaEstan = elegidas.filter((p) => p.conCamila);
-  const hacer = (ids: string[], conCamila: boolean) =>
-    iniciar(async () => {
-      const r = await marcarCamila(ids, conCamila);
-      avisar(r.mensaje ?? "", r.ok ? "exito" : "error");
-      if (!r.ok) return;
-      if (conCamila) {
-        const url = URL.createObjectURL(new Blob([lista.csv], { type: "text/csv;charset=utf-8" }));
-        const a = document.createElement("a");
-        a.href = url;
-        a.download = "camila-lista.csv";
-        a.click();
-        setTimeout(() => URL.revokeObjectURL(url), 10_000);
-      }
-      alListo();
-    });
-  return (
-    <Modal
-      abierto
-      alCerrar={alCerrar}
-      titulo="Lista para Camila"
-      ancho="sm"
-      pie={
-        <>
-          <Boton onClick={alCerrar}>Cancelar</Boton>
-          {yaEstan.length ? (
-            <Boton
-              disabled={pendiente}
-              onClick={() =>
-                hacer(
-                  yaEstan.map((p) => p.id),
-                  false,
-                )
-              }
-            >
-              Sacar {yaEstan.length} de la lista
-            </Boton>
-          ) : null}
-          <Boton variante="primario" icono="Download" cargando={pendiente} disabled={!lista.ids.length} onClick={() => hacer(lista.ids, true)}>
-            Descargar {lista.ids.length}
-          </Boton>
-        </>
-      }
-    >
-      <div className="space-y-2 text-sm text-slate-700">
-        <p>Esto no llama a nadie: descarga el archivo que se carga en el sistema de llamadas.</p>
-        <p>Las empresas de la lista quedan marcadas y al equipo ya no le aparece la opción de llamarlas, para que no reciban dos llamadas.</p>
-        {lista.ids.length < elegidas.length ? <p className="text-slate-500">{elegidas.length - lista.ids.length} no van: no tienen teléfono, ya respondieron o pidieron que no las contacten.</p> : null}
-      </div>
     </Modal>
   );
 }

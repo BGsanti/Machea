@@ -1,21 +1,22 @@
 "use server";
 
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNotNull, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
-import { ErrorPermiso, type Permiso } from "@/auth/permisos";
+import { ErrorPermiso, puede, type Permiso } from "@/auth/permisos";
 import { requerirPermiso, requerirUsuario } from "@/auth/sesion";
 import { bd } from "@/db/cliente";
 import type { Usuario } from "@/db/contexto";
-import { prospectoContactos, prospectoPersonas, prospectos, usuarios } from "@/db/esquema";
+import { configuracion, prospectoContactos, prospectoPersonas, prospectos, usuarios } from "@/db/esquema";
 import { desdeHoraLocal, fechaLocal } from "../fechas";
 import type { EstadoAccion } from "../servidor/acciones";
 import { obtenerConfiguracion } from "../servidor/consultas";
 import { textoDeError } from "../servidor/errores";
+import { camilaConectada, encolar, sacarDeLaCola, telefonoDeCamila } from "./camila";
 import { delUsuario, historialDe, mediosDe, type ContactoVista } from "./datos";
 import { agrupar, leerFila, type Mapa, type ProspectoNuevo } from "./importar";
 import { claveDeEmpresa, correosDe, dominioDe, linkedinLimpio, sinTildes, telefonosDe, urlLimpia } from "./limpieza";
 import { anotarContacto, deshacerUltimo, pasarALead } from "./registro";
-import { CANALES, diaHabil, esDiaDeContacto, pasoDisponible, repartirDias, RESULTADOS, tieneClave, type Canal } from "./secuencia";
+import { CAMILA, CANALES, diaHabil, esDiaDeContacto, PASO_LLAMADA, pasoDisponible, pasoInicial, PASOS, repartirDias, RESULTADOS, tieneClave, type Canal, type Paso, type Responsables } from "./secuencia";
 
 /** Todo lo que se hace en Prospección. Solo existe para la empresa de Machea; cada acción revisa el permiso y la empresa. */
 
@@ -74,16 +75,15 @@ export async function asignar(lista: string[], datos: { personas: string[]; porD
     const elegidas = ids(lista);
     const personas = Array.isArray(datos.personas) ? [...new Set(datos.personas.filter((x) => typeof x === "string"))].slice(0, 50) : [];
     if (!elegidas.length || !personas.length) return falla("Elige las empresas y a quién se las das.");
-    const porDia = Math.min(100, Math.max(1, Math.trunc(Number(datos.porDia)) || 10));
-    const hoy = fechaLocal();
-    const desde = /^\d{4}-\d{2}-\d{2}$/.test(datos.desde) && !Number.isNaN(Date.parse(datos.desde)) && datos.desde > hoy ? datos.desde : hoy;
+    const porDia = ritmo(datos.porDia, 10);
+    const desde = diaDesde(datos.desde);
     const validas = new Set((await db.select({ id: usuarios.id }).from(usuarios).where(and(inArray(usuarios.id, personas), eq(usuarios.empresaId, u.empresaId), eq(usuarios.activo, true)))).map((x) => x.id));
     if (validas.size !== personas.length) return falla("Alguna de esas personas ya no está en el equipo.");
     const filas = await db
       .select()
       .from(prospectos)
       .where(and(inArray(prospectos.id, elegidas), eq(prospectos.empresaId, u.empresaId)))
-      .orderBy(prospectos.prioridad, sql`${prospectos.puntaje} desc nulls last`, prospectos.nombre);
+      .orderBy(...PRIMERO_LAS_MEJORES);
     const medios = await mediosDe(db, filas);
     const cambios = filas.map((p, i) => ({ p, quien: personas[i % personas.length]! }));
     // Las que ya empezaron conservan su fecha: solo cambian de persona.
@@ -110,23 +110,113 @@ export async function cambiarFecha(id: string, fecha: string): Promise<EstadoAcc
   return correr("escribir", async ({ u, db }) => {
     if (!ES_ID.test(id) || !/^\d{4}-\d{2}-\d{2}$/.test(fecha) || Number.isNaN(Date.parse(fecha)) || fecha < fechaLocal()) return falla("Elige una fecha de hoy en adelante.");
     const dia = diaHabil(fecha);
-    const r = await db.update(prospectos).set({ proximoEn: dia, actualizadoEn: new Date() }).where(and(eq(prospectos.id, id), delUsuario(u), eq(prospectos.noContactar, false))).returning({ id: prospectos.id });
-    if (!r.length) return falla("No se pudo cambiar la fecha.");
+    const hecho = await db.transaction(async (tx) => {
+      const [p] = await tx.update(prospectos).set({ proximoEn: dia, actualizadoEn: new Date() }).where(and(eq(prospectos.id, id), delUsuario(u), eq(prospectos.noContactar, false))).returning();
+      if (p?.conCamilaEn) await encolar(tx, u.empresaId, p, dia);
+      return Boolean(p);
+    });
+    if (!hecho) return falla("No se pudo cambiar la fecha.");
     return { ok: true, mensaje: esDiaDeContacto(fecha) ? "Fecha cambiada." : `Ese día no se contacta: quedó para el ${dia.slice(8)}/${dia.slice(5, 7)}.` };
   });
 }
 
-/** Marca (o desmarca) las que van en la lista de Camila: mientras tanto nadie más las llama. */
-export async function marcarCamila(lista: string[], conCamila: boolean): Promise<EstadoAccion> {
+type Tx = Parameters<Parameters<Bd["transaction"]>[0]>[0];
+type Fila = typeof prospectos.$inferSelect;
+const diaDesde = (v: unknown) => {
+  const hoy = fechaLocal();
+  return typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v)) && v > hoy ? v : hoy;
+};
+const ritmo = (v: unknown, porDefecto: number) => Math.min(100, Math.max(1, Math.trunc(Number(v)) || porDefecto));
+const PRIMERO_LAS_MEJORES = [asc(prospectos.prioridad), sql`${prospectos.puntaje} desc nulls last`, asc(prospectos.nombre)];
+
+/** Las pone en la cola de Camila, `porDia` cada día. Devuelve cuántas quedaron. Las que no tienen dueño quedan a nombre de quien las manda. */
+async function mandarACamila(tx: Tx, u: Usuario, filas: Fila[], porDia: number, desde: string): Promise<number> {
+  const dias = repartirDias(filas.length, porDia, desde);
+  let n = 0;
+  for (const p of filas) {
+    const dia = dias[n]!;
+    const cola = await encolar(tx, u.empresaId, p, dia);
+    if (cola === "excluido") {
+      // Pidieron en otra llamada o por WhatsApp que no los contacten: vale para todos los canales.
+      await tx.update(prospectos).set({ estado: "no_interesa", noContactar: true, proximoEn: null, conCamilaEn: null, actualizadoEn: new Date() }).where(eq(prospectos.id, p.id));
+      continue;
+    }
+    if (cola !== "en_cola" && cola !== "llamando") continue;
+    await tx.update(prospectos).set({ estado: "en_secuencia", paso: Math.max(p.estado === "sin_respuesta" ? 0 : p.paso, PASO_LLAMADA), proximoEn: dia, conCamilaEn: new Date(), propietarioId: p.propietarioId ?? u.id, actualizadoEn: new Date() }).where(eq(prospectos.id, p.id));
+    n++;
+  }
+  return n;
+}
+
+/** Pone empresas en la cola de llamadas de Camila, o las saca. */
+export async function marcarCamila(lista: string[], conCamila: boolean, datos: { porDia?: number; desde?: string } = {}): Promise<EstadoAccion> {
   return correr("repartir", async ({ u, db }) => {
     const elegidas = ids(lista);
     if (!elegidas.length) return falla("Elige las empresas.");
-    const r = await db
-      .update(prospectos)
-      .set({ conCamilaEn: conCamila ? new Date() : null, actualizadoEn: new Date() })
-      .where(and(inArray(prospectos.id, elegidas), eq(prospectos.empresaId, u.empresaId), conCamila ? and(eq(prospectos.noContactar, false), inArray(prospectos.estado, ["sin_empezar", "en_secuencia", "sin_respuesta"]), sql`jsonb_array_length(${prospectos.telefonos}) > 0`) : undefined))
-      .returning({ id: prospectos.id });
-    return { ok: true, mensaje: conCamila ? `${r.length} en la lista de Camila.` : `${r.length} fuera de la lista de Camila.`, id: String(r.length) };
+    if (conCamila && !(await camilaConectada(db))) return falla(SIN_CAMILA);
+    return db.transaction(async (tx) => {
+      const base = and(inArray(prospectos.id, elegidas), eq(prospectos.empresaId, u.empresaId));
+      if (!conCamila) {
+        const r = await tx.update(prospectos).set({ conCamilaEn: null, actualizadoEn: new Date() }).where(and(base, isNotNull(prospectos.conCamilaEn))).returning({ telefonos: prospectos.telefonos });
+        await sacarDeLaCola(tx, u.empresaId, r.flatMap((x) => x.telefonos));
+        return { ok: true, mensaje: `${r.length} fuera de la cola de Camila.` };
+      }
+      const filas = await tx.select().from(prospectos).where(and(base, eq(prospectos.noContactar, false), inArray(prospectos.estado, ["sin_empezar", "en_secuencia", "sin_respuesta"]))).orderBy(...PRIMERO_LAS_MEJORES).for("update");
+      const n = await mandarACamila(tx, u, filas, ritmo(datos.porDia, 20), diaDesde(datos.desde));
+      const fuera = elegidas.length - n;
+      return n ? { ok: true, mensaje: `${n} en la cola de Camila.${fuera ? ` ${fuera} no entraron.` : ""}` } : falla("Ninguna se puede llamar: no tienen teléfono, ya hablaron con Camila o pidieron que no las contacten.");
+    });
+  });
+}
+const SIN_CAMILA = "Falta conectar a Camila con la base de datos.";
+
+/**
+ * Reparte las que no han empezado, cada una por su mejor canal, y guarda quién lleva cada canal. Desde ahí la empresa cambia de
+ * responsable sola a medida que avanza: LinkedIn, correo y llamada.
+ */
+export async function repartirPorCanal(lista: string[], datos: { responsables: Responsables; porDia: Partial<Record<Paso["canal"], number>>; desde: string }): Promise<EstadoAccion> {
+  return correr("repartir", async ({ u, db }) => {
+    const elegidas = ids(lista);
+    const quien: Responsables = {};
+    for (const c of ["linkedin", "correo", "llamada"] as const) if (corto(datos.responsables?.[c], 100)) quien[c] = corto(datos.responsables[c], 100);
+    if (!elegidas.length || !Object.keys(quien).length) return falla("Elige quién lleva al menos un canal.");
+    if (quien.linkedin === CAMILA || quien.correo === CAMILA) return falla("Camila solo hace llamadas.");
+    const personas = [...new Set(Object.values(quien).filter((x) => x !== CAMILA))];
+    const equipo = personas.length ? await db.select({ id: usuarios.id, nombre: usuarios.name, rol: usuarios.rol }).from(usuarios).where(and(inArray(usuarios.id, personas), eq(usuarios.empresaId, u.empresaId), eq(usuarios.activo, true))) : [];
+    if (equipo.filter((x) => puede(x.rol, "escribir")).length !== personas.length) return falla("Alguna de esas personas ya no está en el equipo o no puede contactar.");
+    if (quien.llamada === CAMILA && !(await camilaConectada(db))) return falla(SIN_CAMILA);
+    const desde = diaDesde(datos.desde);
+    return db.transaction(async (tx) => {
+      await tx.update(configuracion).set({ prospeccion: quien, actualizadoEn: new Date() }).where(eq(configuracion.empresaId, u.empresaId));
+      const filas = await tx
+        .select()
+        .from(prospectos)
+        .where(and(inArray(prospectos.id, elegidas), eq(prospectos.empresaId, u.empresaId), eq(prospectos.estado, "sin_empezar"), eq(prospectos.noContactar, false)))
+        .orderBy(...PRIMERO_LAS_MEJORES)
+        .for("update");
+      const medios = await mediosDe(tx, filas);
+      const partes: string[] = [];
+      let hechas = 0;
+      for (const c of ["linkedin", "correo", "llamada"] as const) {
+        const r = quien[c];
+        const suyas = filas.filter((p) => {
+          const i = pasoInicial(medios.get(p.id)!);
+          return i !== null && PASOS[i]!.canal === c;
+        });
+        if (!r || !suyas.length) continue;
+        let n = suyas.length;
+        if (r === CAMILA) n = await mandarACamila(tx, u, suyas, ritmo(datos.porDia?.[c], 20), desde);
+        else {
+          const dias = repartirDias(suyas.length, ritmo(datos.porDia?.[c], 15), desde);
+          const paso = PASOS.findIndex((x) => x.canal === c);
+          for (const [i, p] of suyas.entries()) await tx.update(prospectos).set({ propietarioId: r, paso, proximoEn: dias[i]!, actualizadoEn: new Date() }).where(eq(prospectos.id, p.id));
+        }
+        hechas += n;
+        partes.push(`${n} para ${r === CAMILA ? "Camila" : equipo.find((x) => x.id === r)!.nombre}`);
+      }
+      const quedan = filas.length - hechas;
+      return { ok: true, mensaje: `${partes.length ? `Repartidas: ${partes.join(", ")}.` : "Guardado."}${quedan ? ` ${quedan} sin repartir.` : ""}` };
+    });
   });
 }
 
@@ -135,7 +225,11 @@ export async function eliminarProspectos(lista: string[]): Promise<EstadoAccion>
     const elegidas = ids(lista);
     if (!elegidas.length) return falla("Elige las empresas.");
     // Las que pidieron no ser contactadas se quedan: si se borran, una importación podría volver a traerlas.
-    const r = await db.delete(prospectos).where(and(inArray(prospectos.id, elegidas), eq(prospectos.empresaId, u.empresaId), eq(prospectos.noContactar, false))).returning({ id: prospectos.id });
+    const r = await db.transaction(async (tx) => {
+      const borradas = await tx.delete(prospectos).where(and(inArray(prospectos.id, elegidas), eq(prospectos.empresaId, u.empresaId), eq(prospectos.noContactar, false))).returning({ telefonos: prospectos.telefonos, conCamilaEn: prospectos.conCamilaEn });
+      await sacarDeLaCola(tx, u.empresaId, borradas.filter((x) => x.conCamilaEn).flatMap((x) => x.telefonos));
+      return borradas;
+    });
     const quedan = elegidas.length - r.length;
     return { ok: true, mensaje: `${r.length} ${r.length === 1 ? "empresa borrada" : "empresas borradas"}${quedan ? `. ${quedan} se ${quedan === 1 ? "conserva" : "conservan"} porque pidieron que no las contacten` : ""}.` };
   });
@@ -176,9 +270,16 @@ export async function guardarProspecto(datos: FormData): Promise<EstadoAccion> {
     let destino = id;
     if (id) {
       if (!ES_ID.test(id)) return falla("Ya no existe.");
-      const [antes] = await db.select({ sitioWeb: prospectos.sitioWeb }).from(prospectos).where(and(eq(prospectos.id, id), delUsuario(u)));
+      const [antes] = await db.select().from(prospectos).where(and(eq(prospectos.id, id), delUsuario(u)));
       if (!antes) return falla("Esta empresa ya no está en tu lista.");
-      await db.update(prospectos).set({ ...valores, ...(antes.sitioWeb === sitioWeb ? {} : { logo: null, logoBuscadoEn: null }) }).where(eq(prospectos.id, id));
+      await db.transaction(async (tx) => {
+        await tx.update(prospectos).set({ ...valores, ...(antes.sitioWeb === sitioWeb ? {} : { logo: null, logoBuscadoEn: null }) }).where(eq(prospectos.id, id));
+        if (!antes.conCamilaEn || telefonoDeCamila(antes.telefonos) === telefonoDeCamila(telefonos)) return;
+        // Cambió el número al que iba a llamar Camila: sale el viejo y entra el nuevo.
+        await sacarDeLaCola(tx, u.empresaId, antes.telefonos);
+        const cola = await encolar(tx, u.empresaId, { id, telefonos }, antes.proximoEn ?? diaHabil(fechaLocal()));
+        if (cola !== "en_cola" && cola !== "llamando") await tx.update(prospectos).set({ conCamilaEn: null }).where(eq(prospectos.id, id));
+      });
     } else {
       const [n] = await db.insert(prospectos).values({ ...valores, empresaId: u.empresaId, creadoPorId: u.id, propietarioId: u.id, proximoEn: diaHabil(fechaLocal()), fuente: "Agregada a mano" }).returning({ id: prospectos.id });
       destino = n!.id;

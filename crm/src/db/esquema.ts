@@ -735,6 +735,8 @@ export const configuracion = crm.table("configuracion", {
   formularioProyectoId: uuid().references(() => formularios.id, { onDelete: "set null" }),
   /** Lo que la empresa cambió de las preguntas del formulario de match (src/crm/quiz/preguntas.ts). Null: las de siempre. */
   matchPreguntas: jsonb().$type<Record<string, unknown>>(),
+  /** Quién lleva cada canal de Prospección (src/crm/prospeccion/secuencia.ts). Solo la empresa de Machea. */
+  prospeccion: jsonb().$type<{ linkedin?: string; correo?: string; llamada?: string }>(),
   actualizadoEn: marcaTiempo().notNull().defaultNow(),
 });
 
@@ -1256,7 +1258,7 @@ export const prospectos = crm.table(
     ultimoContactoEn: marcaTiempo(),
     /** Pidieron que no los contacten: se bloquean todos los canales. */
     noContactar: boolean().notNull().default(false),
-    /** Desde cuándo está en la lista de llamadas de Camila: nadie más la llama. */
+    /** Desde cuándo la llamada le toca a Camila (está en su cola): nadie más la llama. */
     conCamilaEn: marcaTiempo(),
     /** El lead en que se convirtió. */
     candidatoId: uuid().references(() => candidatos.id, { onDelete: "set null" }),

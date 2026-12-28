@@ -6,7 +6,7 @@ import { iniciales } from "../../formato";
 import { Icono } from "@/ui/icono";
 import { IconoMarca } from "@/ui/marca-app";
 import type { ProspectoVista } from "../datos";
-import { ESTADOS, PASOS, pasoDisponible, tieneClave, type Medios } from "../secuencia";
+import { ESTADOS, tieneClave } from "../secuencia";
 
 const BASE = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
 const LADO = { sm: "size-9 rounded-lg text-xs", lg: "size-14 rounded-xl text-lg" } as const;
@@ -47,21 +47,6 @@ export function Prioridad({ valor }: { valor: string }) {
       {valor}
     </span>
   );
-}
-
-export const mediosDeVista = (p: ProspectoVista): Medios => ({
-  correo: p.correos.length > 0 || p.personas.some((x) => x.correo),
-  llamada: !p.conCamila && (p.telefonos.length > 0 || p.personas.some((x) => x.telefono)),
-});
-export const abierta = (p: ProspectoVista) => !p.noContactar && ["sin_empezar", "en_secuencia", "respondio"].includes(p.estado);
-export const tocaHoy = (p: ProspectoVista, hoy: string) => abierta(p) && p.proximoEn !== null && p.proximoEn <= hoy;
-
-/** Lo que sigue con esta empresa, en palabras. */
-export function siguientePaso(p: ProspectoVista): { canal: string; titulo: string } | null {
-  if (!abierta(p)) return null;
-  if (p.estado === "respondio") return { canal: p.canales.find((c) => c !== "visita") ?? "llamada", titulo: "Contestarle" };
-  const i = pasoDisponible(p.paso, mediosDeVista(p));
-  return i === null ? null : PASOS[i]!;
 }
 
 const MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];

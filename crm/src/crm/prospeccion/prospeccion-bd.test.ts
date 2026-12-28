@@ -78,12 +78,11 @@ test("los resultados cuentan empresas, no mensajes", async () => {
   assert.equal((await m.datos.resultadosDe(ASESOR)).length, 1);
 });
 
-test("los medios salen de la empresa o de sus personas, y Camila bloquea la llamada", async () => {
+test("los medios salen de la empresa o de sus personas", async () => {
   const db = await m.bd();
   const filas = await db.select().from(m.e.prospectos).where(m.o.eq(m.e.prospectos.empresaId, A));
   const uno = filas.find((f) => f.nombre === "Uno")!;
-  assert.deepEqual((await m.datos.mediosDe(db, filas)).get(uno.id), { correo: true, llamada: true });
-  assert.deepEqual((await m.datos.mediosDe(db, [{ ...uno, conCamilaEn: new Date() }])).get(uno.id), { correo: true, llamada: false });
+  assert.deepEqual((await m.datos.mediosDe(db, filas)).get(uno.id), { correo: true, llamada: true, linkedin: false });
 });
 
 test("anotar un contacto mueve la secuencia, se puede deshacer y otra cuenta no puede tocarla", { timeout: 20_000 }, async () => {

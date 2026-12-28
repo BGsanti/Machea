@@ -1,8 +1,9 @@
 import { and, eq, sql } from "drizzle-orm";
 import { bd } from "@/db/cliente";
 import { conEmpresa, type Usuario } from "@/db/contexto";
-import { bandejaLeads, candidatos, contactos, eventos, leadsMachea, notificaciones, tareas, usuarios } from "@/db/esquema";
+import { bandejaLeads, candidatos, contactos, eventos, leadsMachea, notificaciones, prospectos, tareas, usuarios } from "@/db/esquema";
 import { desdeHoraLocal, fechaLocal } from "../fechas";
+import { anotarLlamada, aplicarEstadoDeCamila, prospectoDeTelefono, type Prospecto } from "../prospeccion/camila";
 import { partirNombre } from "../formularios/validar";
 import * as repo from "./repositorio";
 import { MAX_INTENTOS } from "./atascados";
@@ -309,7 +310,8 @@ async function asegurarProspecto(empresaId: string, usuario: Usuario, digitos: s
   const db = await bd();
   const existente = await candidatoDe(empresaId, digitos);
   if (existente) return { id: existente, nuevo: false };
-  const asesor = await elegirAsesor(empresaId);
+  // Si ya tiene quien lo lleve (viene de Prospección), no gasta un turno del reparto.
+  const asesor = typeof valores.propietarioId === "string" ? { usuarioId: valores.propietarioId } : await elegirAsesor(empresaId);
   let id: string;
   try {
     id = await repo.crear("candidatos", { ...(asesor ? { propietarioId: asesor.usuarioId } : {}), ...valores, telefono: valores.telefono ?? telefonoDeDigitos(digitos), pais: "Colombia", origenExterno: `machea:${digitos}` }, usuario.id);
@@ -371,9 +373,22 @@ async function procesarDemo(empresaId: string, usuario: Usuario, d: Datos) {
   if (nuevo) await avisarAdmins(empresaId, `Demo pedida: ${empresa ?? nombreCompleto}`, "Pidió una demo en la web", `/ventas/o/candidatos/${id}`);
 }
 
+/** Lo mismo, para una empresa de Prospección: queda con quien la lleva y unida a su ficha, sin repetir el lead que ya tenga. */
+async function leadDeProspeccion(empresaId: string, usuario: Usuario, digitos: string, p: Prospecto | null, valores: Datos) {
+  const db = await bd();
+  if (p?.candidatoId) await db.insert(leadsMachea).values({ empresaId, telefonoDigitos: digitos, candidatoId: p.candidatoId }).onConflictDoNothing();
+  const r = await asegurarProspecto(empresaId, usuario, digitos, p?.propietarioId ? { ...valores, propietarioId: p.propietarioId } : valores);
+  if (p && !p.candidatoId) await db.update(prospectos).set({ candidatoId: r.id }).where(eq(prospectos.id, p.id));
+  return r;
+}
+
 /** Una empresa de la lista de Camila (o una demo ya calificada): se crea o se actualiza su lead. */
 async function procesarProspecto(empresaId: string, usuario: Usuario, d: Datos) {
   const digitos = digitosDe(d);
+  const db = await bd();
+  // Si está en Prospección, solo pasa a Leads cuando muestra interés: si no, cada empresa por llamar contaría como un lead.
+  const prospecto = await prospectoDeTelefono(db, empresaId, digitos);
+  if (prospecto && String(d.origen ?? "lista_frio") === "lista_frio" && !(await aplicarEstadoDeCamila(db, prospecto, d))) return;
   const calificacion = (d.calificacion && typeof d.calificacion === "object" ? d.calificacion : {}) as Datos;
   const contacto = aTexto(d.contacto_nombre, 120);
   const { nombre, apellidos } = contacto ? partirNombre(contacto) : { nombre: null, apellidos: "(sin contacto)" };
@@ -394,7 +409,7 @@ async function procesarProspecto(empresaId: string, usuario: Usuario, d: Datos) 
     descripcion: [aTexto(d.notas, 1500), score ? `Puntaje de Camila: ${score}${d.puntos !== undefined ? ` (${String(d.puntos)}/100)` : ""}.` : null].filter(Boolean).join("\n\n") || null,
     respuestas: respuestasDe(Object.entries(ETIQUETAS_CALIFICACION).map(([k, etiqueta]) => [k, etiqueta, calificacion[k]] as [string, string, unknown])),
   };
-  const { id, nuevo } = await asegurarProspecto(empresaId, usuario, digitos, { ...valores, telefono: telefonoDeDigitos(digitos) });
+  const { id, nuevo } = await leadDeProspeccion(empresaId, usuario, digitos, prospecto, { ...valores, telefono: telefonoDeDigitos(digitos) });
   if (!nuevo) {
     const actual = await repo.obtener("candidatos", id);
     if (actual && !actual.convertido) {
@@ -424,7 +439,13 @@ async function procesarLlamadaCamila(empresaId: string, usuario: Usuario, d: Dat
   const digitos = digitosDe(d);
   const analisis = (d.analisis && typeof d.analisis === "object" ? d.analisis : {}) as Datos;
   const empresa = aTexto(d.empresa, 200) ?? "la empresa";
-  const { id } = await asegurarProspecto(empresaId, usuario, digitos, {
+  const db = await bd();
+  const prospecto = await prospectoDeTelefono(db, empresaId, digitos);
+  if (prospecto) {
+    await anotarLlamada(db, prospecto, d, callId);
+    if (!prospecto.candidatoId) return;
+  }
+  const { id } = await leadDeProspeccion(empresaId, usuario, digitos, prospecto, {
     nombre: null,
     apellidos: "(sin contacto)",
     compania: empresa,
@@ -466,7 +487,8 @@ async function procesarLlamadaCamila(empresaId: string, usuario: Usuario, d: Dat
 async function procesarCitaCamila(empresaId: string, usuario: Usuario, d: Datos, citaId: string) {
   const digitos = digitosDe(d);
   const empresa = aTexto(d.empresa, 200) ?? "la empresa";
-  const { id } = await asegurarProspecto(empresaId, usuario, digitos, { nombre: null, apellidos: "(sin contacto)", compania: empresa, estado: "calificado", origen: "camila", descripcion: "Lo llamó Camila." });
+  const prospecto = await prospectoDeTelefono(await bd(), empresaId, digitos);
+  const { id } = await leadDeProspeccion(empresaId, usuario, digitos, prospecto, { nombre: null, apellidos: "(sin contacto)", compania: empresa, estado: "calificado", origen: "camila", descripcion: "Lo llamó Camila." });
   const esDemo = String(d.tipo ?? "demo") === "demo";
   const asunto = `${esDemo ? "Demo" : "Seguimiento"} – ${empresa}`.slice(0, 255);
   const inicio = d.inicio ? new Date(String(d.inicio)) : null;

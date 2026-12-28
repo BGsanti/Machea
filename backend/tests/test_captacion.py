@@ -63,6 +63,7 @@ class TestHorario(unittest.TestCase):
         self.assertEqual(v(dt(2026, 10, 24, 10)), (True, "ok"))             # sábado en la mañana
         self.assertEqual(v(dt(2026, 10, 24, 13)), (False, "despues_de_hora"))
         self.assertEqual(v(dt(2026, 10, 25, 10)), (False, "domingo"))
+        self.assertEqual(v(dt(2026, 12, 31, 10)), (False, "31_de_diciembre"))
         self.assertEqual(v(dt(2026, 10, 12, 10)), (False, "festivo"))       # Día de la Raza (lunes)
         self.assertEqual(v(dt(2026, 11, 2, 10)), (False, "festivo"))        # Todos los Santos movido al lunes
 
@@ -71,6 +72,8 @@ class TestHorario(unittest.TestCase):
         self.assertEqual(cap.proxima_ventana(dt(2026, 10, 23, 19)), dt(2026, 10, 24, 9, 5))
         # Sábado 1 p. m. -> lunes 8:05 (el domingo no se llama)
         self.assertEqual(cap.proxima_ventana(dt(2026, 10, 24, 13)), dt(2026, 10, 26, 8, 5))
+        # 30 de diciembre en la noche -> sábado 2 de enero: ni el 31 ni el 1
+        self.assertEqual(cap.proxima_ventana(dt(2026, 12, 30, 19)), dt(2027, 1, 2, 9, 5))
         # Dentro de horario: la misma hora
         self.assertEqual(cap.proxima_ventana(dt(2026, 10, 20, 11)), dt(2026, 10, 20, 11))
         # Viernes 7 p. m. antes de un lunes festivo: sábado primero; sábado tarde -> martes
@@ -356,7 +359,30 @@ class TestDemoPublica(Base):
 
 
 class TestCola(Base):
-    FLOW = {"DAPTA_CAPTACION_FLOW_URL": "https://dapta.example/flow"}
+    FLOW = {"DAPTA_CAPTACION_FLOW_URL": "https://dapta.example/flow", "CAPTACION_LISTA_FRIA": "true"}
+
+    def test_la_lista_fria_no_se_llama_hasta_encenderla(self):
+        self.importar(2)
+        with mock.patch.dict(os.environ, {**self.FLOW, "CAPTACION_LISTA_FRIA": ""}), mock.patch.object(cap, "ventana_permitida", return_value=(True, "ok")), \
+             mock.patch.object(cap, "_disparar_flow") as d:
+            r = self.c.post("/api/captacion/cola", headers=self.h).json()
+        self.assertEqual((r["llamados"], r["en_turno"]), (0, 0))
+        d.assert_not_called()
+
+    def test_si_la_sacan_de_la_cola_durante_la_tanda_no_se_llama(self):
+        a = cap.almacen()
+        for t in ("3227770101", "3227770102"):
+            a.crear_o_traer({"empresa": "En cola", "telefono": t, "origen": "lista_frio"})
+
+        def llama(_):
+            for p in a.listar("nuevo"):                       # mientras suena la primera, el equipo saca la otra
+                a.actualizar(p["id"], estado="contactado")
+            return "enviado"
+        with mock.patch.dict(os.environ, self.FLOW), mock.patch.object(cap, "ventana_permitida", return_value=(True, "ok")), \
+             mock.patch.object(cap, "_disparar_flow", side_effect=llama) as d:
+            self.c.post("/api/captacion/cola?maximo=3", headers=self.h)
+        self.assertEqual(d.call_count, 1)
+        self.assertEqual(sorted(p["estado"] for p in a.listar()), ["contactado", "llamando"])
 
     def importar(self, n):
         self.c.post("/api/captacion/importar", headers=self.h,

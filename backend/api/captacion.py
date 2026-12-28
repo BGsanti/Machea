@@ -116,12 +116,25 @@ VENTANAS = horario.VENTANAS_CAMILA
 
 
 def ventana_permitida(ahora: Optional[datetime] = None) -> Tuple[bool, str]:
+    ahora = (ahora or datetime.now(TZ)).astimezone(TZ)
+    if (ahora.month, ahora.day) == (12, 31):                 # no es festivo, pero Machea no contacta a nadie ese día
+        return False, "31_de_diciembre"
     return horario.ventana_permitida(ahora, VENTANAS)
 
 
 def proxima_ventana(ahora: Optional[datetime] = None) -> datetime:
     """El primer instante dentro del horario de Camila a partir de `ahora` (con una pausa de 5 min al abrir)."""
-    return horario.proxima_ventana(ahora, VENTANAS, pausa_min=5)
+    ahora = (ahora or datetime.now(TZ)).astimezone(TZ)
+    if (ahora.month, ahora.day) == (12, 31):
+        ahora = datetime(ahora.year + 1, 1, 1, tzinfo=TZ)
+    prox = horario.proxima_ventana(ahora, VENTANAS, pausa_min=5)
+    return proxima_ventana(prox) if (prox.month, prox.day) == (12, 31) else prox
+
+
+def lista_fria_activa() -> bool:
+    """Freno de las llamadas en frío: la cola no llama a la lista fría hasta que alguien ponga CAPTACION_LISTA_FRIA=true
+    (con el visto bueno legal y el número colombiano listos). El CRM puede encolar antes: nadie recibe llamadas."""
+    return os.environ.get("CAPTACION_LISTA_FRIA", "").strip().lower() == "true"
 
 
 # ---------------------------------------------------------------------------
@@ -500,7 +513,9 @@ def procesar_resultado(body: Dict[str, Any]) -> Dict[str, Any]:
                              "texto_acordado": str(datos.get("fecha_demo_texto") or datos.get("fecha_hora_demo") or "")[:160] or None,
                              "canal": "llamada", "estado": "confirmada", "origen": "agente_camila"})
     elif sin_contacto:
-        if p.get("intentos", 0) >= MAX_INTENTOS:
+        if p["estado"] == "contactado":                       # el equipo la sacó de la cola mientras sonaba: no se insiste
+            pass
+        elif p.get("intentos", 0) >= MAX_INTENTOS:
             cambios.update(estado="sin_respuesta")
         else:
             cambios.update(estado="en_cola", proximo_intento=proxima_ventana(datetime.now(TZ) + timedelta(days=1)).isoformat())
@@ -742,14 +757,18 @@ def procesar_cola(maximo: int = 3) -> Dict[str, Any]:
                          proximo_intento=None if agotado else proxima_ventana(ahora).isoformat())
             liberados += 1
     demos = os.environ.get("CAPTACION_LLAMAR_DEMOS", "").lower() == "true"
+    fria = lista_fria_activa()
     turno = [p for est in ("en_cola", "nuevo") for p in a.listar(est, 500)
-             if (demos or p.get("origen") != "demo_web") and (not p.get("proximo_intento") or (_fecha(p["proximo_intento"]) or ahora) <= ahora)]
+             if (demos if p.get("origen") == "demo_web" else fria) and (not p.get("proximo_intento") or (_fecha(p["proximo_intento"]) or ahora) <= ahora)]
     turno.sort(key=lambda p: (p.get("origen") != "demo_web", p.get("creado_en", "")))   # primero quien pidió la demo, luego los más antiguos
     llamados, errores, detalle = 0, 0, []
     for p in turno:
         if llamados >= maximo or errores >= 2:
             break
         try:
+            p = a.obtener(p["id"]) or p                       # el CRM pudo sacarla de la cola mientras se llamaba a otras
+            if p["estado"] not in ("en_cola", "nuevo"):
+                continue
             r = llamar_prospecto({**p, "telefono": _e164_de_fila(p)})
         except Exception as exc:                              # Dapta caído: no se insiste con toda la lista
             errores += 1
@@ -798,7 +817,7 @@ def citas(_s=Depends(exigir_acceso)):
 
 @router.get("/api/captacion/resumen")
 def resumen(_s=Depends(exigir_acceso)):
-    return {**almacen().resumen(), "almacen": almacen().nombre, "llamadas_demo_activas": os.environ.get("CAPTACION_LLAMAR_DEMOS", "").lower() == "true",
+    return {**almacen().resumen(), "almacen": almacen().nombre, "lista_fria_activa": lista_fria_activa(), "llamadas_demo_activas": os.environ.get("CAPTACION_LLAMAR_DEMOS", "").lower() == "true",
             "dentro_de_horario": ventana_permitida()[0]}
 
 

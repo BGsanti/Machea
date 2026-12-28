@@ -13,7 +13,8 @@ import { cambiarFecha, deshacerContacto, registrarContacto, verHistorial } from 
 import type { ContactoVista, ProspectoVista } from "../datos";
 import { mensajesDe, nombreDePila } from "../mensajes";
 import { CANALES, esDiaDeContacto, PASOS, pasoDisponible, puedeWhatsapp, RESULTADOS, tieneClave, type Canal, type Resultado } from "../secuencia";
-import { EstadoProspecto, fechaCorta, IconoCanal, Logo, mediosDeVista, Prioridad, siguientePaso, telefonoBonito } from "./piezas";
+import { mediosDeVista, siguientePaso } from "../vista";
+import { EstadoProspecto, fechaCorta, IconoCanal, Logo, Prioridad, telefonoBonito } from "./piezas";
 
 type CanalMensaje = Exclude<Canal, "visita">;
 
@@ -31,7 +32,7 @@ async function copiar(texto: string) {
 export function Ficha({ p, yo, hoy, puedeEscribir, alEditar, alListo }: { p: ProspectoVista; yo: string; hoy: string; puedeEscribir: boolean; alEditar: () => void; alListo?: () => void }) {
   const paso = siguientePaso(p);
   const medios = mediosDeVista(p);
-  const canales: CanalMensaje[] = ["linkedin", ...(medios.correo ? (["correo"] as const) : []), ...(medios.llamada ? (["llamada"] as const) : []), ...(puedeWhatsapp(p) && p.telefonos.some((t) => numeroWhatsapp(t)) ? (["whatsapp"] as const) : [])];
+  const canales: CanalMensaje[] = ["linkedin", ...(medios.correo ? (["correo"] as const) : []), ...(medios.llamada && !p.conCamila ? (["llamada"] as const) : []), ...(puedeWhatsapp(p) && p.telefonos.some((t) => numeroWhatsapp(t)) ? (["whatsapp"] as const) : [])];
   const [canal, setCanal] = useState<CanalMensaje>(canales.find((c) => c === paso?.canal) ?? canales[0]!);
   const [personaId, setPersonaId] = useState(p.personas[0]?.id ?? "");
   const persona = p.personas.find((x) => x.id === personaId) ?? null;
@@ -139,7 +140,7 @@ export function Ficha({ p, yo, hoy, puedeEscribir, alEditar, alListo }: { p: Pro
       ) : puedeEscribir ? (
         <>
           {!diaBueno ? <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5 text-sm text-amber-800">Hoy no se contacta a nadie. Puedes dejar listo el mensaje.</p> : null}
-          {p.conCamila ? <p className="rounded-lg bg-slate-50 px-3 py-2.5 text-sm text-slate-700">Está en la lista de llamadas de Camila: no la llames tú.</p> : null}
+          {p.conCamila ? <p className="rounded-lg bg-slate-50 px-3 py-2.5 text-sm text-slate-700">La llama Camila{p.proximoEn && p.proximoEn > hoy ? ` desde el ${fechaCorta(p.proximoEn)}` : ""}: no la llames tú. Si te responden por otro canal, anótalo y sale de su cola.</p> : null}
 
           {p.personas.length ? (
             <div>
@@ -311,7 +312,7 @@ export function Ficha({ p, yo, hoy, puedeEscribir, alEditar, alListo }: { p: Pro
                     {tieneClave(CANALES, h.canal) ? CANALES[h.canal] : h.canal}
                     {h.canal === "visita" && h.resultado === "enviado" ? "" : ` · ${tieneClave(RESULTADOS, h.resultado) ? RESULTADOS[h.resultado] : h.resultado}`}
                   </span>
-                  <span className="text-slate-500"> · {[h.quien, formatoFechaHora(h.creadoEn)].filter(Boolean).join(", ")}</span>
+                  <span className="text-slate-500"> · {[h.quien ?? (h.canal === "llamada" ? "Camila" : null), formatoFechaHora(h.creadoEn)].filter(Boolean).join(", ")}</span>
                   {h.nota ? <span className="block whitespace-pre-line text-slate-600">{h.nota}</span> : null}
                 </span>
               </li>
