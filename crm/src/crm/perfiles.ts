@@ -63,6 +63,9 @@ const canales: EnlaceNav = { id: "canales", etiqueta: "Canales", icono: "Share2"
 const conexiones: EnlaceNav = { id: "conexiones", etiqueta: "Conexiones", icono: "Plug", href: "/conexiones", prefijos: ["/conexiones"] };
 const configuracion: EnlaceNav = { id: "configuracion", etiqueta: "Configuración", icono: "Settings", href: "/configuracion", prefijos: ["/configuracion", "/equipo"] };
 
+// Solo Machea: las empresas a las que le queremos vender, antes de que sean leads.
+const prospeccion: EnlaceNav = { id: "prospeccion", etiqueta: "Prospección", icono: "Target", href: "/prospeccion", prefijos: ["/prospeccion"] };
+
 /** La barra de esta versión del CRM: la misma para toda empresa, sin catálogo, negocios, análisis ni automatización. */
 const barra = (etiquetaCitas?: string): EnlaceNav[] => [inicio, leads(), citas(etiquetaCitas), formularios, canales, conexiones, configuracion];
 
@@ -110,7 +113,7 @@ export const PERFILES: Record<PerfilId, Perfil> = {
     etiqueta: "Machea (ventas B2B)",
     descripcion: "Machea vendiéndole a inmobiliarias y constructoras: sus leads son empresas.",
     catalogo: null,
-    nav: barra(),
+    nav: [inicio, prospeccion, ...barra().slice(1)],
     leads: {
       columnas: ["nombre", "compania", "cargo", "estado", "valoracion", "canalId", "creadoEn"],
       resaltados: ["compania", "cargo", "telefono", "email", "valoracion"],
@@ -120,8 +123,8 @@ export const PERFILES: Record<PerfilId, Perfil> = {
     inicio: {
       resumen: "Las empresas que Camila llamó, las demos que pidieron en la web y lo que hay que atender hoy.",
       acciones: [
-        { etiqueta: "Nuevo lead", href: "/ventas/o/candidatos?nuevo=1", icono: "UserPlus", primario: true },
-        { etiqueta: "Importar empresas", href: "/ventas/o/candidatos?importar=1", icono: "Upload" },
+        { etiqueta: "Contactar empresas", href: "/prospeccion", icono: "Target", primario: true },
+        { etiqueta: "Nuevo lead", href: "/ventas/o/candidatos?nuevo=1", icono: "UserPlus" },
         { etiqueta: "Formularios", href: "/formularios", icono: "ClipboardList" },
         { etiqueta: "Ver agenda", href: "/ventas/p/calendario", icono: "CalendarDays" },
       ],

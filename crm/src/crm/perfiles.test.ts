@@ -5,9 +5,11 @@ import { PERFILES, type PerfilId } from "./perfiles";
 
 /** La versión simplificada del CRM: solo estas secciones en la barra lateral, para cualquier tipo de empresa. */
 const BARRA = ["inicio", "leads", "citas", "formularios", "canales", "conexiones", "configuracion"];
+/** Machea tiene además Prospección: las empresas a las que les quiere vender. */
+const BARRA_DE: Record<PerfilId, string[]> = { inmobiliaria: BARRA, constructora: BARRA, machea: ["inicio", "prospeccion", ...BARRA.slice(1)] };
 const QUITADOS = ["automatizacion", "analisis", "negocios", "proyectos", "inmuebles"];
 /** Adónde pueden llevar los accesos rápidos del inicio: a leads, al calendario o a los formularios, nada que no tenga botón. */
-const DESTINOS_DEL_INICIO = ["/ventas/o/candidatos", "/ventas/p/calendario", "/formularios"];
+const DESTINOS_DEL_INICIO = ["/ventas/o/candidatos", "/ventas/p/calendario", "/formularios", "/prospeccion"];
 
 const perfiles = Object.keys(PERFILES) as PerfilId[];
 
@@ -15,7 +17,7 @@ for (const id of perfiles) {
   test(`la barra lateral de ${id} solo tiene inicio, leads, citas, formularios, canales, conexiones y configuración`, () => {
     assert.deepEqual(
       PERFILES[id].nav.map((e) => e.id),
-      BARRA,
+      BARRA_DE[id],
     );
   });
 
