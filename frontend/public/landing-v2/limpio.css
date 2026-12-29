@@ -1,0 +1,42 @@
+/* Página más limpia de la portada para abajo: más aire, fondos blancos y planos, bordes finos y un solo color de acción.
+   La portada (#inicio), «Cómo funciona» y el cierre no cambian. Para volver atrás: quitar el <link>. */
+@layer zip{
+  html body main>section:is(.probar,.antes-des,.evidencia,.valor,.funciones,.meta,.marca,.faq-sec):not(#_){padding-block:clamp(56px,7vw,100px)!important;background:#fff!important}
+  html body main>section:is(.antes-des,.valor,.meta,.faq-sec):not(#_){background:#fbfaf7!important}
+  html body main>section:not(.hero):not(#como-funciona):not(.final) .deco:not(#_){display:none!important}
+
+  /* Títulos con más presencia y líneas cortas */
+  html body main>section:is(.probar,.antes-des,.evidencia,.valor,.funciones,.meta) .sec-cabeza:not(#_){max-width:760px!important;margin-inline:auto!important;margin-bottom:clamp(28px,3.6vw,48px)!important;text-align:center!important}
+  html body main>section:is(.antes-des,.evidencia,.valor,.funciones,.meta) .sec-cabeza .h2:not(#_){text-wrap:balance}
+  html body main>section:is(.antes-des,.evidencia,.valor,.funciones,.meta) .sec-bajada:not(#_){margin-inline:auto!important;max-width:56ch!important;text-wrap:pretty}
+
+  /* Tarjetas planas: el ícono acompaña, no compite con el botón */
+  html body .fn:not(#_),html body .meta-card:not(#_){padding:28px!important;background:#fff!important;border:1px solid #ebe4d9!important;border-radius:16px!important;box-shadow:none!important}
+  html body .fn-ico:not(#_){color:#c8352c!important;background:#fff1ea!important}
+  html body .fn-pronto .fn-ico:not(#_){color:#566376!important;background:#f3efe8!important}
+
+  /* Dos animaciones se cruzaban (reveal.js y main.js) y dejaban esta sección corrida 44 px, contra el borde */
+  html body #marca :is(.brand-copy,.form-card):not(#_){transform:none!important}
+
+  /* Antes y después: la equis y el chulo se leían gris sobre rojo y verde */
+  html body .ad-antes .ad-i:not(#_),html body .ad-antes .ad-i .ico:not(#_){color:#c8352c!important}
+  html body .ad-con .ad-i:not(#_),html body .ad-con .ad-i .ico:not(#_){color:#0b6b4f!important}
+  html body .ad-antes .ad-i:not(#_){background:#fff1ea!important}
+  html body .ad-con .ad-i:not(#_){background:#e6f4ee!important}
+
+  /* Pauta de Meta */
+  html body .meta-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+  html body .meta-card{display:grid;align-content:start;gap:10px}
+  html body .meta-card h3:not(#_){font-size:1.12rem;line-height:1.3}
+  html body .meta-card p:not(#_){color:#566376;font-size:.96rem;line-height:1.5}
+  html body .meta-nota:not(#_){margin:24px auto 0;max-width:62ch;text-align:center;color:#566376;font-size:.92rem;line-height:1.5}
+  @media (max-width:959px){html body .meta-grid{grid-template-columns:1fr}}
+
+  /* En dos columnas, el texto va a la izquierda */
+  @media (min-width:960px){
+    html body main>section:is(.probar,.marca,.faq-sec) :is(.sec-cabeza,.h2,.sec-bajada,.brand-copy,.faq-lado):not(#_){text-align:left!important;margin-inline:0!important}
+  }
+
+  /* Lo que incluye la prueba, debajo de los botones del cierre */
+  html body .final-incluye:not(#_){margin-top:18px!important;font-size:.95rem!important;font-weight:600!important}
+}
