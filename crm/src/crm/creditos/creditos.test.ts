@@ -68,6 +68,8 @@ test("saldo: avisa al 80 % y al 100 %, y sin plan no hay tope", () => {
   assert.equal(evaluarSaldo(100, 100, 10, 30).nivel, "agotado");
   assert.deepEqual([evaluarSaldo(130, 100, 10, 30).pct, evaluarSaldo(130, 100, 10, 30).quedan], [130, 0]);
   assert.equal(evaluarSaldo(0, 0, 10, 30).nivel, "agotado");
+  // Lo que pasa del tope es lo que se cobra aparte; sin tope no hay excedente.
+  assert.deepEqual([evaluarSaldo(130, 100, 10, 30).excedente, evaluarSaldo(90, 100, 10, 30).excedente, evaluarSaldo(500, null, 10, 30).excedente], [30, 0, 0]);
   const libre = evaluarSaldo(500, null, 10, 30);
   assert.deepEqual([libre.nivel, libre.pct, libre.proyeccion], ["sin_tope", null, 1500]);
   assert.equal(evaluarSaldo(500, null, 2, 30).proyeccion, null);

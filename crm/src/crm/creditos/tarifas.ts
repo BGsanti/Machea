@@ -35,7 +35,7 @@ export type Tipo = keyof typeof TIPOS;
 export const ORDEN_TIPOS = Object.keys(TIPOS) as Tipo[];
 
 /**
- * Los planes que se venden en la página y sus créditos al mes. PROPUESTA sin aprobar (28-dic-2026): el costo típico de la IA es de
+ * Los planes que se venden en la página y sus créditos al mes. Aprobados el 28-dic-2026: el costo típico de la IA es de
  * unos 354 créditos por lead (modelo de precios de octubre), por los leads de cada plan, redondeado hacia arriba.
  * Ningún cliente tiene plan ni tope hasta que Machea se lo asigna en Consumo → Clientes.
  */
@@ -55,6 +55,8 @@ export interface Saldo {
   usados: number;
   tope: number | null;
   quedan: number | null;
+  /** Créditos por encima del tope: lo que se cobra aparte. 0 si no ha llegado o no tiene tope. */
+  excedente: number;
   /** Porcentaje usado, sin recortar en 100. */
   pct: number | null;
   nivel: Nivel;
@@ -62,13 +64,17 @@ export interface Saldo {
   proyeccion: number | null;
 }
 
-/** Avisa al 80 % y al 100 %. Por ahora solo avisa: al llegar al tope no se corta nada. */
+/**
+ * Avisa al 80 % y al 100 %. Decidido el 28-dic-2026: al pasar el tope no se corta nada; lo adicional se cobra aparte (en la
+ * prueba gratis no se cobra). `excedente` es lo que va por encima del tope.
+ */
 export function evaluarSaldo(usados: number, tope: number | null, dia: number, diasDelMes: number): Saldo {
   const pct = tope === null ? null : tope > 0 ? Math.floor((usados / tope) * 100) : 100;
   return {
     usados,
     tope,
     quedan: tope === null ? null : Math.max(0, tope - usados),
+    excedente: tope === null ? 0 : Math.max(0, usados - tope),
     pct,
     nivel: pct === null ? "sin_tope" : pct >= 100 ? "agotado" : pct >= 80 ? "atento" : "bien",
     proyeccion: dia > 3 && dia < diasDelMes ? Math.round((usados / dia) * diasDelMes) : null,

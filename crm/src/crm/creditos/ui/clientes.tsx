@@ -115,7 +115,7 @@ function EditarPlan({ cliente, alCerrar }: { cliente: ClienteConsumo; alCerrar: 
           <Etiqueta htmlFor="tope">Créditos al mes, si acordaron otra cantidad</Etiqueta>
           <input id="tope" inputMode="numeric" value={tope} onChange={(e) => setTope(e.target.value)} placeholder={esPlan(plan) ? num(PLANES[plan].creditos) : "Sin tope"} className={claseInput} />
         </div>
-        <p className="text-xs text-slate-500">El cliente ve este tope en su contador. Al llegar al 100 % se le avisa, pero no se le corta nada.</p>
+        <p className="text-xs text-slate-500">El cliente ve este tope en su contador. Al pasar el 100 % sus agentes siguen y lo adicional se cobra aparte.</p>
         {error ? <p role="alert" className="text-sm text-rose-700">{error}</p> : null}
       </div>
     </Modal>

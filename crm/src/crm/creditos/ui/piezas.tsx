@@ -58,7 +58,11 @@ export function Resumen({ c }: { c: ConsumoEmpresa }) {
         </div>
       ) : null}
       {saldo.nivel === "atento" ? <p className="mt-3 text-sm text-amber-700">Ya usaste el {saldo.pct}% de tus créditos de este mes.</p> : null}
-      {saldo.nivel === "agotado" ? <p className="mt-3 text-sm text-rose-700">Llegaste al tope de tu plan. Tus agentes siguen funcionando; escríbenos para ampliarlo.</p> : null}
+      {saldo.nivel === "agotado" ? (
+        <p className="mt-3 text-sm text-rose-700">
+          {c.plan === "prueba" ? "Usaste todos los créditos de tu prueba. Escríbenos para pasar a un plan." : `Tus agentes siguen funcionando. Llevas ${num(saldo.excedente)} créditos adicionales, que se cobran aparte de tu plan.`}
+        </p>
+      ) : null}
     </div>
   );
 }
