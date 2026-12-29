@@ -6,11 +6,17 @@ export type Tema = "claro" | "oscuro" | "sistema";
 export const CLAVE_TEMA = "machea-tema";
 export const EVENTO_TEMA = "machea:tema";
 
-export const SCRIPT_TEMA = `try{var t=localStorage.getItem("${CLAVE_TEMA}")||(/^\\/(crm\\/)?(f|c|p|login|unirse|sin-acceso)(\\/|$)/.test(location.pathname)?"claro":"oscuro");if(t==="sistema")t=matchMedia("(prefers-color-scheme: dark)").matches?"oscuro":"claro";document.documentElement.setAttribute("data-tema",t==="oscuro"?"oscuro":"claro")}catch(e){}`;
+/**
+ * Las páginas que ve el cliente de la empresa (formulario, catálogo y proyecto) van siempre en claro: están diseñadas así, con
+ * los colores de la marca, y el tema que alguien eligió en su CRM las dejaba a medias (texto claro sobre fondo claro).
+ */
+const DE_MARCA = /^\/(crm\/)?(f|c|p)(\/|$)/;
+/** La entrada (login) arranca en claro y el interior del CRM en oscuro, hasta que la persona elija. */
+const ENTRADA = /^\/(crm\/)?(login|unirse|sin-acceso)(\/|$)/;
 
-/** Las páginas públicas (formulario, catálogo, login) arrancan en claro; el interior del CRM, en oscuro, hasta que la persona elija. */
-const PUBLICAS = /^\/(crm\/)?(f|c|p|login|unirse|sin-acceso)(\/|$)/;
-const porDefecto = (): Tema => (PUBLICAS.test(location.pathname) ? "claro" : "oscuro");
+export const SCRIPT_TEMA = `try{var r=location.pathname,t=${DE_MARCA}.test(r)?"claro":localStorage.getItem("${CLAVE_TEMA}")||(${ENTRADA}.test(r)?"claro":"oscuro");if(t==="sistema")t=matchMedia("(prefers-color-scheme: dark)").matches?"oscuro":"claro";document.documentElement.setAttribute("data-tema",t==="oscuro"?"oscuro":"claro")}catch(e){}`;
+
+const porDefecto = (): Tema => (ENTRADA.test(location.pathname) ? "claro" : "oscuro");
 
 export function temaGuardado(): Tema {
   try {
