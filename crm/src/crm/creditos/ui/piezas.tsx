@@ -3,7 +3,7 @@ import Link from "next/link";
 import { EstadoVacio } from "@/ui/basicos";
 import { Icono } from "@/ui/icono";
 import type { ConsumoEmpresa, Movimiento } from "../datos";
-import { num, ORDEN_TIPOS, PLANES, TIPOS, type PlanId, type Tarifa } from "../tarifas";
+import { num, ORDEN_TIPOS, pesos, PLANES, TIPOS, valorExcedente, type PlanId, type Tarifa } from "../tarifas";
 import { COLOR_NIVEL } from "./contador";
 
 const MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
@@ -36,6 +36,7 @@ export function SelectorMes({ desde, actual, ruta }: { desde: string; actual: st
 export function Resumen({ c }: { c: ConsumoEmpresa }) {
   const { saldo } = c;
   const pct = Math.min(100, saldo.pct ?? 0);
+  const extra = valorExcedente(c.plan, saldo.excedente);
   return (
     <div className="p-5">
       <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-3">
@@ -60,7 +61,7 @@ export function Resumen({ c }: { c: ConsumoEmpresa }) {
       {saldo.nivel === "atento" ? <p className="mt-3 text-sm text-amber-700">Ya usaste el {saldo.pct}% de tus créditos de este mes.</p> : null}
       {saldo.nivel === "agotado" ? (
         <p className="mt-3 text-sm text-rose-700">
-          {c.plan === "prueba" ? "Usaste todos los créditos de tu prueba. Escríbenos para pasar a un plan." : `Tus agentes siguen funcionando. Llevas ${num(saldo.excedente)} créditos adicionales, que se cobran aparte de tu plan.`}
+          {c.plan === "prueba" ? "Usaste todos los créditos de tu prueba. Escríbenos para pasar a un plan." : `Tus agentes siguen funcionando. Llevas ${num(saldo.excedente)} créditos adicionales${extra ? `: ${pesos(extra)} con IVA, aparte de tu plan` : ", que se cobran aparte de tu plan"}.`}
         </p>
       ) : null}
     </div>

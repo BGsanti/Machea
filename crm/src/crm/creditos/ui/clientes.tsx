@@ -7,7 +7,7 @@ import { Boton } from "@/ui/boton";
 import { Modal } from "@/ui/modal";
 import { asignarPlan } from "../acciones";
 import type { ClienteConsumo } from "../datos";
-import { esPlan, num, PLANES, type PlanId } from "../tarifas";
+import { esPlan, num, pesos, PLANES, valorExcedente, type PlanId } from "../tarifas";
 import { COLOR_NIVEL } from "./contador";
 
 const usd = new Intl.NumberFormat("es-CO", { style: "currency", currency: "USD" });
@@ -46,6 +46,9 @@ export function TablaClientes({ clientes }: { clientes: ClienteConsumo[] }) {
                       {" "}
                       de {num(c.saldo.tope)} · {c.saldo.pct}%
                     </span>
+                    {valorExcedente(c.plan, c.saldo.excedente) ? (
+                      <span className="block text-xs font-medium text-rose-700">Por cobrar: {pesos(valorExcedente(c.plan, c.saldo.excedente) ?? 0)}</span>
+                    ) : null}
                     <span aria-hidden className="mt-1.5 block h-1.5 max-w-40 overflow-hidden rounded-full bg-slate-100">
                       <span className={clsx("block h-full rounded-full", COLOR_NIVEL[c.saldo.nivel])} style={{ width: `${Math.min(100, c.saldo.pct ?? 0)}%` }} />
                     </span>

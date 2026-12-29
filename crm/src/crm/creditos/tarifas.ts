@@ -37,18 +37,26 @@ export const ORDEN_TIPOS = Object.keys(TIPOS) as Tipo[];
 /**
  * Los planes que se venden en la página y sus créditos al mes. Aprobados el 28-dic-2026: el costo típico de la IA es de
  * unos 354 créditos por lead (modelo de precios de octubre), por los leads de cada plan, redondeado hacia arriba.
+ * `milAdicionales`: pesos, con IVA, por cada 1.000 créditos por encima del tope (aprobado el 29-dic-2026). Es más de lo que
+ * valen dentro del plan. También están en frontend/public/precios.html. No se venden leads sueltos: quien necesita más, sube de plan.
  * Ningún cliente tiene plan ni tope hasta que Machea se lo asigna en Consumo → Clientes.
  */
 export const PLANES = {
-  prueba: { etiqueta: "Prueba gratis", creditos: 15_000, leads: 30 },
-  arranque: { etiqueta: "Arranque", creditos: 60_000, leads: 150 },
-  crecimiento: { etiqueta: "Crecimiento", creditos: 150_000, leads: 400 },
-  escala: { etiqueta: "Escala", creditos: 400_000, leads: 1_000 },
+  prueba: { etiqueta: "Prueba gratis", creditos: 15_000, leads: 30, milAdicionales: null },
+  arranque: { etiqueta: "Arranque", creditos: 60_000, leads: 150, milAdicionales: 14_000 },
+  crecimiento: { etiqueta: "Crecimiento", creditos: 150_000, leads: 400, milAdicionales: 12_000 },
+  escala: { etiqueta: "Escala", creditos: 400_000, leads: 1_000, milAdicionales: 10_500 },
 } as const;
 export type PlanId = keyof typeof PLANES;
 export const esPlan = (v: unknown): v is PlanId => typeof v === "string" && Object.hasOwn(PLANES, v);
 
 export const topeDe = (e: { plan: string | null; creditosMes: number | null }): number | null => e.creditosMes ?? (esPlan(e.plan) ? PLANES[e.plan].creditos : null);
+
+/** Pesos, con IVA, por los créditos adicionales de un plan. Null si el plan no los cobra (prueba) o no hay plan con precio. */
+export function valorExcedente(plan: string | null, excedente: number): number | null {
+  const precio = esPlan(plan) ? PLANES[plan].milAdicionales : null;
+  return precio === null ? null : Math.round((excedente / 1000) * precio);
+}
 
 export type Nivel = "sin_tope" | "bien" | "atento" | "agotado";
 export interface Saldo {
@@ -85,3 +93,4 @@ export function evaluarSaldo(usados: number, tope: number | null, dia: number, d
 export const creditosDeCosto = (usd: number): number => Math.max(1, Math.ceil(Number((usd * 1000).toFixed(6))));
 
 export const num = (n: number) => new Intl.NumberFormat("es-CO").format(n);
+export const pesos = (n: number) => `$${num(n)}`;

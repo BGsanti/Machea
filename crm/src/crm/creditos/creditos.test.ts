@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import test, { after, before } from "node:test";
 import { mesPedido } from "./mes";
-import { creditosDeCosto, evaluarSaldo, PLANES, tarifaDe, topeDe, type Tarifa } from "./tarifas";
+import { creditosDeCosto, evaluarSaldo, num, pesos, PLANES, tarifaDe, topeDe, valorExcedente, type Tarifa } from "./tarifas";
 
 // El contador de créditos. Base propia en una carpeta temporal.
 const carpeta = mkdtempSync(path.join(tmpdir(), "crm-creditos-"));
@@ -73,6 +73,17 @@ test("saldo: avisa al 80 % y al 100 %, y sin plan no hay tope", () => {
   const libre = evaluarSaldo(500, null, 10, 30);
   assert.deepEqual([libre.nivel, libre.pct, libre.proyeccion], ["sin_tope", null, 1500]);
   assert.equal(evaluarSaldo(500, null, 2, 30).proyeccion, null);
+});
+
+test("excedente: cuesta más que dentro del plan y es el que dice la página de precios", () => {
+  assert.deepEqual([valorExcedente("arranque", 1500), valorExcedente("crecimiento", 1000), valorExcedente("escala", 1000)], [21_000, 12_000, 10_500]);
+  assert.deepEqual([valorExcedente("prueba", 1000), valorExcedente(null, 1000), valorExcedente("arranque", 0)], [null, null, 0]);
+  const pagina = readFileSync(path.join(import.meta.dirname, "../../../../frontend/public/precios.html"), "utf8");
+  for (const p of [PLANES.arranque, PLANES.crecimiento, PLANES.escala]) {
+    const mensual = Number((pagina.split(`<h3>${p.etiqueta}</h3>`)[1] ?? "").match(/<b>\$([\d.]+)<\/b>/)?.[1]?.replaceAll(".", ""));
+    assert.ok(p.milAdicionales > mensual / (p.creditos / 1000), p.etiqueta);
+    assert.ok(pagina.includes(pesos(p.milAdicionales)) && pagina.includes(`${num(p.creditos)} en ${p.etiqueta}`), p.etiqueta);
+  }
 });
 
 test("tope: manda lo acordado con el cliente, aunque sea cero; si no, el del plan", () => {
