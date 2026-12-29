@@ -1,14 +1,15 @@
 import { and, eq, sql } from "drizzle-orm";
 import { bd } from "@/db/cliente";
 import { conEmpresa, type Usuario } from "@/db/contexto";
-import { bandejaLeads, candidatos, contactos, eventos, leadsMachea, notificaciones, prospectos, tareas, usuarios } from "@/db/esquema";
+import { bandejaLeads, candidatos, contactos, eventos, leadsMachea, notificaciones, prospectos, tareas, toquesLead, usuarios } from "@/db/esquema";
 import { desdeHoraLocal, fechaLocal } from "../fechas";
 import { anotarLlamada, aplicarEstadoDeCamila, prospectoDeTelefono, type Prospecto } from "../prospeccion/camila";
 import { partirNombre } from "../formularios/validar";
 import * as repo from "./repositorio";
 import { MAX_INTENTOS } from "./atascados";
 import { claveDeOrigen } from "../canales/clasificar";
-import { registrarToque } from "../canales/datos";
+import { registrarToque, type DatosToque } from "../canales/datos";
+import { enviarEventoDeLead, guardarAtribucion } from "../meta/eventos";
 import { limpiarAtribucion } from "../meta/tipos";
 import { avisar, elegirAsesor, usuarioSistema } from "./reparto";
 
@@ -306,7 +307,7 @@ async function avisarAdmins(empresaId: string, titulo: string, cuerpo: string, e
 }
 
 /** El lead de una empresa prospecto: lo encuentra por su teléfono (de Camila o de una demo pedida) o lo crea. */
-async function asegurarProspecto(empresaId: string, usuario: Usuario, digitos: string, valores: Datos): Promise<{ id: string; nuevo: boolean }> {
+async function asegurarProspecto(empresaId: string, usuario: Usuario, digitos: string, valores: Datos, toque?: DatosToque): Promise<{ id: string; nuevo: boolean }> {
   const db = await bd();
   const existente = await candidatoDe(empresaId, digitos);
   if (existente) return { id: existente, nuevo: false };
@@ -321,7 +322,7 @@ async function asegurarProspecto(empresaId: string, usuario: Usuario, digitos: s
     id = ya.id;
   }
   await db.insert(leadsMachea).values({ empresaId, telefonoDigitos: digitos, candidatoId: id }).onConflictDoNothing();
-  await registrarToque(empresaId, id, { entrada: "machea", canal: claveDeOrigen(valores.origen) });
+  await registrarToque(empresaId, id, toque ?? { entrada: "machea", canal: claveDeOrigen(valores.origen) });
   if (asesor) await avisar(asesor.usuarioId, "Nuevo lead para ti", String(valores.compania ?? valores.nombre ?? "Un interesado"), `/ventas/o/candidatos/${id}`);
   return { id: (await candidatoDe(empresaId, digitos)) ?? id, nuevo: true };
 }
@@ -333,7 +334,7 @@ function digitosDe(d: Datos): string {
 }
 
 /** Alguien pidió una demo en la web: es un lead caliente, con lo que contestó. */
-async function procesarDemo(empresaId: string, usuario: Usuario, d: Datos) {
+async function procesarDemo(empresaId: string, usuario: Usuario, d: Datos, llegada?: Date | null) {
   const digitos = digitosDe(d);
   const nombreCompleto = aTexto(d.nombre, 120) ?? "Interesado en una demo";
   const { nombre, apellidos } = partirNombre(nombreCompleto);
@@ -347,6 +348,10 @@ async function procesarDemo(empresaId: string, usuario: Usuario, d: Datos) {
     ["crm", "Qué usa hoy", d.crm],
     ["sitio", "Sitio web", d.sitio],
   ]);
+  // La pidió la persona en un formulario: con de qué anuncio vino y si aceptó el píxel (sin un «sí», no).
+  const atribucion = limpiarAtribucion(d.atribucion);
+  if (atribucion.acepta_pixel !== "si") atribucion.acepta_pixel = "no";
+  const toque: DatosToque = { entrada: "formulario", atribucion, ...(llegada ? { cuando: llegada } : {}) };
   const { id, nuevo } = await asegurarProspecto(empresaId, usuario, digitos, {
     nombre,
     apellidos,
@@ -359,11 +364,21 @@ async function procesarDemo(empresaId: string, usuario: Usuario, d: Datos) {
     interes: aTexto(d.problema, 200),
     descripcion: `Pidió una demo en la web${empresa ? ` para ${empresa}` : ""}.`,
     respuestas,
-  });
+  }, toque);
   if (!nuevo) {
     // Ya era un lead (por Camila): se marca caliente y se anota que pidió la demo.
     await repo.actualizar("candidatos", id, { valoracion: "caliente", respuestas }, usuario.id);
+    // La bandeja puede repetir la fila: la misma solicitud no es otra llegada.
+    const db = await bd();
+    const [ya] = await db
+      .select({ id: toquesLead.id })
+      .from(toquesLead)
+      .where(and(eq(toquesLead.empresaId, empresaId), eq(toquesLead.candidatoId, id), eq(toquesLead.entrada, "formulario"), ...(llegada ? [eq(toquesLead.creadoEn, llegada)] : [])))
+      .limit(1);
+    if (!ya) await registrarToque(empresaId, id, toque);
   }
+  if (d.atribucion) await guardarAtribucion(empresaId, id, atribucion);
+  await enviarEventoDeLead(empresaId, id, "Lead", { momento: llegada });
   await guardarActividad(
     "tareas",
     `demo:${digitos}`,
@@ -523,7 +538,7 @@ async function procesarCitaCamila(empresaId: string, usuario: Usuario, d: Datos,
 async function procesarFila(empresaId: string, usuario: Usuario, origen: string, origenId: string, d: Datos, llegada?: Date | null) {
   if (origen === "resultado") return procesarResultado(empresaId, usuario, d, origenId, llegada);
   // Lo que sale de la base de Machea para su propia empresa (la fuente `interna`): demos pedidas, prospectos y llamadas de Camila.
-  if (origen === "demo") return procesarDemo(empresaId, usuario, d);
+  if (origen === "demo") return procesarDemo(empresaId, usuario, d, llegada);
   if (origen === "prospecto") return procesarProspecto(empresaId, usuario, d);
   if (origen === "llamada_captacion") return procesarLlamadaCamila(empresaId, usuario, d, origenId);
   if (origen === "cita") return procesarCitaCamila(empresaId, usuario, d, origenId);

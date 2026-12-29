@@ -530,7 +530,7 @@ async function avisarAMeta(objeto: string, empresaId: string, nuevo: FilaRegistr
         .from(candidatos)
         .where(and(eq(candidatos.empresaId, empresaId), eq(candidatos.oportunidadConvertidaId, nuevo.id)))
         .limit(1);
-      if (lead) await enviarEventoDeLead(empresaId, lead.id, "Purchase", { valor: typeof nuevo.importe === "number" ? nuevo.importe : Number(nuevo.importe) || null });
+      if (lead) await enviarEventoDeLead(empresaId, lead.id, "Purchase", { ventaId: nuevo.id, valor: typeof nuevo.importe === "number" ? nuevo.importe : Number(nuevo.importe) || null });
     }
   } catch (e) {
     console.error("[meta] aviso omitido", e instanceof Error ? e.message : e);

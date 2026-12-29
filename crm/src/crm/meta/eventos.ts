@@ -1,6 +1,7 @@
 import { and, asc, desc, eq, gt, isNotNull, lte, ne, sql } from "drizzle-orm";
 import { bd } from "@/db/cliente";
-import { candidatos, metaConexiones, metaEnvios, toquesLead } from "@/db/esquema";
+import { candidatos, metaConexiones, metaEnvios, prospectos, toquesLead } from "@/db/esquema";
+import type { Entrada } from "../canales/datos";
 import { enviarEventos, eventoParaMeta, type Fetch, type FuenteAccion, type ResultadoMeta } from "./capi";
 import { conexionParaEnviar } from "./conexion";
 import type { Atribucion, NombreEvento } from "./tipos";
@@ -26,15 +27,21 @@ export const olvidarSinConexion = (empresaId?: string) => (empresaId ? SIN_CONEX
 
 export interface OpcionesEvento {
   valor?: number | null;
+  /** La venta (oportunidad) de un Purchase: cada venta se cuenta una vez. */
+  ventaId?: string | null;
   /** La IP de la persona, solo en el momento en que llena el formulario: ayuda a Meta a reconocerla y no se guarda. */
   ip?: string | null;
+  /** Cuándo llegó esta vez, si es un Lead de alguien que ya estaba en el CRM. */
+  momento?: Date | null;
   /** Para reintentos y pruebas. */
   http?: Fetch;
   ahora?: Date;
 }
 
-const eventIdDe = (nombre: NombreEvento, candidatoId: string, atribucion?: Atribucion | null) =>
-  nombre === "Lead" && atribucion?.event_id ? atribucion.event_id : `${nombre.toLowerCase()}-${candidatoId}`;
+const eventIdDe = (nombre: NombreEvento, candidatoId: string, atribucion?: Atribucion | null, ventaId?: string | null) => {
+  if (nombre === "Lead" && atribucion?.event_id) return atribucion.event_id;
+  return `${nombre.toLowerCase()}-${nombre === "Purchase" && ventaId ? ventaId : candidatoId}`;
+};
 
 type Lead = typeof candidatos.$inferSelect;
 const SIETE_DIAS_MS = 7 * 24 * 3_600_000;
@@ -83,17 +90,26 @@ function armar(c: Lead, nombre: NombreEvento, eventId: string, momento: Date, o:
   );
 }
 
+/** Llegadas en las que fue la persona quien llenó un formulario: con ellas sí dio permiso. */
+const LLENO_FORMULARIO = new Set<string>(["formulario", "match", "sitio", "webhook", "facebook"] satisfies Entrada[]);
+
 /**
- * Llegó solo por avisos de portales (canales/portal.ts) o se trajo de otro CRM (conexiones/): la persona no autorizó que sus
- * datos vayan a Meta. Si después llena un formulario, ya sí.
+ * La persona no autorizó que sus datos vayan a Meta:
+ *  - no aceptó el aviso de cookies y píxel (vale su respuesta más reciente);
+ *  - se le buscó en frío (la lista de Camila o Prospección) y no ha llenado ningún formulario;
+ *  - llegó solo por avisos de portales (canales/portal.ts) o se trajo de otro CRM (conexiones/).
  */
-async function sinPermisoDeMeta(empresaId: string, candidatoId: string, migrado: boolean): Promise<boolean> {
+async function sinPermisoDeMeta(empresaId: string, c: Lead): Promise<boolean> {
   const db = await bd();
-  const de = and(eq(toquesLead.empresaId, empresaId), eq(toquesLead.candidatoId, candidatoId));
-  const [portal] = await db.select({ id: toquesLead.id }).from(toquesLead).where(and(de, eq(toquesLead.entrada, "portal"))).limit(1);
-  if (!portal && !migrado) return false;
-  const [otro] = await db.select({ id: toquesLead.id }).from(toquesLead).where(and(de, ne(toquesLead.entrada, "portal"))).limit(1);
-  return !otro;
+  const toques = await db.select({ entrada: toquesLead.entrada, atribucion: toquesLead.atribucion }).from(toquesLead).where(and(eq(toquesLead.empresaId, empresaId), eq(toquesLead.candidatoId, c.id))).orderBy(desc(toquesLead.creadoEn));
+  const respuesta = toques.find((t) => t.atribucion?.acepta_pixel)?.atribucion?.acepta_pixel ?? (c.atribucion as Atribucion | null)?.acepta_pixel;
+  // En la demo de machea.co el único permiso es el «sí» del aviso.
+  if (respuesta === "no" || (c.origen === "demo_web" && respuesta !== "si")) return true;
+  if (toques.some((t) => LLENO_FORMULARIO.has(t.entrada))) return false;
+  const [prospectado] = await db.select({ id: prospectos.id }).from(prospectos).where(and(eq(prospectos.empresaId, empresaId), eq(prospectos.candidatoId, c.id))).limit(1);
+  if (c.origen === "camila" || prospectado) return true;
+  if (!c.migradoDe && !toques.some((t) => t.entrada === "portal")) return false;
+  return toques.every((t) => t.entrada === "portal");
 }
 
 async function anotarEnConexion(empresaId: string, r: ResultadoMeta): Promise<void> {
@@ -115,23 +131,21 @@ export async function enviarEventoDeLead(empresaId: string, candidatoId: string,
     }
     const db = await bd();
     const [c] = await db.select().from(candidatos).where(and(eq(candidatos.id, candidatoId), eq(candidatos.empresaId, empresaId))).limit(1);
-    if (!c || (await sinPermisoDeMeta(empresaId, candidatoId, Boolean(c.migradoDe)))) return;
+    if (!c || (await sinPermisoDeMeta(empresaId, c))) return;
 
-    const eventId = eventIdDe(nombre, candidatoId, c.atribucion as Atribucion | null);
-    // Cada evento sale una sola vez por lead (menos las compras, que pueden repetirse): si ya salió bien o está en la cola de
+    const eventId = eventIdDe(nombre, candidatoId, c.atribucion as Atribucion | null, o.ventaId);
+    // Cada evento sale una sola vez por lead (las compras, una vez por venta): si ya salió bien o está en la cola de
     // reintentos, no se repite.
-    if (nombre !== "Purchase") {
-      const [previo] = await db
-        .select({ id: metaEnvios.id })
-        .from(metaEnvios)
-        .where(and(eq(metaEnvios.candidatoId, candidatoId), eq(metaEnvios.evento, nombre), sql`(${metaEnvios.estado} = 'ok' or ${metaEnvios.proximoIntentoEn} is not null)`))
-        .limit(1);
-      if (previo) return;
-    }
+    const [previo] = await db
+      .select({ id: metaEnvios.id })
+      .from(metaEnvios)
+      .where(and(eq(metaEnvios.candidatoId, candidatoId), eq(metaEnvios.evento, nombre), nombre === "Purchase" ? eq(metaEnvios.eventId, eventId) : undefined, sql`(${metaEnvios.estado} = 'ok' or ${metaEnvios.proximoIntentoEn} is not null)`))
+      .limit(1);
+    if (previo) return;
 
     const ahora = o.ahora ?? new Date();
     // El lead se cuenta desde que llegó; lo demás, desde ahora.
-    const momento = nombre === "Lead" ? c.creadoEn : ahora;
+    const momento = nombre === "Lead" ? (o.momento ?? c.creadoEn) : ahora;
     const r = await enviarEventos({ pixelId: conexion.pixelId, token: conexion.token, eventos: [armar(c, nombre, eventId, momento, o)], http: o.http });
     await db.insert(metaEnvios).values({
       empresaId,
