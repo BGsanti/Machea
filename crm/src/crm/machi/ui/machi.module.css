@@ -1,0 +1,27 @@
+/* La hoja de gestos (machi.webp): 24 columnas por 5 filas. Se mueve con steps(), sin librerías. */
+.cara {
+  width: var(--tam);
+  height: var(--tam);
+  background-size: calc(var(--tam) * 24) calc(var(--tam) * 5);
+  background-repeat: no-repeat;
+  background-position: 0 calc(var(--tam) * var(--fila) * -1);
+  flex-shrink: 0;
+}
+.quieto {
+  animation: parpadeo 5s step-end infinite;
+}
+@keyframes parpadeo {
+  0%, 100% { background-position-x: 0; }
+  96% { background-position-x: calc(var(--tam) * -1); }
+  98.5% { background-position-x: 0; }
+}
+.gesto {
+  animation: gesto var(--dura) steps(var(--cuadros)) infinite;
+}
+.unaVez {
+  animation-iteration-count: 2;
+}
+@keyframes gesto {
+  from { background-position-x: 0; }
+  to { background-position-x: calc(var(--tam) * var(--cuadros) * -1); }
+}

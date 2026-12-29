@@ -8,6 +8,8 @@ import { enlaceActivo, obtenerApp } from "../../apps";
 import { formatoFechaHora } from "../../formato";
 import { perfilDe } from "../../perfiles";
 import { marcarNotificacionesLeidas } from "../../servidor/sistema";
+import { EVENTO_MACHI } from "../../machi/evento";
+import machi from "../../machi/ui/machi-quieto.webp";
 import { EVENTO_ABRIR_PALETA } from "./paleta-comandos";
 import { EVENTO_RECORRIDO } from "./recorrido";
 
@@ -63,6 +65,15 @@ export function Cabecera({ perfil, notificaciones, sinLeer }: { perfil: string; 
       </button>
 
       <div className="flex items-center gap-1">
+        <button
+          type="button"
+          onClick={() => window.dispatchEvent(new Event(EVENTO_MACHI))}
+          className="mr-1 inline-flex h-10 items-center gap-1.5 rounded-full border border-slate-200 pr-3.5 pl-1.5 text-sm font-medium text-slate-700 transition-colors duration-150 hover:border-slate-300 hover:bg-slate-50"
+          title={`Pregúntale a Machi (${atajo.replace("K", "J")})`}
+        >
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={machi.src} alt="" width={30} height={30} className="size-[30px]" /> Machi
+        </button>
         <div className="relative">
           <button type="button" onClick={() => alternar("ayuda")} className="rounded-full p-2 text-slate-600 transition-colors duration-150 hover:bg-slate-100" aria-label="Ayuda" title="Ayuda">
             <Icono nombre="CircleQuestionMark" className="size-5" />
@@ -75,6 +86,7 @@ export function Cabecera({ perfil, notificaciones, sinLeer }: { perfil: string; 
                   <li>Usa la barra lateral para cambiar de sección: Inicio, Leads, Agenda, Formularios, Canales, Conexiones y Configuración.</li>
                   <li>«Calificar leads» te los muestra uno por uno: respondes y pasa solo al siguiente.</li>
                   <li>Busca cualquier lead, contacto o empresa con el buscador (Ctrl o ⌘ + K). Pulsa «?» para ver todos los atajos.</li>
+                  <li>Machi te ayuda desde cualquier pantalla: tócalo arriba o pulsa Ctrl o ⌘ + J.</li>
                   <li>El tema claro u oscuro se cambia en tu cuenta, abajo a la izquierda.</li>
                 </ul>
                 <button

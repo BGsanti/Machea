@@ -6,6 +6,7 @@ import { listarCanales, toquesDe } from "../canales/datos";
 import { raizPublica } from "../conexiones/raiz";
 import { filtroDe, leadsFrios } from "../conexiones/reactivar";
 import { aHoraLocal, desdeHoraLocal, esFechaValida, fechaLocal, hoyMas, sumarDias } from "../fechas";
+import { cuando } from "../machi/palabras";
 import { obtenerObjeto } from "../objetos";
 import { eventosEntre, obtenerConfiguracion, tareasAbiertas } from "../servidor/consultas";
 import { datosMiDia, medidorRespuesta } from "../servidor/panel";
@@ -64,6 +65,12 @@ async function leadVisible(leadId: string): Promise<FilaRegistro> {
   const f = await repo.obtener("candidatos", leadId);
   if (!f) throw new ErrorHerramienta("No encontré ese lead, o no es tuyo.");
   return f;
+}
+
+/** Que no haya otra cita suya a esa hora. */
+export async function exigirHoraLibre(inicio: Date, minutos: number, usuarioId: string): Promise<void> {
+  const choque = (await eventosEntre(inicio, new Date(inicio.getTime() + minutos * 60_000 - 1), usuarioId, true)).find((e) => e.fin > inicio);
+  if (choque) throw new ErrorHerramienta(`A esa hora ya tienes «${choque.asunto}» (${cuando(aHoraLocal(choque.inicio))}).`);
 }
 
 function definir<E extends z.ZodObject>(h: Omit<Herramienta, "entrada" | "hacer"> & { entrada: E; hacer: (a: z.infer<E>, u: Usuario) => Promise<unknown> }): Herramienta {
@@ -243,8 +250,7 @@ export const HERRAMIENTAS: Herramienta[] = [
       if (!inicio) throw new ErrorHerramienta("Esa fecha no existe.");
       if (inicio.getTime() < Date.now()) throw new ErrorHerramienta("Esa hora ya pasó.");
       const fin = new Date(inicio.getTime() + a.minutos * 60_000);
-      const choque = (await eventosEntre(inicio, new Date(fin.getTime() - 1), u.id, true)).find((e) => e.fin > inicio);
-      if (choque) throw new ErrorHerramienta(`A esa hora ya tienes «${choque.asunto}» (${aHoraLocal(choque.inicio)}).`);
+      await exigirHoraLibre(inicio, a.minutos, u.id);
       await repo.crear("eventos", { asunto: a.asunto, inicio, fin, ubicacion: a.lugar, quienObjeto: "candidatos", quienId: a.lead_id }, u.id);
       return { agendada: true, inicio: a.inicio, fin: aHoraLocal(fin) };
     },
