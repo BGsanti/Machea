@@ -61,7 +61,7 @@ const formularios: EnlaceNav = { id: "formularios", etiqueta: "Formularios", ico
 const canales: EnlaceNav = { id: "canales", etiqueta: "Canales", icono: "Share2", href: "/canales", prefijos: ["/canales"] };
 // Otros CRMs, Facebook y Claude, con un botón cada uno.
 const conexiones: EnlaceNav = { id: "conexiones", etiqueta: "Conexiones", icono: "Plug", href: "/conexiones", prefijos: ["/conexiones"] };
-const configuracion: EnlaceNav = { id: "configuracion", etiqueta: "Configuración", icono: "Settings", href: "/configuracion", prefijos: ["/configuracion", "/equipo"] };
+const configuracion: EnlaceNav = { id: "configuracion", etiqueta: "Configuración", icono: "Settings", href: "/configuracion", prefijos: ["/configuracion", "/equipo", "/consumo"] };
 
 // Solo Machea: las empresas a las que le queremos vender, antes de que sean leads.
 const prospeccion: EnlaceNav = { id: "prospeccion", etiqueta: "Prospección", icono: "Target", href: "/prospeccion", prefijos: ["/prospeccion"] };

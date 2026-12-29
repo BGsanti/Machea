@@ -34,6 +34,7 @@ const COMANDOS: Comando[] = [
   { id: "tareas", etiqueta: "Mis tareas", icono: "ListChecks", href: "/ventas/o/tareas?vista=mias_abiertas", grupo: "Ir a", claves: "pendientes seguimiento" },
   { id: "formularios", etiqueta: "Formularios", icono: "ClipboardList", href: "/formularios", grupo: "Ir a", claves: "captura embebido", permiso: "formularios" },
   { id: "configuracion", etiqueta: "Configuración de la empresa", icono: "Settings", href: "/configuracion", grupo: "Ir a", claves: "ajustes moneda perfil", permiso: "configurar" },
+  { id: "consumo", etiqueta: "Consumo y créditos", icono: "Gauge", href: "/consumo", grupo: "Ir a", claves: "creditos tokens plan tope gasto llamadas minutos", permiso: "configurar" },
   { id: "nuevo-lead", etiqueta: "Nuevo lead", icono: "UserPlus", href: "/ventas/o/candidatos?nuevo=1", grupo: "Crear", claves: "agregar interesado", permiso: "escribir", atajo: "N" },
   { id: "nueva-tarea", etiqueta: "Nueva tarea", icono: "ListChecks", href: "/ventas/o/tareas?nuevo=1", grupo: "Crear", claves: "recordatorio pendiente", permiso: "escribir" },
   { id: "importar", etiqueta: "Importar leads desde CSV", icono: "Upload", href: "/ventas/o/candidatos?importar=1", grupo: "Crear", claves: "excel subir lista", permiso: "importar" },

@@ -37,6 +37,10 @@ export const empresas = crm.table("empresas", {
   pruebaLeadsMax: integer(),
   /** Prueba gratis: desde qué momento deja de admitir leads nuevos. Null: no vence. */
   pruebaVenceEn: timestamp({ withTimezone: true, mode: "date" }),
+  /** Plan de créditos (src/crm/creditos/tarifas.ts). Null: sin plan, solo se mide y no hay tope. Lo asigna Machea. */
+  plan: text(),
+  /** Créditos al mes acordados con esta empresa, si no son los del plan. */
+  creditosMes: integer(),
 });
 
 const empresa = () =>
@@ -1306,4 +1310,23 @@ export const prospectoContactos = crm.table(
     creadoEn: marcaTiempo().notNull().defaultNow(),
   },
   (t) => [index().on(t.prospectoId, t.creadoEn), index().on(t.empresaId, t.creadoEn)],
+);
+
+/**
+ * Lo que gasta créditos y no deja otro rastro en la base (por ejemplo, las respuestas de la IA). Las llamadas, los WhatsApp y las
+ * automatizaciones no van aquí: se cuentan de donde ya están (src/crm/creditos/datos.ts). `referencia` evita cobrar dos veces lo mismo.
+ */
+export const consumosCredito = crm.table(
+  "consumos_credito",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    empresaId: empresa(),
+    usuarioId: text().references(() => usuarios.id, { onDelete: "set null" }),
+    tipo: text().notNull(),
+    referencia: text().notNull(),
+    creditos: integer().notNull(),
+    detalle: text(),
+    creadoEn: marcaTiempo().notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex().on(t.empresaId, t.tipo, t.referencia), index().on(t.empresaId, t.creadoEn)],
 );

@@ -10,6 +10,8 @@ import { notificacionesDe, obtenerConfiguracion, tareasAbiertas } from "@/crm/se
 import { procesarBandeja } from "@/crm/servidor/ingesta";
 import { medidorRespuesta } from "@/crm/servidor/panel";
 import { estadoDePrueba } from "@/crm/servidor/prueba";
+import { consumoDeCreditos } from "@/crm/creditos/datos";
+import { TarjetaCreditos } from "@/crm/creditos/ui/contador";
 import { ProveedorCalificar } from "@/crm/ui/calificar/contexto";
 import { BarraMovil } from "@/crm/ui/shell/barra-movil";
 import { BarraApps } from "@/crm/ui/shell/barra-apps";
@@ -45,6 +47,8 @@ export default async function LayoutCrm({ children }: { children: React.ReactNod
   const medidor = await medidorRespuesta(soloVeLoSuyo(usuario.rol) ? usuario.id : null, config.slaMinutos).catch(() => null);
   // La prueba gratis de los pilotos (30 leads, 25 días). Sin prueba, o si la consulta falla, no sale la tarjeta.
   const prueba = await estadoDePrueba(usuario.empresaId).catch(() => null);
+  // El contador de créditos: solo para quien maneja la cuenta.
+  const creditos = puede(usuario.rol, "configurar") ? await consumoDeCreditos().catch(() => null) : null;
   // La bienvenida: el dueño de una cuenta de prueba nueva la ve una sola vez (o la salta). El resto del equipo, no.
   if (prueba?.enPrueba && !config.onboardingEn && usuario.rol === "admin") redirect("/bienvenida");
   const enMachea = modoAuth() === "machea";
@@ -56,13 +60,14 @@ export default async function LayoutCrm({ children }: { children: React.ReactNod
         perfil={config.perfil}
         rol={usuario.rol}
         pie={
-          medidor || prueba?.enPrueba ? (
+          medidor || creditos || prueba?.enPrueba ? (
             <div className="space-y-2">
               {prueba?.enPrueba ? (
                 <div data-recorrido="prueba">
                   <TarjetaPrueba estado={prueba} />
                 </div>
               ) : null}
+              {creditos ? <TarjetaCreditos saldo={creditos.saldo} /> : null}
               {medidor ? <TarjetaMedidor m={medidor} /> : null}
             </div>
           ) : null

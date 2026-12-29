@@ -8,9 +8,9 @@ import { conexionVisible, ultimosEnvios } from "@/crm/meta/conexion";
 import { ConexionMeta } from "@/crm/meta/ui/conexion-meta";
 import { monedas } from "@/crm/opciones";
 import { PERFILES } from "@/crm/perfiles";
-import { consumoDelMes } from "@/crm/servidor/consumo";
+import { consumoDeCreditos } from "@/crm/creditos/datos";
+import { num } from "@/crm/creditos/tarifas";
 import { empresaEsInterna, listaUsuarios, obtenerConfiguracion } from "@/crm/servidor/consultas";
-import { ConsumoMes } from "@/crm/ui/consumo-mes";
 import { Tarjeta } from "@/ui/basicos";
 import { EnlaceBoton } from "@/ui/boton";
 import { Icono } from "@/ui/icono";
@@ -24,7 +24,7 @@ export default async function Configuracion() {
   const [config, usuarios, interna] = await Promise.all([obtenerConfiguracion(), listaUsuarios(), empresaEsInterna()]);
   const admin = puede(usuario.rol, "configurar");
   const alta = leerAlta(config.onboarding);
-  const consumo = admin ? await consumoDelMes() : null;
+  const consumo = admin ? await consumoDeCreditos() : null;
   // Meta (píxel y API de conversiones): solo el dueño de la cuenta lo ve y lo cambia.
   const [conexionMeta, enviosMeta] = admin ? await Promise.all([conexionVisible(usuario.empresaId), ultimosEnvios(usuario.empresaId)]) : [null, []];
 
@@ -86,7 +86,14 @@ export default async function Configuracion() {
         ) : null}
         {consumo ? (
           <div id="consumo" className="scroll-mt-4"><Tarjeta titulo="Consumo del mes" icono={<Icono nombre="Gauge" className="size-4 text-slate-500" />}>
-            <ConsumoMes consumo={consumo} />
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <p className="text-sm text-slate-600">
+                Llevas <strong className="font-semibold text-slate-800 tabular-nums">{num(consumo.saldo.usados)}</strong> créditos{consumo.saldo.tope !== null ? ` de ${num(consumo.saldo.tope)}` : ""} este mes entre llamadas, WhatsApp, IA y automatizaciones.
+              </p>
+              <EnlaceBoton href="/consumo" icono="Gauge">
+                Ver el consumo
+              </EnlaceBoton>
+            </div>
           </Tarjeta></div>
         ) : null}
         {admin && ejemplosPermitidos() ? (
