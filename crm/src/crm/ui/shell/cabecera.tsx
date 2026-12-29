@@ -12,6 +12,7 @@ import { EVENTO_MACHI } from "../../machi/evento";
 import machi from "../../machi/ui/machi-quieto.webp";
 import { EVENTO_ABRIR_PALETA } from "./paleta-comandos";
 import { EVENTO_RECORRIDO } from "./recorrido";
+import { teclaMando } from "../../../ui/tecla-mando";
 
 interface Notificacion {
   id: string;
@@ -43,10 +44,11 @@ export function Cabecera({ perfil, notificaciones, sinLeer }: { perfil: string; 
   const [menu, setMenu] = useState<"notificaciones" | "ayuda" | null>(null);
   const [, iniciar] = useTransition();
   // ⌘K en Mac, Ctrl K en lo demás (se decide en el navegador: el servidor no sabe cuál es).
-  const [atajo, setAtajo] = useState("Ctrl K");
+  const [mando, setMando] = useState<"Ctrl" | "⌘">("Ctrl");
   useEffect(() => {
-    if (/Mac|iPhone|iPad/.test(navigator.platform)) setAtajo("⌘K");
+    setMando(teclaMando());
   }, []);
+  const atajo = mando === "⌘" ? "⌘K" : "Ctrl K";
   const alternar = (m: typeof menu) => setMenu((actual) => (actual === m ? null : m));
 
   return (
@@ -85,8 +87,8 @@ export function Cabecera({ perfil, notificaciones, sinLeer }: { perfil: string; 
                 <ul className="mt-2 space-y-1.5">
                   <li>Usa la barra lateral para cambiar de sección: Inicio, Leads, Agenda, Formularios, Canales, Conexiones y Configuración.</li>
                   <li>«Calificar leads» te los muestra uno por uno: respondes y pasa solo al siguiente.</li>
-                  <li>Busca cualquier lead, contacto o empresa con el buscador (Ctrl o ⌘ + K). Pulsa «?» para ver todos los atajos.</li>
-                  <li>Machi te ayuda desde cualquier pantalla: tócalo arriba o pulsa Ctrl o ⌘ + J.</li>
+                  <li>Busca cualquier lead, contacto o empresa con el buscador ({mando} + K). Pulsa «?» para ver todos los atajos.</li>
+                  <li>Machi te ayuda desde cualquier pantalla: tócalo arriba o pulsa {mando} + J.</li>
                   <li>El tema claro u oscuro se cambia en tu cuenta, abajo a la izquierda.</li>
                 </ul>
                 <button
