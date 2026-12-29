@@ -3,6 +3,8 @@ import { puede } from "@/auth/permisos";
 import { ejemplosPermitidos } from "@/auth/servidor";
 import { requerirUsuario } from "@/auth/sesion";
 import { leerAlta } from "@/crm/alta/pasos";
+import { TarjetaContrato } from "@/crm/contrato/ui/tarjeta";
+import { faltaBusinessManager } from "@/crm/onboarding/datos";
 import { PuestaEnMarcha } from "@/crm/alta/puesta-en-marcha";
 import { conexionVisible, ultimosEnvios } from "@/crm/meta/conexion";
 import { ConexionMeta } from "@/crm/meta/ui/conexion-meta";
@@ -62,7 +64,8 @@ export default async function Configuracion() {
               .map((p) => ({ valor: p.id, etiqueta: p.etiqueta, descripcion: p.descripcion }))}
           />
         </Tarjeta></div>
-        {Object.keys(alta).length ? <div id="puesta-en-marcha" className="scroll-mt-4"><PuestaEnMarcha alta={alta} admin={admin} empresa={config.nombreEmpresa} /></div> : null}
+        {Object.keys(alta).length ? <div id="puesta-en-marcha" className="scroll-mt-4"><PuestaEnMarcha alta={alta} admin={admin} empresa={config.nombreEmpresa} sinBusinessManager={faltaBusinessManager(config.onboarding)} /></div> : null}
+        {admin ? <TarjetaContrato siempre /> : null}
         <div id="equipo" className="scroll-mt-4"><Tarjeta titulo="Equipo" icono={<Icono nombre="Users" className="size-4 text-slate-500" />}>
           <div className="flex flex-wrap items-center justify-between gap-3">
             <p className="text-sm text-slate-600">

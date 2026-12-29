@@ -1330,3 +1330,36 @@ export const consumosCredito = crm.table(
   },
   (t) => [uniqueIndex().on(t.empresaId, t.tipo, t.referencia), index().on(t.empresaId, t.creadoEn)],
 );
+
+// ---------------------------------------------------------------------------
+// Contrato de tratamiento de datos firmado por cada empresa (src/crm/contrato). Una fila por intento; al firmarse queda fija: un
+// disparador de la migración 0017 impide cambiarla o borrarla. Por eso no se borra en cascada con la empresa.
+// ---------------------------------------------------------------------------
+
+export const contratos = crm.table(
+  "contratos",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    empresaId: uuid().notNull().references(() => empresas.id, { onDelete: "restrict" }),
+    /** Sin llave foránea a propósito: es evidencia, y debe sobrevivir a que la persona salga del equipo. */
+    usuarioId: text(),
+    version: text().notNull(),
+    razonSocial: text().notNull(),
+    firmante: text().notNull(),
+    /** El texto exacto que se leyó, con los datos de la empresa. */
+    texto: text().notNull(),
+    /** La firma dibujada (PNG en base64). */
+    firma: text().notNull(),
+    correo: text().notNull(),
+    codigoHash: text().notNull(),
+    codigoVenceEn: marcaTiempo().notNull(),
+    intentos: integer().notNull().default(0),
+    creadoEn: marcaTiempo().notNull().defaultNow(),
+    firmadoEn: marcaTiempo(),
+    ip: text(),
+    navegador: text(),
+    /** SHA-256 de todo lo anterior (src/crm/contrato/firma.ts). */
+    huella: text(),
+  },
+  (t) => [uniqueIndex().on(t.empresaId, t.version).where(sql`${t.firmadoEn} is not null`), index().on(t.empresaId, t.creadoEn)],
+);

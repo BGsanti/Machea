@@ -6,11 +6,11 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
 import { completarBienvenida, omitirBienvenida } from "../servidor/onboarding";
-import { COLORES_SUGERIDOS, DOLORES, MAX_DOLORES, SISTEMAS, matiz, normalizarSitio, type Sistema } from "./datos";
+import { ASESORES, BUSINESS_MANAGER, COLORES_SUGERIDOS, DOLORES, MAX_DOLORES, PAUTA, PORTALES, SISTEMAS, matiz, normalizarSitio, type Sistema } from "./datos";
 import { RUTAS_MARCA } from "./rutas-marca";
 
 const ICONOS_DOLOR: Record<string, typeof Clock> = { Clock, Target, Users, ChartNoAxesCombined };
-const PASOS = ["marca", "sistema", "dolor"] as const;
+const PASOS = ["marca", "sistema", "pauta", "dolor"] as const;
 
 interface MarcaLeida {
   nombre: string;
@@ -68,6 +68,10 @@ export function Bienvenida({ nombreInicial, persona, dias, leads }: { nombreInic
   const [sistema, setSistema] = useState("");
   const [sistemaOtro, setSistemaOtro] = useState("");
   const [dolores, setDolores] = useState<string[]>([]);
+  const [pauta, setPauta] = useState("");
+  const [businessManager, setBusinessManager] = useState("");
+  const [portales, setPortales] = useState<string[]>([]);
+  const [asesores, setAsesores] = useState("");
 
   const color = marca?.primario ?? primario;
   const sitioValido = normalizarSitio(sitio);
@@ -96,12 +100,12 @@ export function Bienvenida({ nombreInicial, persona, dias, leads }: { nombreInic
     }
   }
 
-  const puedeSeguir = paso === 0 ? nombre.trim().length >= 2 && (marca !== null || sinSitio || manual) : paso === 1 ? sistema !== "" : dolores.length > 0;
+  const puedeSeguir = paso === 0 ? nombre.trim().length >= 2 && (marca !== null || sinSitio || manual) : paso === 1 ? sistema !== "" : paso === 2 ? pauta !== "" && businessManager !== "" : dolores.length > 0;
 
   function terminar() {
     setError("");
     iniciar(async () => {
-      const r = await completarBienvenida({ nombre, sitio: sinSitio ? undefined : sitio, ciudad, primario: color, acento, sistema, sistemaOtro, dolores });
+      const r = await completarBienvenida({ nombre, sitio: sinSitio ? undefined : sitio, ciudad, primario: color, acento, sistema, sistemaOtro, dolores, pauta, businessManager, portales, asesores });
       if (!r.ok) {
         setError(r.error ?? "No pudimos guardar tus respuestas. Inténtalo de nuevo.");
         return;
@@ -123,7 +127,7 @@ export function Bienvenida({ nombreInicial, persona, dias, leads }: { nombreInic
   if (terminado) return <PantallaFinal nombre={nombre} color={color} dias={dias} leads={leads} />;
 
   return (
-    <main className="relative min-h-screen overflow-hidden text-white" style={fondo}>
+    <main className="relative min-h-screen overflow-clip text-white" style={fondo}>
       <div className="mx-auto flex min-h-screen max-w-xl flex-col px-5 pt-6 pb-0">
         <header className="flex items-center justify-between">
           <button
@@ -241,6 +245,27 @@ export function Bienvenida({ nombreInicial, persona, dias, leads }: { nombreInic
           ) : null}
 
           {paso === 2 ? (
+            <section aria-labelledby="tp">
+              <h1 id="tp" className="text-[2rem] leading-tight font-semibold">¿De dónde llegan tus leads?</h1>
+              <p className="mt-2 text-white/65">Con esto dejamos lista la conexión con tus campañas y tu WhatsApp.</p>
+              <div className="mt-7 space-y-7">
+                <Pregunta id="pauta" titulo="¿Inviertes en Facebook o Instagram?" opciones={PAUTA} valor={[pauta]} alElegir={setPauta} color={color} />
+                <Pregunta
+                  id="bm"
+                  titulo="¿Tienes Business Manager de Meta?"
+                  ayuda="Es la cuenta de negocio donde viven tu página, tus anuncios y tu WhatsApp. Si no la tienes, te ayudamos a crearla."
+                  opciones={BUSINESS_MANAGER}
+                  valor={[businessManager]}
+                  alElegir={setBusinessManager}
+                  color={color}
+                />
+                <Pregunta id="portales" titulo="¿En qué portales publicas?" opcional varias opciones={PORTALES} valor={portales} alElegir={(v) => setPortales((a) => (a.includes(v) ? a.filter((x) => x !== v) : [...a, v]))} color={color} />
+                <Pregunta id="asesores" titulo="¿Cuántas personas atienden leads?" opcional opciones={ASESORES} valor={[asesores]} alElegir={(v) => setAsesores((a) => (a === v ? "" : v))} color={color} />
+              </div>
+            </section>
+          ) : null}
+
+          {paso === 3 ? (
             <section aria-labelledby="t2">
               <h1 id="t2" className="text-[2rem] leading-tight font-semibold">¿Qué es lo que más te complica hoy?</h1>
               <p className="mt-2 text-white/65">Elige hasta {MAX_DOLORES}. Con esto afinamos a tu agente desde el primer día.</p>
@@ -261,7 +286,7 @@ export function Bienvenida({ nombreInicial, persona, dias, leads }: { nombreInic
           ) : null}
         </div>
 
-        {/* Pegado al borde de abajo: en pantallas bajas (laptops) la lista de sistemas es larga y el botón quedaba fuera de la vista. */}
+        {/* Pegado al borde de abajo (con `overflow-hidden` en <main> no se pega; por eso es `overflow-clip`): en pantallas bajas (laptops) la lista de sistemas es larga y el botón quedaba fuera de la vista. */}
         <div className="sticky bottom-0 -mx-5 px-5 pt-6 pb-4" style={{ background: "linear-gradient(180deg, transparent 0%, #0a1119 55%)" }}>
           {error ? <p role="alert" className="mb-3 text-sm text-rose-300">{error}</p> : null}
           <button type="button" onClick={siguiente} disabled={!puedeSeguir || pendiente} className="flex h-13 w-full items-center justify-center gap-2 rounded-full text-base font-semibold text-white shadow-lg transition hover:brightness-110 active:scale-[0.985] disabled:opacity-40" style={{ background: `linear-gradient(180deg, ${matiz(color, 0.12)}, ${matiz(color, -0.18)})`, boxShadow: `0 14px 34px -12px ${color}` }}>
@@ -271,6 +296,49 @@ export function Bienvenida({ nombreInicial, persona, dias, leads }: { nombreInic
         </div>
       </div>
     </main>
+  );
+}
+
+/** Una pregunta corta con sus respuestas a un toque. `varias` permite marcar más de una. */
+function Pregunta({
+  id,
+  titulo,
+  ayuda,
+  opciones,
+  valor,
+  alElegir,
+  color,
+  varias = false,
+  opcional = false,
+}: {
+  id: string;
+  titulo: string;
+  ayuda?: string;
+  opciones: readonly { id: string; etiqueta: string }[];
+  valor: string[];
+  alElegir: (id: string) => void;
+  color: string;
+  varias?: boolean;
+  opcional?: boolean;
+}) {
+  return (
+    <div role="group" aria-labelledby={`p-${id}`} aria-describedby={ayuda ? `a-${id}` : undefined}>
+      <p id={`p-${id}`} className="font-medium">
+        {titulo} {opcional ? <span className="text-sm font-normal text-white/55">(opcional)</span> : null}
+      </p>
+      {ayuda ? <p id={`a-${id}`} className="mt-1 text-sm text-white/60">{ayuda}</p> : null}
+      <div className="mt-3 flex flex-wrap gap-2">
+        {opciones.map((o) => {
+          const activa = valor.includes(o.id);
+          return (
+            <button key={o.id} type="button" aria-pressed={activa} onClick={() => alElegir(o.id)} className={clsx("inline-flex min-h-11 items-center gap-2 rounded-full border px-4 text-sm font-medium transition", activa ? "bg-white/14" : "border-white/15 bg-white/5 hover:bg-white/10")} style={activa ? { borderColor: color, boxShadow: `0 0 0 1px ${color}` } : undefined}>
+              {varias && activa ? <Check className="size-3.5" aria-hidden /> : null}
+              {o.etiqueta}
+            </button>
+          );
+        })}
+      </div>
+    </div>
   );
 }
 

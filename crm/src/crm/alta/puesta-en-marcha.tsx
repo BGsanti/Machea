@@ -21,7 +21,7 @@ const ETIQUETA: Record<EstadoPaso, { texto: string; clases: string; icono: strin
  * La puesta en marcha de la cuenta: lo que falta para que su agente de voz y su WhatsApp funcionen. A la persona dueña
  * le muestra qué hace Machea, qué le toca a ella y en qué va cada cosa. Quien no es dueño solo ve el avance.
  */
-export function PuestaEnMarcha({ alta, admin, empresa }: { alta: Alta; admin: boolean; empresa: string }) {
+export function PuestaEnMarcha({ alta, admin, empresa, sinBusinessManager = false }: { alta: Alta; admin: boolean; empresa: string; sinBusinessManager?: boolean }) {
   const resumen = resumenAlta(alta);
   return (
     <section className="animate-subir rounded-xl border border-slate-200 bg-white p-5 shadow-sm" aria-labelledby="puesta-titulo">
@@ -39,13 +39,13 @@ export function PuestaEnMarcha({ alta, admin, empresa }: { alta: Alta; admin: bo
         <div className="h-full rounded-full bg-marca-500 transition-[width] duration-700 ease-out" style={{ width: `${resumen.porcentaje}%` }} />
       </div>
       <ol className="mt-4 space-y-3">
-        {PASOS.map((paso) => (alta[paso] ? <Fila key={paso} paso={paso} alta={alta} admin={admin} empresa={empresa} destacado={resumen.siguiente === paso} /> : null))}
+        {PASOS.map((paso) => (alta[paso] ? <Fila key={paso} paso={paso} alta={alta} admin={admin} empresa={empresa} sinBusinessManager={sinBusinessManager} destacado={resumen.siguiente === paso} /> : null))}
       </ol>
     </section>
   );
 }
 
-function Fila({ paso, alta, admin, empresa, destacado }: { paso: PasoAlta; alta: Alta; admin: boolean; empresa: string; destacado: boolean }) {
+function Fila({ paso, alta, admin, empresa, sinBusinessManager, destacado }: { paso: PasoAlta; alta: Alta; admin: boolean; empresa: string; sinBusinessManager: boolean; destacado: boolean }) {
   const def = DEFINICION[paso];
   const registro = alta[paso]!;
   const et = ETIQUETA[registro.estado];
@@ -77,6 +77,7 @@ function Fila({ paso, alta, admin, empresa, destacado }: { paso: PasoAlta; alta:
       {leToca && admin ? (
         <div className="mt-3 pl-11">
           {def.queHacer ? <p className="mb-3 text-sm text-slate-700">{def.queHacer}</p> : null}
+          {paso === "whatsapp" && sinBusinessManager ? <GuiaBusinessManager /> : null}
           {paso === "numero" ? <FormularioNumero /> : <BotonHecho paso={paso} />}
         </div>
       ) : null}
@@ -84,6 +85,27 @@ function Fila({ paso, alta, admin, empresa, destacado }: { paso: PasoAlta; alta:
       {paso === "plantillas" ? <Mensajes empresa={empresa} /> : null}
       {leToca && !admin ? <p className="mt-2 pl-11 text-sm text-slate-500">Esto lo hace quien creó la cuenta.</p> : null}
     </li>
+  );
+}
+
+/** Quien dijo que no tiene Business Manager (o no sabe) ve cómo crearlo antes de la llamada. */
+function GuiaBusinessManager() {
+  return (
+    <div className="mb-3 max-w-xl rounded-lg border border-slate-200 bg-white p-3 text-sm text-slate-700">
+      <p className="font-medium text-slate-800">Antes, crea tu Business Manager de Meta (es gratis)</p>
+      <ol className="mt-1.5 list-decimal space-y-1 pl-5">
+        <li>
+          Entra a{" "}
+          <a href="https://business.facebook.com" target="_blank" rel="noopener noreferrer" className="font-medium text-marca-700 underline underline-offset-2">
+            business.facebook.com
+          </a>{" "}
+          con tu cuenta de Facebook.
+        </li>
+        <li>Crea el portafolio con el nombre legal de tu empresa y tu correo de trabajo.</li>
+        <li>Agrega tu página de Facebook y, si pautas, tu cuenta publicitaria.</li>
+      </ol>
+      <p className="mt-1.5 text-slate-500">Si te enredas, lo hacemos contigo en la llamada. Nunca te pediremos tu contraseña.</p>
+    </div>
   );
 }
 

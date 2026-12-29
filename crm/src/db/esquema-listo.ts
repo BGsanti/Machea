@@ -47,6 +47,7 @@ const SONDAS: { migracion: string; consulta: string }[] = [
   { migracion: "0015_responsables_por_canal", consulta: "select prospeccion from crm.configuracion limit 0" },
   { migracion: "0016_creditos", consulta: "select plan, creditos_mes from crm.empresas limit 0" },
   { migracion: "0016_creditos", consulta: "select referencia, creditos from crm.consumos_credito limit 0" },
+  { migracion: "0017_contratos", consulta: "select huella, firmado_en from crm.contratos limit 0" },
 ];
 
 export class EsquemaIncompleto extends Error {

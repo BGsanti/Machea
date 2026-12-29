@@ -4,9 +4,10 @@ import { eq } from "drizzle-orm";
 import { requerirUsuario } from "@/auth/sesion";
 import { bd } from "@/db/cliente";
 import { configuracion, empresas } from "@/db/esquema";
-import { validarBienvenida, type RespuestasBienvenida } from "../onboarding/datos";
+import { resumenInstalacion, validarBienvenida, type RespuestasBienvenida } from "../onboarding/datos";
 import { altaInicial, conPaso, leerAlta } from "../alta/pasos";
 import { pedirAgentes } from "./agentes";
+import { avisarAlEquipo } from "./alta-aviso";
 import { altaDe, guardarAlta } from "./alta-bd";
 import { obtenerConfiguracion } from "./consultas";
 
@@ -34,12 +35,25 @@ export async function completarBienvenida(respuestas: RespuestasBienvenida): Pro
     .set({
       nombreEmpresa: datos.nombre,
       marcaColores: datos.colores,
-      onboarding: { sitio: datos.sitio, ciudad: datos.ciudad, sistema: datos.sistema, sistemaOtro: datos.sistemaOtro, dolores: datos.dolores, omitido: false, alta },
+      onboarding: {
+        sitio: datos.sitio,
+        ciudad: datos.ciudad,
+        sistema: datos.sistema,
+        sistemaOtro: datos.sistemaOtro,
+        dolores: datos.dolores,
+        pauta: datos.pauta,
+        businessManager: datos.businessManager,
+        portales: datos.portales,
+        asesores: datos.asesores,
+        omitido: false,
+        alta,
+      },
       onboardingEn: new Date(),
       actualizadoEn: new Date(),
     })
     .where(eq(configuracion.empresaId, usuario.empresaId));
   await db.update(empresas).set({ nombre: datos.nombre }).where(eq(empresas.id, usuario.empresaId));
+  await avisarAlEquipo(`Cuenta nueva en el CRM: ${datos.nombre}. ${resumenInstalacion(datos)}`);
   // Sus agentes de voz y de texto en Dapta. Se piden al final, con el alta ya guardada: si el backend avisa enseguida que
   // están listos, ese aviso no se pisa. No espera el resultado: si falla, la empresa entra igual y puede reintentar.
   if (alta.agentes?.estado !== "pendiente") return { ok: true, nombre: datos.nombre }; // ya los tiene, o los reintenta con su botón
