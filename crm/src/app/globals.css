@@ -577,3 +577,24 @@ html[data-tema="oscuro"] .border-slate-200 {
 }
 .carga-logo .trazo:nth-of-type(2) { animation-delay: 150ms; }
 .carga-logo .trazo:nth-of-type(3) { animation-delay: 300ms; }
+
+/* Papel: lo que se firma y se imprime es siempre blanco con tinta oscura, también en el tema oscuro (src/crm/contrato). */
+.papel {
+  color-scheme: light;
+  --color-slate-200: #e7e3dc;
+  --color-slate-300: #d6d0c5;
+  --color-slate-400: #8a949c;
+  --color-slate-600: #56636e;
+  --color-slate-700: #3a4753;
+  --color-slate-900: #16212b;
+  --color-emerald-700: #44604c;
+  --color-rose-700: #be123c;
+  background: #fff !important;
+  color: #3a4753;
+}
+@media print {
+  html,
+  body {
+    background: #fff !important;
+  }
+}

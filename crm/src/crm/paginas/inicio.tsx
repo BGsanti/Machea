@@ -27,6 +27,8 @@ import { PanelGerente } from "./panel-gerente";
 import { PrimerosPasos, type PasoInicial } from "./inicio-cliente";
 import { leerAlta, resumenAlta } from "../alta/pasos";
 import { PuestaEnMarcha } from "../alta/puesta-en-marcha";
+import { TarjetaContrato } from "../contrato/ui/tarjeta";
+import { faltaBusinessManager } from "../onboarding/datos";
 
 export async function PaginaInicio({ usuario, app, parametros = {} }: { usuario: Usuario; app: string; parametros?: Record<string, string | string[] | undefined> }) {
   // Un asesor ve «Mi día»: solo lo suyo. El gerente, el dueño y quien solo consulta ven el panel del equipo.
@@ -131,7 +133,9 @@ export async function PaginaInicio({ usuario, app, parametros = {} }: { usuario:
           equipo aparece cuando llega el primer lead. Con leads, el panel va primero y la guía queda debajo. */}
       {cuentaNueva ? null : <PanelGerente r={resumen} dias={dias} sinCita={sinCita} />}
 
-      {alta && usuario.rol === "admin" ? <PuestaEnMarcha alta={alta} admin empresa={config.nombreEmpresa} /> : null}
+      {usuario.rol === "admin" ? <TarjetaContrato /> : null}
+
+      {alta && usuario.rol === "admin" ? <PuestaEnMarcha alta={alta} admin empresa={config.nombreEmpresa} sinBusinessManager={faltaBusinessManager(config.onboarding)} /> : null}
 
       {completos ? null : <PrimerosPasos pasos={pasos} esAdmin={usuario.rol === "admin"} sinLeads={cuentaNueva} oculto={primerosPasosOcultos} />}
 

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { matiz, normalizarSitio, validarBienvenida } from "./datos";
+import { faltaBusinessManager, matiz, normalizarSitio, resumenInstalacion, validarBienvenida } from "./datos";
 
 const base = { nombre: "Casa Linda", sistema: "ninguno", dolores: [] as string[] };
 
@@ -35,6 +35,17 @@ test("validarBienvenida limpia colores, dolores y texto libre", () => {
   assert.deepEqual(r.datos.colores, { primario: "#179ba7", secundario: "#179ba7", acento: "#179ba7" });
   assert.equal(r.datos.sistemaOtro, "Mi sistema");
   assert.deepEqual(r.datos.dolores, ["tarde", "pauta"]);
+});
+
+test("pauta, Business Manager, portales y asesores: solo opciones conocidas", () => {
+  const r = validarBienvenida({ ...base, pauta: "agencia", businessManager: "no_se", portales: ["otro", "fincaraiz", "inventado", "fincaraiz"], asesores: "2-5" });
+  assert.ok(r.ok);
+  if (!r.ok) return;
+  assert.deepEqual([r.datos.pauta, r.datos.businessManager, r.datos.portales, r.datos.asesores], ["agencia", "no_se", ["fincaraiz", "otro"], "2-5"]);
+  assert.equal(resumenInstalacion(r.datos), "Pauta en Meta: Sí, con una agencia · Business Manager: No sé · Portales: Finca Raíz, Otro · Asesores: 2 a 5");
+  const vacia = validarBienvenida({ ...base, pauta: "<x>", businessManager: "tal vez" });
+  assert.ok(vacia.ok && vacia.datos.pauta === null && vacia.datos.businessManager === null && vacia.datos.portales.length === 0);
+  assert.deepEqual([{ businessManager: "no" }, { businessManager: "no_se" }, { businessManager: "si" }, {}, null].map(faltaBusinessManager), [true, true, false, false, false]);
 });
 
 test("la ciudad es opcional y llega limpia", () => {

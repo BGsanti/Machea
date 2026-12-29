@@ -118,8 +118,8 @@ def _por_flow_de_dapta(payload: Dict[str, Any]) -> None:
         c.post(os.environ["DAPTA_EMAIL_FLOW_URL"], json=payload).raise_for_status()
 
 
-def enviar(payload: Dict[str, Any]) -> None:
-    """`payload` = {to, subject, html, text}. No lanza nunca."""
+def enviar(payload: Dict[str, Any]) -> bool:
+    """`payload` = {to, subject, html, text}. No lanza nunca. True si el correo salió."""
     try:
         if _resend_configurado():
             _por_resend(payload)
@@ -128,12 +128,14 @@ def enviar(payload: Dict[str, Any]) -> None:
         elif os.environ.get("DAPTA_EMAIL_FLOW_URL"):
             _por_flow_de_dapta(payload)
         else:
-            return
+            return False
         logger.info("correo enviado a ...%s (%s)", str(payload.get("to"))[-12:], payload.get("subject", "")[:40])
         metricas.registrar("correo_enviado", "Correo enviado", "ok")
+        return True
     except Exception as exc:                  # la demo ya se entregó en pantalla
         logger.warning("no se pudo enviar el correo: %s: %s", type(exc).__name__, exc)
         metricas.registrar("correo_error", f"No se pudo enviar el correo ({type(exc).__name__})", "error")
+        return False
 
 
 def modo() -> str:

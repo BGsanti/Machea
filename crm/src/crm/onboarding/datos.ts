@@ -18,6 +18,9 @@ export const SISTEMAS: Sistema[] = [
   { id: "ninguno", etiqueta: "Recién estoy empezando", color: "#ff6259", conexion: "ninguna" },
   { id: "hoja", etiqueta: "Excel o Google Sheets", marca: "googlesheets", color: "#34a853", conexion: "csv" },
   { id: "whatsapp", etiqueta: "WhatsApp o un cuaderno", marca: "whatsapp", color: "#25d366", conexion: "ninguna" },
+  { id: "wasi", etiqueta: "Wasi", color: "#f97316", conexion: "csv" },
+  { id: "domus", etiqueta: "Domus", color: "#0891b2", conexion: "csv" },
+  { id: "simi", etiqueta: "Simi", color: "#4f46e5", conexion: "csv" },
   { id: "hubspot", etiqueta: "HubSpot", marca: "hubspot", color: "#ff7a59", conexion: "api" },
   { id: "zoho", etiqueta: "Zoho CRM", marca: "zoho", color: "#e42527", conexion: "api" },
   { id: "salesforce", etiqueta: "Salesforce", color: "#00a1e0", conexion: "api" },
@@ -45,6 +48,41 @@ export const DOLORES: Dolor[] = [
   { id: "costo", etiqueta: "No sé cuánto me cuesta cada cita o cada venta", icono: "ChartNoAxesCombined" },
 ];
 
+/** Lo que hace falta saber para conectar su publicidad y su WhatsApp sin una llamada de más. */
+export const PAUTA = [
+  { id: "si", etiqueta: "Sí, la manejamos nosotros" },
+  { id: "agencia", etiqueta: "Sí, con una agencia" },
+  { id: "no", etiqueta: "Todavía no" },
+] as const;
+export const BUSINESS_MANAGER = [
+  { id: "si", etiqueta: "Sí" },
+  { id: "no", etiqueta: "No" },
+  { id: "no_se", etiqueta: "No sé" },
+] as const;
+export const PORTALES = [
+  { id: "fincaraiz", etiqueta: "Finca Raíz" },
+  { id: "metrocuadrado", etiqueta: "Metrocuadrado" },
+  { id: "ciencuadras", etiqueta: "Ciencuadras" },
+  { id: "mercadolibre", etiqueta: "Mercado Libre" },
+  { id: "proppit", etiqueta: "Proppit" },
+  { id: "otro", etiqueta: "Otro" },
+] as const;
+export const ASESORES = [
+  { id: "1", etiqueta: "Solo yo" },
+  { id: "2-5", etiqueta: "2 a 5" },
+  { id: "6-15", etiqueta: "6 a 15" },
+  { id: "16+", etiqueta: "16 o más" },
+] as const;
+
+const elegida = (lista: readonly { id: string }[], v: unknown): string | null => lista.find((x) => x.id === v)?.id ?? null;
+const etiquetaDe = (lista: readonly { id: string; etiqueta: string }[], v: string | null) => lista.find((x) => x.id === v)?.etiqueta ?? "sin responder";
+
+/** Si la empresa ya dijo que no tiene (o no sabe si tiene) Business Manager: hay que crearlo antes de conectar su WhatsApp. */
+export function faltaBusinessManager(onboarding: unknown): boolean {
+  const v = onboarding && typeof onboarding === "object" ? (onboarding as Record<string, unknown>).businessManager : null;
+  return v === "no" || v === "no_se";
+}
+
 /** Colores sugeridos cuando la empresa no tiene sitio: el primero es el coral de Machea. */
 export const COLORES_SUGERIDOS = ["#ff6259", "#2563eb", "#0d9488", "#7c3aed", "#ea580c", "#0f172a"];
 
@@ -62,6 +100,11 @@ export interface RespuestasBienvenida {
   /** Si eligió «Otro sistema»: cuál. */
   sistemaOtro?: string;
   dolores: string[];
+  /** Si invierte en Facebook o Instagram, y si tiene Business Manager. */
+  pauta?: string;
+  businessManager?: string;
+  portales?: string[];
+  asesores?: string;
 }
 
 export interface BienvenidaValida {
@@ -72,6 +115,16 @@ export interface BienvenidaValida {
   sistema: string;
   sistemaOtro: string | null;
   dolores: string[];
+  pauta: string | null;
+  businessManager: string | null;
+  portales: string[];
+  asesores: string | null;
+}
+
+/** Una línea para el equipo de Machea: cómo llega esta empresa a la instalación. */
+export function resumenInstalacion(d: BienvenidaValida): string {
+  const portales = d.portales.map((p) => etiquetaDe(PORTALES, p)).join(", ") || "ninguno";
+  return `Pauta en Meta: ${etiquetaDe(PAUTA, d.pauta)} · Business Manager: ${etiquetaDe(BUSINESS_MANAGER, d.businessManager)} · Portales: ${portales} · Asesores: ${etiquetaDe(ASESORES, d.asesores)}`;
 }
 
 const limpiar = (t: unknown, largo: number) =>
@@ -110,6 +163,10 @@ export function validarBienvenida(r: RespuestasBienvenida): { ok: true; datos: B
       sistema: r.sistema,
       sistemaOtro,
       dolores,
+      pauta: elegida(PAUTA, r.pauta),
+      businessManager: elegida(BUSINESS_MANAGER, r.businessManager),
+      portales: PORTALES.map((p) => p.id as string).filter((p) => Array.isArray(r.portales) && r.portales.includes(p)),
+      asesores: elegida(ASESORES, r.asesores),
     },
   };
 }
