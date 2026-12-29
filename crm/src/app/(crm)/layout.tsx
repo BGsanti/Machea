@@ -24,6 +24,8 @@ import { TarjetaPrueba } from "@/crm/ui/shell/tarjeta-prueba";
 import { PaletaComandos } from "@/crm/ui/shell/paleta-comandos";
 import { Cabecera } from "@/crm/ui/shell/cabecera";
 import { RecorridoGuiado } from "@/crm/ui/shell/recorrido";
+import { iaEncendida } from "@/crm/machi/ia";
+import { PanelMachi } from "@/crm/machi/ui/panel";
 
 export default async function LayoutCrm({ children }: { children: React.ReactNode }) {
   let usuario;
@@ -88,6 +90,7 @@ export default async function LayoutCrm({ children }: { children: React.ReactNod
         />
         <BarraMovil perfil={config.perfil} rol={usuario.rol} cuenta={<CuentaMenu conNombre usuario={{ nombre: usuario.nombre, email: usuario.email, rol: usuario.rol }} urlMachea={enMachea ? urlMachea() : undefined} />} />
       </div>
+      <PanelMachi usuarioId={usuario.id} nombre={usuario.nombre} rol={usuario.rol} conIa={iaEncendida()} />
     </div>
     </ProveedorCalificar>
   );
