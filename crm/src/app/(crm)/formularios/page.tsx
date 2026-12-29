@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { requerirPagina } from "@/auth/sesion";
+import { EnlaceAnuncio } from "@/crm/canales/ui/enlace-anuncio";
 import { estadoDePasos, formularioDeProyectos, listarCatalogo, marcaDeLaEmpresa } from "@/crm/catalogo/datos";
 import { ActivarConexion, ConectarFormulario } from "@/crm/catalogo/ui/conectar-formulario";
 import { CopiarEnlace } from "@/crm/catalogo/ui/copiar-enlace";
@@ -68,6 +69,7 @@ export default async function PaginaFormularios() {
               </p>
               <div className="mt-3 flex flex-wrap items-center gap-2">
                 <CopiarEnlace ruta={urlDelMatch(slug)} />
+                <EnlaceAnuncio ruta={urlDelMatch(slug)} nombre="Formulario general" />
                 <a href={urlDelMatch(slug)} target="_blank" rel="noopener" className={clasesBoton("secundario", "sm")}>
                   <Icono nombre="ExternalLink" className="size-3.5" /> Verlo
                 </a>

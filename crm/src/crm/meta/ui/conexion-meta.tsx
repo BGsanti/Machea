@@ -102,15 +102,32 @@ export function ConexionMeta({ conexion, envios, slug }: { conexion: ConexionDel
             correr(() => guardarMeta(datos), () => setEditando(false));
           }}
         >
-          <ol className="list-decimal space-y-1 pl-5 text-sm text-slate-600">
+          <p className="text-sm font-medium text-slate-800">Cómo conectarlo, paso a paso (unos 5 minutos)</p>
+          <ol className="list-decimal space-y-1.5 pl-5 text-sm text-slate-600">
             <li>
-              En <strong>Meta Business Suite → Administrador de eventos</strong> crea tu píxel (Conectar orígenes de datos → Web) o abre el que ya tienes, y copia su <strong>ID</strong>.
+              Entra al{" "}
+              <a href="https://business.facebook.com/events_manager2" target="_blank" rel="noopener noreferrer" className="font-medium text-marca-700 underline underline-offset-2">
+                Administrador de eventos de Meta
+              </a>{" "}
+              y arriba a la derecha elige el portafolio de <strong>tu empresa</strong>, no tu cuenta personal.
             </li>
             <li>
-              En ese mismo píxel: <strong>Configuración → API de Conversiones → Generar token de acceso</strong>. Cópialo (solo se muestra una vez).
+              <strong>Conectar datos</strong> (Connect data) → <strong>Web</strong>, ponle un nombre y créalo. Si pregunta por categorías de datos sensibles, marca solo las que describan tu negocio.
             </li>
             <li>
-              Opcional pero recomendado: en <strong>Probar eventos</strong> copia el código que empieza por <strong>TEST</strong>, para comprobar que llega sin ensuciar tus datos.
+              Elige <strong>Píxel de Meta</strong> y desmarca <strong>Eventos automáticos</strong> (y la coincidencia avanzada automática, si aparece). No tienes que instalar el código de Meta: cuando te pregunte cómo, cierra la ventana.
+            </li>
+            <li>
+              En tu píxel, pestaña <strong>Configuración</strong> (Settings): copia el <strong>ID</strong> y pégalo abajo.
+            </li>
+            <li>
+              Ahí mismo, <strong>API de Conversiones → Generar token de acceso</strong>. Solo se muestra una vez: pégalo abajo de una vez.
+            </li>
+            <li>
+              Opcional: en <strong>Probar eventos</strong> (Test events) copia el código que empieza por <strong>TEST</strong>, para comprobar que llega sin ensuciar tus datos.
+            </li>
+            <li>
+              Guarda, pulsa <strong>Probar conexión</strong> y, al crear tus anuncios, usa el botón <strong>Enlace para tu anuncio</strong> de Formularios.
             </li>
           </ol>
           <div className="grid gap-3 sm:grid-cols-2">
@@ -162,7 +179,7 @@ export function ConexionMeta({ conexion, envios, slug }: { conexion: ConexionDel
           <>
             <Copiable texto={script} etiqueta="El script" />
             <p className="mt-1.5 text-xs text-slate-500">
-              Pégalo una vez antes de &lt;/body&gt;. Carga el píxel (si aún no lo tienes), guarda de qué anuncio viene cada visita y manda el lead con su anuncio. Si tu sitio ya tiene el píxel de Meta instalado, no se duplica. Los cambios de esta tarjeta tardan hasta 5 minutos en llegar al sitio.
+              Pégalo una vez antes de &lt;/body&gt;. Pregunta a quien visita si acepta las cookies; si acepta, carga el píxel (si aún no lo tienes). Guarda de qué anuncio viene cada visita y manda el lead con su anuncio. Si tu sitio ya tiene el píxel de Meta instalado, no se duplica. Los cambios de esta tarjeta tardan hasta 5 minutos en llegar al sitio.
             </p>
           </>
         ) : (
