@@ -22,8 +22,9 @@ interface Notificacion {
 
 /** El título de la pantalla en la que se está: el de la barra lateral si es una de sus secciones; si no, el de la app. */
 function tituloDe(ruta: string, perfil: string): string {
-  // El equipo se administra desde Configuración, aunque tenga su propia dirección.
+  // El equipo y el consumo se abren desde Configuración, aunque tengan su propia dirección.
   if (ruta.startsWith("/equipo")) return "Equipo";
+  if (ruta.startsWith("/consumo")) return "Consumo";
   if (ruta.startsWith("/calificar")) return "Calificar leads";
   const activo = enlaceActivo(ruta, perfilDe(perfil).nav);
   if (activo) return activo.etiqueta;
