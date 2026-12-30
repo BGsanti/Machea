@@ -1,3 +1,4 @@
+import { campoDeFiltro } from "./objetos";
 import type { Condicion, DefObjeto, OperadorCondicion } from "./tipos";
 
 export type ParametrosUrl = Record<string, string | string[] | undefined>;
@@ -14,7 +15,7 @@ export interface EstadoLista {
   filtrosAbiertos: boolean;
 }
 
-const operadoresFiltro: OperadorCondicion[] = ["igual", "distinto", "contiene", "mayor", "menor", "vacio", "no_vacio", "verdadero", "falso"];
+const operadoresFiltro: OperadorCondicion[] = ["en", "igual", "distinto", "contiene", "mayor", "menor", "vacio", "no_vacio", "verdadero", "falso"];
 
 function uno(v: string | string[] | undefined): string | undefined {
   return Array.isArray(v) ? v[0] : v;
@@ -42,16 +43,18 @@ export function leerEstadoLista(def: DefObjeto, p: ParametrosUrl): EstadoLista {
               typeof c === "object" &&
               c !== null &&
               typeof (c as Condicion).campo === "string" &&
-              def.campos.some((campo) => campo.nombre === (c as Condicion).campo) &&
+              Boolean(campoDeFiltro(def, (c as Condicion).campo)) &&
               operadoresFiltro.includes((c as Condicion).operador),
           )
           .slice(0, 10)
           // La dirección la puede escribir cualquiera: el valor de un filtro siempre es un texto corto.
-          .map(({ campo, operador, valor }) => ({
+          // «en» lleva varios («Nuevo o Contactado»): una lista corta de textos cortos.
+          .map(({ campo, operador, valor }) => operador === "en" ? { campo, operador, valor: (Array.isArray(valor) ? (valor as unknown[]) : []).filter((v): v is string => typeof v === "string").slice(0, 30).map((v) => v.slice(0, 200)) } : ({
             campo,
             operador,
             ...(typeof valor === "string" || typeof valor === "number" || typeof valor === "boolean" ? { valor: String(valor).slice(0, 200) } : {}),
-          }));
+          }))
+          .filter((c) => c.operador !== "en" || (c.valor?.length ?? 0) > 0);
       }
     } catch {
       filtros = [];

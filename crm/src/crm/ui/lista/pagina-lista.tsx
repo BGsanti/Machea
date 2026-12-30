@@ -4,9 +4,11 @@ import { usuarioActual } from "@/auth/sesion";
 import { campoDe, obtenerObjeto } from "../../objetos";
 import { leerEstadoLista, urlLista, type ParametrosUrl } from "../../parametros";
 import { perfilDe } from "../../perfiles";
+import { NINGUNO } from "../../seguimiento";
 import { obtenerConfiguracion } from "../../servidor/consultas";
 import { agruparPor, listar, nombresDeIds, type Grupo } from "../../servidor/repositorio";
-import { contarVistas, proximasCitas } from "../../servidor/calificacion-datos";
+import { contarVistas } from "../../servidor/calificacion-datos";
+import { proximosPasos } from "../../servidor/seguimiento-datos";
 import { etiquetaOpcion } from "../../formato";
 import type { ColumnaKanban } from "./kanban";
 import { ListaInteractiva } from "./lista-interactiva";
@@ -14,7 +16,7 @@ import { ListaInteractiva } from "./lista-interactiva";
 /** Tarjetas que se cargan por columna del tablero; el resto se abre en la tabla, ya filtrada. */
 const POR_COLUMNA = 25;
 /** Las vistas de todos los días van a la vista, no dentro de un menú. */
-const VISTAS_LEADS = ["abiertos", "por_calificar", "calientes", "calificados", "sin_contactar", "mios"];
+const VISTAS_LEADS = ["abiertos", "para_hoy", "por_calificar", "calientes", "calificados", "sin_paso", "mios"];
 
 export async function PaginaLista({
   app,
@@ -68,7 +70,10 @@ export async function PaginaLista({
   const nombresFiltros: Record<string, string> = {};
   for (const f of estado.filtros) {
     const destino = campoDe(def, f.campo)?.objetoDestino;
-    if (destino && typeof f.valor === "string") nombresFiltros[f.valor] = (await nombresDeIds(destino, [f.valor]).catch(() => null))?.get(f.valor) ?? "(ya no existe)";
+    const ids = destino ? [f.valor ?? []].flat().filter((v) => v !== NINGUNO) : [];
+    if (!destino || !ids.length) continue;
+    const nombres = await nombresDeIds(destino, ids).catch(() => null);
+    for (const id of ids) nombresFiltros[id] = nombres?.get(id) ?? "(ya no existe)";
   }
 
   const campoGrafico = def.campoKanban ?? def.columnas.find((c) => campoDe(def, c)?.tipo === "lista");
@@ -86,19 +91,19 @@ export async function PaginaLista({
     };
   }
 
-  // En leads, cada pestaña lleva su número y cada calificado dice si ya tiene cita.
+  // En leads, cada pestaña lleva su número y cada lead dice qué sigue con él.
   const esLeads = objeto === "candidatos";
   const vistasRapidas = esLeads ? VISTAS_LEADS.filter((v) => v !== "mios" || !soloVeLoSuyo(usuario?.rol)) : [];
-  const [cuentas, citas] = await Promise.all([
+  const [cuentas, pasos] = await Promise.all([
     esLeads ? contarVistas(objeto, vistasRapidas, usuarioId) : {},
-    esLeads ? proximasCitas(filas.filter((f) => f.estado === "calificado").map((f) => f.id)) : {},
+    esLeads ? proximosPasos(filas.map((f) => f.id)) : {},
   ]);
 
   return (
     <ListaInteractiva
       vistasRapidas={vistasRapidas}
       cuentas={cuentas}
-      citas={citas}
+      pasos={pasos}
       ahora={new Date().toISOString()}
       objeto={objeto}
       app={app}
@@ -114,7 +119,8 @@ export async function PaginaLista({
       grafico={grafico}
       campoGrafico={campoGrafico ?? null}
       columnas={objeto === "candidatos" ? perfilDe(config.perfil).leads.columnas : undefined}
-      abrirNuevo={parametros.nuevo === "1" && Boolean(def.acciones.nuevo) && puede(usuario?.rol, "escribir")}
+      soloLoSuyo={soloVeLoSuyo(usuario?.rol)}
+      abrirNuevo={(parametros.nuevo === "1" || parametros.nuevo === "completo") && Boolean(def.acciones.nuevo) && puede(usuario?.rol, "escribir") ? (esLeads && parametros.nuevo === "1" ? "rapido" : "completo") : null}
       importarDe={typeof parametros.de === "string" ? parametros.de.slice(0, 40) : undefined}
       abrirImportar={parametros.importar === "1" && Boolean(def.acciones.importar) && puede(usuario?.rol, "importar")}
       permisos={{ eliminar: puede(usuario?.rol, "eliminar"), repartir: puede(usuario?.rol, "repartir"), importar: puede(usuario?.rol, "importar"), escribir: puede(usuario?.rol, "escribir") }}

@@ -20,7 +20,7 @@ export function Modal({
   icono?: ReactNode;
   children: ReactNode;
   pie?: ReactNode;
-  ancho?: "sm" | "md" | "lg" | "xl";
+  ancho?: "sm" | "cita" | "md" | "lg" | "xl";
 }) {
   const caja = useRef<HTMLDivElement>(null);
   const cerrar = useRef(alCerrar);
@@ -67,7 +67,7 @@ export function Modal({
         aria-label={typeof titulo === "string" ? titulo : undefined}
         className={clsx(
           "animate-escalar relative outline-none flex max-h-[calc(100vh-5rem)] w-full flex-col rounded-xl bg-white shadow-2xl",
-          { sm: "max-w-md", md: "max-w-2xl", lg: "max-w-4xl", xl: "max-w-6xl" }[ancho],
+          { sm: "max-w-md", cita: "max-w-xl", md: "max-w-2xl", lg: "max-w-4xl", xl: "max-w-6xl" }[ancho],
         )}
       >
         <div className="flex items-center justify-between border-b border-slate-200 px-6 py-4">

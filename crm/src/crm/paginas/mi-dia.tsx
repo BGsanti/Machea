@@ -14,6 +14,8 @@ import { perfilDe } from "../perfiles";
 import { obtenerConfiguracion } from "../servidor/consultas";
 import { calificadosSinCita, contarPorCalificar } from "../servidor/calificacion-datos";
 import { CalificadosSinCita, EmpezarACalificar } from "./calificados-sin-cita";
+import { CitasPorCerrar } from "./citas-por-cerrar";
+import { citasPorCerrar } from "../servidor/seguimiento-datos";
 import { datosMiDia } from "../servidor/panel";
 import { duracionCorta } from "../ui/graficos-panel";
 import { EncabezadoInicio } from "./encabezado-inicio";
@@ -29,7 +31,7 @@ export async function PaginaMiDia({ usuario }: { usuario: Usuario }) {
   const config = await obtenerConfiguracion();
   const perfil = perfilDe(config.perfil);
   const hoy = fechaLocal();
-  const [d, tareasHoy, porCalificar, sinCita] = await Promise.all([
+  const [d, tareasHoy, porCalificar, sinCita, porCerrar] = await Promise.all([
     datosMiDia(usuario.id, config.slaMinutos),
     db
       .select({ id: tareas.id, asunto: tareas.asunto, fechaVencimiento: tareas.fechaVencimiento, prioridad: tareas.prioridad })
@@ -39,6 +41,7 @@ export async function PaginaMiDia({ usuario }: { usuario: Usuario }) {
       .limit(30),
     contarPorCalificar(),
     calificadosSinCita(5),
+    citasPorCerrar(usuario),
   ]);
 
   const h = Number(new Intl.DateTimeFormat("es-CO", { timeZone: ZONA_HORARIA, hour: "numeric", hourCycle: "h23" }).format(new Date()));
@@ -67,6 +70,8 @@ export async function PaginaMiDia({ usuario }: { usuario: Usuario }) {
       />
 
       <EmpezarACalificar total={porCalificar.todos} calientes={porCalificar.calientes} puede />
+
+      <CitasPorCerrar citas={porCerrar} />
 
       <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         {tiles.map((t, i) => (

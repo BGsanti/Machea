@@ -55,7 +55,7 @@ export default async function LayoutCrm({ children }: { children: React.ReactNod
   if (prueba?.enPrueba && !config.onboardingEn && usuario.rol === "admin") redirect("/bienvenida");
   const enMachea = modoAuth() === "machea";
   return (
-    <ProveedorCalificar deEmpresas={config.perfil === "machea"} puede={puede(usuario.rol, "escribir")}>
+    <ProveedorCalificar deEmpresas={config.perfil === "machea"} puede={puede(usuario.rol, "escribir")} reparte={puede(usuario.rol, "repartir")}>
     <div className="flex h-dvh overflow-hidden">
       <BarraApps
         empresa={config.nombreEmpresa}

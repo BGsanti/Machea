@@ -20,7 +20,7 @@ export const AYUDA = {
   },
   crear_lead: {
     titulo: "¿Cómo creo un lead?",
-    texto: "En Leads, con «Nuevo». Hace falta un teléfono o un correo. También me lo puedes dictar y yo te lo dejo listo para confirmar.",
+    texto: "Con «Crear», arriba en cualquier pantalla: basta el nombre y el teléfono. Si quieres, con «Crear y agendar» le pones la cita de una vez. También me lo puedes dictar y yo te lo dejo listo para confirmar.",
     enlace: { texto: "Nuevo lead", href: "/ventas/o/candidatos?nuevo=1" },
     permiso: "escribir",
     claves: ["crear", "nuevo", "agregar", "lead"],

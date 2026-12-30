@@ -10,6 +10,7 @@ import { perfilDe } from "../../perfiles";
 import { marcarNotificacionesLeidas } from "../../servidor/sistema";
 import { EVENTO_MACHI } from "../../machi/evento";
 import machi from "../../machi/ui/machi-quieto.webp";
+import { BotonCrear } from "./boton-crear";
 import { EVENTO_ABRIR_PALETA } from "./paleta-comandos";
 import { EVENTO_RECORRIDO } from "./recorrido";
 
@@ -50,7 +51,7 @@ export function Cabecera({ perfil, notificaciones, sinLeer }: { perfil: string; 
   const alternar = (m: typeof menu) => setMenu((actual) => (actual === m ? null : m));
 
   return (
-    <header className="relative z-20 flex h-14 shrink-0 items-center gap-4 border-b border-slate-200 bg-white px-4 lg:px-6">
+    <header className="relative z-20 flex h-14 shrink-0 items-center gap-4 border-b border-slate-200 bg-white px-4 max-sm:gap-2 max-sm:px-3 lg:px-6">
       <h2 className="hidden min-w-0 shrink-0 truncate text-base font-semibold text-slate-800 md:block md:max-w-48">{tituloDe(ruta, perfil)}</h2>
       <button
         type="button"
@@ -65,6 +66,7 @@ export function Cabecera({ perfil, notificaciones, sinLeer }: { perfil: string; 
       </button>
 
       <div className="flex items-center gap-1">
+        <BotonCrear />
         <button
           type="button"
           onClick={() => window.dispatchEvent(new Event(EVENTO_MACHI))}
@@ -84,6 +86,7 @@ export function Cabecera({ perfil, notificaciones, sinLeer }: { perfil: string; 
                 <p className="font-semibold text-slate-800">Ayuda de Machea</p>
                 <ul className="mt-2 space-y-1.5">
                   <li>Usa la barra lateral para cambiar de sección: Inicio, Leads, Agenda, Formularios, Canales, Conexiones y Configuración.</li>
+                  <li>«Crear» sirve en cualquier pantalla: un lead, una cita o una tarea, con lo mínimo.</li>
                   <li>«Calificar leads» te los muestra uno por uno: respondes y pasa solo al siguiente.</li>
                   <li>Busca cualquier lead, contacto o empresa con el buscador (Ctrl o ⌘ + K). Pulsa «?» para ver todos los atajos.</li>
                   <li>Machi te ayuda desde cualquier pantalla: tócalo arriba o pulsa Ctrl o ⌘ + J.</li>
