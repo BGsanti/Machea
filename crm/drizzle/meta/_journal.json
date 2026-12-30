@@ -127,6 +127,20 @@
       "when": 1798517211374,
       "tag": "0017_contratos",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1798587713813,
+      "tag": "0018_organic_luckman",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1798604350895,
+      "tag": "0019_glorious_jazinda",
+      "breakpoints": true
     }
   ]
 }

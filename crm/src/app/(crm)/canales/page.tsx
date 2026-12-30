@@ -4,12 +4,14 @@ import Link from "next/link";
 import { requerirPagina } from "@/auth/sesion";
 import { asegurarCanalesBase, leadsPorCanal, listarCanales } from "@/crm/canales/datos";
 import { informeDeCanales } from "@/crm/canales/informe";
-import { gastosRecientes, senalMeta } from "@/crm/canales/panel";
+import { indicadores, veces } from "@/crm/canales/indicadores";
+import { gastosRecientes, pautaImportada, senalMeta } from "@/crm/canales/panel";
+import { ImportarPauta } from "@/crm/canales/ui/pauta";
 import { scriptDeGmail } from "@/crm/canales/portal";
 import { CANALES_CONOCIDOS, esTipoCanal, PERIODOS_CANALES } from "@/crm/canales/tipos";
 import { BotonNuevoCanal, Inversion, ListaCanales, PegarAviso } from "@/crm/canales/ui/administrar";
 import { dinero } from "@/crm/canales/dinero";
-import { RendimientoCampanas, RendimientoCanales, type NombresCanal } from "@/crm/canales/ui/rendimiento";
+import { RendimientoCampanas, RendimientoCanales, RendimientoProyectos, type NombresCanal } from "@/crm/canales/ui/rendimiento";
 import { ScriptPortales } from "@/crm/canales/ui/script-portales";
 import { marcaDeLaEmpresa } from "@/crm/catalogo/datos";
 import { urlDelMatch } from "@/crm/catalogo/ui/publico";
@@ -39,11 +41,12 @@ export default async function PaginaCanales({ searchParams }: { searchParams: Pr
   const pedido = Number((await searchParams).dias);
   const dias = PERIODOS_CANALES.find((p) => p === pedido) ?? 30;
   await asegurarCanalesBase(usuario.empresaId);
-  const [informe, canales, leads, gastos, senal, meta, marca, config] = await Promise.all([
+  const [informe, canales, leads, gastos, importada, senal, meta, marca, config] = await Promise.all([
     informeDeCanales(dias),
     listarCanales(usuario.empresaId),
     leadsPorCanal(usuario.empresaId),
     gastosRecientes(usuario.empresaId),
+    pautaImportada(usuario.empresaId),
     senalMeta(usuario.empresaId, dias),
     conexionVisible(usuario.empresaId),
     marcaDeLaEmpresa(),
@@ -60,6 +63,18 @@ export default async function PaginaCanales({ searchParams }: { searchParams: Pr
     ["Con cita", N.format(t.citas), t.leads ? `${Math.round((t.citas / t.leads) * 100)}% de los leads` : null],
     ["Costo por cita", informe.costoPorCita === null ? "—" : dinero(informe.costoPorCita, config.moneda), t.gasto === null ? "Anota tu inversión abajo" : informe.costoPorCita === null ? "Aún sin citas de lo pagado" : "Solo canales con inversión"],
   ] as const;
+  // La segunda fila solo aparece cuando hay inversión. Se calcula con los canales pagados: lo que llega gratis no abarata.
+  const i = indicadores(informe.pagado, informe.comision);
+  const plata = (v: number | null) => (v === null ? "—" : dinero(v, config.moneda));
+  const inversion =
+    t.gasto === null
+      ? []
+      : ([
+          ["Inversión", plata(t.gasto), `${dias} días`],
+          ["Costo por lead", plata(i.porLead), null],
+          ["Costo por calificado", plata(i.porCalificado), informe.pagado.calificados ? null : "Aún sin calificados de lo pagado"],
+          ["Retorno", veces(i.retorno), informe.comision === null ? "Di abajo cuánto ganas por venta" : i.retorno === null ? "Aún sin ventas de lo pagado" : "Ganado por cada peso invertido"],
+        ] as const);
 
   return (
     <main className="desplazable min-h-0 flex-1 overflow-y-auto p-4">
@@ -91,7 +106,7 @@ export default async function PaginaCanales({ searchParams }: { searchParams: Pr
         </nav>
 
         <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          {cifras.map(([etiqueta, valor, nota]) => (
+          {[...cifras, ...inversion].map(([etiqueta, valor, nota]) => (
             <div key={etiqueta} className="rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-sm">
               <dt className="text-xs text-slate-500">{etiqueta}</dt>
               <dd className="mt-1 text-2xl font-semibold text-slate-900">{valor}</dd>
@@ -101,13 +116,23 @@ export default async function PaginaCanales({ searchParams }: { searchParams: Pr
         </dl>
 
         <Tarjeta titulo="Qué trae cada canal" icono={<Icono nombre="Share2" className="size-4 text-slate-500" />}>
-          <RendimientoCanales filas={informe.porCanal} nombres={nombres} moneda={config.moneda} />
+          <RendimientoCanales filas={informe.porCanal} nombres={nombres} moneda={config.moneda} comision={informe.comision} />
           <p className="mt-3 text-xs text-slate-500">Se cuentan los leads que llegaron en estos {dias} días y hasta dónde han avanzado hoy.</p>
         </Tarjeta>
 
         <Tarjeta titulo="Campañas" icono={<Icono nombre="Megaphone" className="size-4 text-slate-500" />}>
-          <RendimientoCampanas filas={informe.campanas} nombres={nombres} moneda={config.moneda} />
+          <RendimientoCampanas filas={informe.campanas} nombres={nombres} moneda={config.moneda} comision={informe.comision} />
         </Tarjeta>
+
+        {informe.porProyecto.length ? (
+          <Tarjeta titulo="Por proyecto o inmueble" icono={<Icono nombre="Building2" className="size-4 text-slate-500" />}>
+            <RendimientoProyectos filas={informe.porProyecto} moneda={config.moneda} />
+            <p className="mt-3 text-xs text-slate-500">
+              Según lo que cada persona dijo que le interesa. La inversión es un estimado: lo gastado en cada campaña se reparte entre los interesados que trajo, y lo gastado en campañas sin interesados no
+              aparece aquí.
+            </p>
+          </Tarjeta>
+        ) : null}
 
         <Tarjeta
           titulo="La señal que vuelve a Meta"
@@ -162,7 +187,9 @@ export default async function PaginaCanales({ searchParams }: { searchParams: Pr
         </Tarjeta>
 
         <Tarjeta titulo="Inversión" icono={<Icono nombre="CircleDollarSign" className="size-4 text-slate-500" />}>
-          <p className="mb-3 text-sm text-slate-600">Anota lo que gastaste y verás cuánto te cuesta cada lead y cada cita, por canal y por campaña.</p>
+          <p className="mb-3 text-sm text-slate-600">Con lo que gastaste verás cuánto te cuesta cada lead y cada cita, por canal y por campaña.</p>
+          <ImportarPauta importada={importada} comision={informe.comision} moneda={config.moneda} />
+          <p className="mt-4 mb-2 text-sm font-medium text-slate-800">O anótalo a mano (volantes, vallas, portales…)</p>
           <Inversion canales={canales.map((c) => ({ id: c.id, nombre: c.nombre }))} gastos={gastos} moneda={config.moneda} hoy={fechaLocal()} />
         </Tarjeta>
 

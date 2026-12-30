@@ -3,6 +3,9 @@ import { puede } from "@/auth/permisos";
 import { ejemplosPermitidos } from "@/auth/servidor";
 import { requerirUsuario } from "@/auth/sesion";
 import { leerAlta } from "@/crm/alta/pasos";
+import { leerAjustes } from "@/crm/automatizaciones/ajustes";
+import { TarjetaAutomatizaciones } from "@/crm/automatizaciones/ui/tarjeta-automatizaciones";
+import { TEXTO_REACTIVAR } from "@/crm/conexiones/reactivar";
 import { TarjetaContrato } from "@/crm/contrato/ui/tarjeta";
 import { faltaBusinessManager } from "@/crm/onboarding/datos";
 import { PuestaEnMarcha } from "@/crm/alta/puesta-en-marcha";
@@ -34,6 +37,7 @@ export default async function Configuracion() {
     ["empresa", "Empresa"],
     ...(Object.keys(alta).length ? [["puesta-en-marcha", "Puesta en marcha"]] : []),
     ["equipo", "Equipo"],
+    ...(admin ? [["automatizaciones", "Automatizaciones"]] : []),
     ...(admin ? [["meta", "Meta: píxel"]] : []),
     ...(consumo ? [["consumo", "Consumo del mes"]] : []),
     ...(admin && ejemplosPermitidos() ? [["ejemplos", "Datos de ejemplo"]] : []),
@@ -78,6 +82,11 @@ export default async function Configuracion() {
             ) : null}
           </div>
         </Tarjeta></div>
+        {admin ? (
+          <div id="automatizaciones" className="scroll-mt-4"><Tarjeta titulo="Automatizaciones" icono={<Icono nombre="Workflow" className="size-4 text-slate-500" />}>
+            <TarjetaAutomatizaciones ajustes={leerAjustes(config.automatizaciones)} programado={(process.env.CRON_SECRET ?? "").length >= 24} textoAutorizo={TEXTO_REACTIVAR} />
+          </Tarjeta></div>
+        ) : null}
         {admin ? (
           <div id="meta" className="scroll-mt-4"><Tarjeta titulo="Meta: píxel y API de conversiones" icono={<IconoMarca marca="meta" className="size-5" />}>
             <ConexionMeta

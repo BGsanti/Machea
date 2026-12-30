@@ -1,6 +1,7 @@
 import { timingSafeEqual } from "node:crypto";
 import { sql } from "drizzle-orm";
 import { bd } from "@/db/cliente";
+import { correrDiarias } from "@/crm/automatizaciones/diario";
 import { MAX_INTENTOS } from "@/crm/servidor/atascados";
 import { procesarBandeja } from "@/crm/servidor/ingesta";
 import { sincronizarPendientes } from "@/crm/conexiones/sincronizar";
@@ -52,7 +53,12 @@ export async function POST(req: Request) {
       console.error(`[conexiones] cron ${que}:`, e instanceof Error ? e.message : e);
       return null;
     });
+  // Lo que corre una vez al día por empresa: reactivar leads fríos y el resumen de la mañana.
+  const diarias = await correrDiarias().catch((e) => {
+    console.error("[crm] cron lo diario:", e instanceof Error ? e.message : e);
+    return null;
+  });
   // Leads de Facebook que quedaron esperando y contactos nuevos de los CRMs conectados. A la vez: son servicios distintos.
   const [facebook, crms] = await Promise.all([aparte("facebook", procesarLeads()), aparte("crms", sincronizarPendientes()), aparte("limpieza", limpiarMcp())]);
-  return Response.json({ ok: true, empresas: empresas.rows.length, procesadas, conError, meta, facebook, crms }, { headers: cabeceras });
+  return Response.json({ ok: true, empresas: empresas.rows.length, procesadas, conError, meta, diarias, facebook, crms }, { headers: cabeceras });
 }

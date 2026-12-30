@@ -271,6 +271,8 @@ export const candidatos = crm.table(
     migradoDe: text(),
     /** La persona pidió que no la contacten: no entra en ninguna lista para reactivar. */
     noContactar: boolean().notNull().default(false),
+    /** Qué papeles del crédito ya entregó (src/crm/automatizaciones/documentos.ts). Los archivos no se guardan. */
+    documentos: jsonb().$type<{ tipo: "empleado" | "independiente"; estados: Record<string, "recibido" | "no_aplica"> }>(),
   },
   (t) => [
     index().on(t.empresaId, t.canalId),
@@ -741,6 +743,10 @@ export const configuracion = crm.table("configuracion", {
   matchPreguntas: jsonb().$type<Record<string, unknown>>(),
   /** Quién lleva cada canal de Prospección (src/crm/prospeccion/secuencia.ts). Solo la empresa de Machea. */
   prospeccion: jsonb().$type<{ linkedin?: string; correo?: string; llamada?: string }>(),
+  /** Lo que el CRM hace solo: referidos, reactivar fríos y resumen diario (src/crm/automatizaciones/ajustes.ts). */
+  automatizaciones: jsonb().$type<Record<string, unknown>>(),
+  /** Qué parte de cada venta gana la empresa, para el retorno de la pauta: 100 una constructora, ~3 una inmobiliaria. */
+  comisionVentas: numeric({ precision: 5, scale: 2, mode: "number" }),
   actualizadoEn: marcaTiempo().notNull().defaultNow(),
 });
 
@@ -924,6 +930,16 @@ export const gastosCanal = crm.table(
     desde: date({ mode: "string" }).notNull(),
     hasta: date({ mode: "string" }).notNull(),
     valor: moneda().notNull(),
+    // Lo que trae el CSV de Ads Manager (src/crm/canales/pauta.ts). Lo anotado a mano no lo tiene.
+    conjunto: text(),
+    anuncio: text(),
+    campanaExternaId: text(),
+    conjuntoExternoId: text(),
+    anuncioExternoId: text(),
+    impresiones: integer(),
+    clics: integer(),
+    alcance: integer(),
+    origen: text().$type<"manual" | "meta_csv">().notNull().default("manual"),
     creadoPorId: text().references(() => usuarios.id, { onDelete: "set null" }),
     creadoEn: marcaTiempo().notNull().defaultNow(),
   },

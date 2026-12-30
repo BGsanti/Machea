@@ -4,12 +4,15 @@ import { and, count, eq, isNull } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { requerirPermiso } from "@/auth/sesion";
 import { bd } from "@/db/cliente";
-import { canales, candidatos, gastosCanal } from "@/db/esquema";
+import { canales, candidatos, configuracion, gastosCanal } from "@/db/esquema";
 import type { EstadoAccion } from "../servidor/acciones";
+import { obtenerConfiguracion } from "../servidor/consultas";
 import { textoDeError } from "../servidor/errores";
 import { leerAviso, type AvisoLeido } from "./aviso";
 import { MAX_CANALES } from "./datos";
 import { numeroWhatsapp } from "./enlaces";
+import { ErrorPauta, leerPauta, LIMITE_BYTES } from "./pauta";
+import { guardarPauta } from "./pauta-datos";
 import { guardarAviso } from "./portal";
 import { canalConocido, esTipoCanal } from "./tipos";
 
@@ -132,5 +135,50 @@ export async function guardarPegado(datos: FormData): Promise<EstadoAccion & { c
       "pegado",
     );
     return r.ok ? { ok: true, mensaje: r.nuevo ? "Lead guardado." : "Ya era un lead: se actualizó y quedó la nueva llegada.", candidatoId: r.candidatoId } : falla(r.error);
+  });
+}
+
+/** El CSV que se descarga de Ads Manager: inversión, impresiones, alcance y clics de cada anuncio. */
+export async function importarPauta(datos: FormData): Promise<EstadoAccion> {
+  return correr(async (u) => {
+    const archivo = datos.get("archivo");
+    if (!(archivo instanceof File) || !archivo.size) return falla("Elige el archivo.");
+    if (!/\.csv$/i.test(archivo.name)) return falla("Descárgalo de Ads Manager como CSV. Excel daña los números de identificación de los anuncios.");
+    if (archivo.size > LIMITE_BYTES) return falla("El archivo pesa más de 2 MB. Descarga un periodo más corto.");
+    const bytes = new Uint8Array(await archivo.arrayBuffer());
+    // «Exportar para Excel» de Meta sale en UTF-16; el CSV normal, en UTF-8.
+    const csv = new TextDecoder(bytes[0] === 0xff && bytes[1] === 0xfe ? "utf-16le" : "utf-8").decode(bytes);
+    try {
+      const { filas, descartadas } = leerPauta(csv, (await obtenerConfiguracion()).moneda);
+      const r = await guardarPauta(u.empresaId, u.id, filas);
+      const partes = [`Listo: ${r.filas} filas del ${r.desde} al ${r.hasta}.`];
+      if (descartadas) partes.push(`${descartadas} sin campaña, fecha o gasto no se guardaron.`);
+      if (r.manualesEnEsasFechas) partes.push("Ojo: también tienes inversión de Meta anotada a mano en esas fechas. Bórrala para no contarla dos veces.");
+      return { ok: true, mensaje: partes.join(" ") };
+    } catch (e) {
+      if (e instanceof ErrorPauta) return falla(e.message);
+      throw e;
+    }
+  });
+}
+
+export async function borrarPautaImportada(): Promise<EstadoAccion> {
+  return correr(async (u) => {
+    const db = await bd();
+    await db.delete(gastosCanal).where(and(eq(gastosCanal.empresaId, u.empresaId), eq(gastosCanal.origen, "meta_csv")));
+    return { ok: true, mensaje: "Se borró lo importado de Ads Manager." };
+  });
+}
+
+/** Qué parte de cada venta gana la empresa. Vacío: no se calcula el retorno de la pauta. */
+export async function guardarComision(datos: FormData): Promise<EstadoAccion> {
+  return correr(async (u) => {
+    const escrito = texto(datos, "comision", 8).replace("%", "").replace(",", ".").trim();
+    const comision = escrito ? Number(escrito) : null;
+    if (comision !== null && !(comision > 0 && comision <= 100)) return falla("Escribe un porcentaje entre 0 y 100.");
+    await obtenerConfiguracion();
+    const db = await bd();
+    await db.update(configuracion).set({ comisionVentas: comision }).where(eq(configuracion.empresaId, u.empresaId));
+    return { ok: true, mensaje: "Guardado." };
   });
 }

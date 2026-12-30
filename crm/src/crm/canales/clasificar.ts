@@ -51,7 +51,8 @@ export function clasificar(a: Atribucion, propios: string[] = []): Clasificacion
     campana: a.campaign_name ?? a.utm_campaign ?? campanaId,
     // En la plantilla de Machea el conjunto va en utm_term y el anuncio en utm_content, como lo usa casi todo el mundo.
     conjunto: a.adset_name ?? a.utm_term ?? conjuntoId,
-    anuncio: a.ad_name ?? a.utm_content ?? anuncioId,
+    // En un enlace de referido utm_content dice quién lo recomendó (automatizaciones/referidos.ts), no un anuncio.
+    anuncio: a.ad_name ?? (fuente === "referido" ? null : a.utm_content) ?? anuncioId,
     campanaId,
     conjuntoId,
     anuncioId,

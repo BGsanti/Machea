@@ -6,6 +6,8 @@ import { desdeHoraLocal, fechaLocal } from "../fechas";
 import { anotarLlamada, aplicarEstadoDeCamila, prospectoDeTelefono, type Prospecto } from "../prospeccion/camila";
 import { partirNombre } from "../formularios/validar";
 import * as repo from "./repositorio";
+import { POR_DECIDIR } from "../calificacion";
+import { aplicarDecision } from "./calificacion-datos";
 import { MAX_INTENTOS } from "./atascados";
 import { claveDeOrigen } from "../canales/clasificar";
 import { registrarToque, type DatosToque } from "../canales/datos";
@@ -164,12 +166,14 @@ async function guardarActividad(objeto: "tareas" | "eventos", origenExterno: str
     .select({ id: tabla.id })
     .from(tabla)
     .where(and(eq(tabla.empresaId, usuario.empresaId), eq(tabla.origenExterno, origenExterno)));
-  if (ya) await repo.actualizar(objeto, ya.id, valores, usuario.id);
-  else {
-    // La tarea o la cita de un lead es de su asesor: así la ve en «Mi día» y no queda a nombre del dueño.
-    const dueno = await duenoDe(valores.quienObjeto, valores.quienId);
-    await repo.crear(objeto, { ...valores, origenExterno, ...(dueno ? { propietarioId: dueno } : {}) }, usuario.id);
+  if (ya) {
+    await repo.actualizar(objeto, ya.id, valores, usuario.id);
+    return false;
   }
+  // La tarea o la cita de un lead es de su asesor: así la ve en «Mi día» y no queda a nombre del dueño.
+  const dueno = await duenoDe(valores.quienObjeto, valores.quienId);
+  await repo.crear(objeto, { ...valores, origenExterno, ...(dueno ? { propietarioId: dueno } : {}) }, usuario.id);
+  return true;
 }
 
 async function procesarResultado(empresaId: string, usuario: Usuario, d: Datos, callId: string, llegada?: Date | null) {
@@ -185,6 +189,11 @@ async function procesarResultado(empresaId: string, usuario: Usuario, d: Datos, 
   const temperatura = valoracion(d.temperatura_lead);
   if (temperatura && candidato && candidato.valoracion !== temperatura && !candidato.convertido) {
     await repo.actualizar("candidatos", candidatoId, { valoracion: temperatura }, usuario.id);
+  }
+  // Si ya había entrado «caliente» por sus respuestas, lo de arriba no cambia nada: la llamada lo confirma y ahí sí se
+  // le avisa a Meta (sale una sola vez por lead).
+  if (temperatura === "caliente" && d.sin_contacto !== true && candidato && !candidato.convertido) {
+    await enviarEventoDeLead(empresaId, candidatoId, "LeadCaliente");
   }
 
   // Si Manuela habló con la persona, eso es el primer contacto (decisión de Diego, 2026-11-09): el lead deja de estar
@@ -225,7 +234,7 @@ async function procesarResultado(empresaId: string, usuario: Usuario, d: Datos, 
 
   const cita = d.cita_agendada === true ? fechaCita(d.fecha_hora_cita) : null;
   if (cita) {
-    await guardarActividad(
+    const nueva = await guardarActividad(
       "eventos",
       `cita:${callId}`,
       {
@@ -238,6 +247,12 @@ async function procesarResultado(empresaId: string, usuario: Usuario, d: Datos, 
       },
       usuario,
     );
+    // Con cita, el lead queda calificado. Solo la primera vez que llega la cita y si nadie había decidido ya: lo que
+    // marcó una persona no se pisa.
+    const actual = nueva && candidato && !candidato.convertido ? await repo.obtener("candidatos", candidatoId) : null;
+    if (actual && POR_DECIDIR.includes(String(actual.estado ?? "nuevo"))) {
+      await aplicarDecision(candidatoId, "si", { nota: "Calificado automáticamente: Manuela agendó una cita." }, usuario.id);
+    }
   } else if (texto(d.fecha_de_seguimiento, 120)) {
     await guardarActividad(
       "tareas",
