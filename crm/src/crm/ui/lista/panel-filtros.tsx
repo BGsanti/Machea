@@ -5,7 +5,8 @@ import { claseInput } from "@/ui/basicos";
 import { Boton } from "@/ui/boton";
 import { Icono } from "@/ui/icono";
 import { BusquedaRegistro } from "../busqueda-registro";
-import { campoDe, obtenerObjeto } from "../../objetos";
+import { campoDe, campoDeFiltro, obtenerObjeto } from "../../objetos";
+import { NINGUNO } from "../../seguimiento";
 import type { Condicion, DefObjeto, OperadorCondicion } from "../../tipos";
 
 const etiquetasOperador: Partial<Record<OperadorCondicion, string>> = {
@@ -24,9 +25,10 @@ const sinValor: OperadorCondicion[] = ["vacio", "no_vacio", "verdadero", "falso"
 
 /** Un filtro en palabras: «Estado es igual a «Nuevo»». `nombres`: el nombre de cada id (persona o registro) filtrado. */
 export function describirFiltro(def: DefObjeto, c: Condicion, nombres: Record<string, string> = {}): string {
-  const campo = campoDe(def, c.campo);
-  const v = typeof c.valor === "string" ? (campo?.opciones?.find((o) => o.valor === c.valor)?.etiqueta ?? nombres[c.valor] ?? c.valor) : "";
-  return `${campo?.etiqueta ?? c.campo} ${etiquetasOperador[c.operador] ?? c.operador}${v ? ` «${v}»` : ""}`;
+  const campo = campoDeFiltro(def, c.campo);
+  const etiqueta = (v: string) => campo?.opciones?.find((o) => o.valor === v)?.etiqueta ?? nombres[v] ?? (v === NINGUNO ? "Ninguno" : v);
+  if (Array.isArray(c.valor)) return `${campo?.etiqueta ?? c.campo}: ${c.valor.map(etiqueta).join(" o ")}`;
+  return `${campo?.etiqueta ?? c.campo} ${etiquetasOperador[c.operador] ?? c.operador}${c.valor ? ` «${etiqueta(c.valor)}»` : ""}`;
 }
 
 export function PanelFiltros({ objeto, filtros, nombres = {}, alAplicar }: { objeto: string; filtros: Condicion[]; nombres?: Record<string, string>; alAplicar: (f: Condicion[]) => void }) {
@@ -49,7 +51,7 @@ export function PanelFiltros({ objeto, filtros, nombres = {}, alAplicar }: { obj
 
   return (
     <aside className="animate-aparecer w-full shrink-0 border-slate-200 p-4 max-lg:order-first max-lg:border-b lg:w-80 lg:border-l" aria-label="Filtros">
-      <p className="text-sm font-semibold text-slate-800">Filtros</p>
+      <p className="text-sm font-semibold text-slate-800">{objeto === "candidatos" ? "Filtrar por otro dato" : "Filtros"}</p>
       <ul className="mt-3 space-y-2">
         {lista.length === 0 ? <li className="text-xs text-slate-500">Sin filtros adicionales.</li> : null}
         {lista.map((c, i) => (

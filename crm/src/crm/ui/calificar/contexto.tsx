@@ -3,9 +3,10 @@
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
 import { avisar } from "@/ui/avisos";
 import type { Decision } from "../../calificacion";
-import { proximaHoraDeCita } from "../../fechas";
 import { calificarLead, deshacerCalificacion, type ExtraDecision, type ResultadoCalificar } from "../../servidor/calificar";
-import { FormularioRegistro } from "../formulario-registro";
+import { CitaRapida, type PedidoCita } from "../crear/cita-rapida";
+import { LeadRapido } from "../crear/lead-rapido";
+import { TareaRapida } from "../crear/tarea-rapida";
 
 export interface LeadBreve {
   id: string;
@@ -19,8 +20,12 @@ interface Contexto {
   puede: boolean;
   /** Guarda la decisión y lo cuenta con un aviso que permite deshacer y, si calificó, agendar de una vez. */
   calificar: (lead: LeadBreve, decision: Decision, extra?: ExtraDecision) => Promise<ResultadoCalificar>;
-  /** Abre el formulario de cita con el lead ya puesto, esté donde esté la persona. */
+  /** Abre la cita rápida con el lead ya puesto, esté donde esté la persona. */
   agendar: (lead: LeadBreve, alCerrar?: () => void) => void;
+  /** La cita rápida desde cero, a una hora concreta o para cambiarle la hora a una que ya existe. */
+  nuevaCita: (pedido?: PedidoCita) => void;
+  nuevoLead: () => void;
+  nuevaTarea: (lead?: LeadBreve, alCerrar?: () => void) => void;
 }
 
 const Ctx = createContext<Contexto | null>(null);
@@ -38,10 +43,16 @@ const TITULO: Record<Decision, (n: string) => string> = {
   no_contesto: (n) => `${n} no contestó: te lo recordamos mañana`,
 };
 
-export function ProveedorCalificar({ deEmpresas, puede, children }: { deEmpresas: boolean; puede: boolean; children: ReactNode }) {
-  const [cita, setCita] = useState<{ lead: LeadBreve; alCerrar?: () => void; inicio: Date } | null>(null);
+type Abierto = { que: "cita"; pedido: PedidoCita } | { que: "lead" } | { que: "tarea"; lead?: LeadBreve; alCerrar?: () => void };
 
-  const agendar = useCallback((lead: LeadBreve, alCerrar?: () => void) => setCita({ lead, alCerrar, inicio: proximaHoraDeCita(new Date()) }), []);
+/** Lo que se crea o se decide desde cualquier pantalla: calificar, una cita, un lead o una tarea. Siempre la misma ventana. */
+export function ProveedorCalificar({ deEmpresas, puede, reparte = false, children }: { deEmpresas: boolean; puede: boolean; reparte?: boolean; children: ReactNode }) {
+  const [abierto, setAbierto] = useState<Abierto | null>(null);
+
+  const nuevaCita = useCallback((pedido: PedidoCita = {}) => setAbierto({ que: "cita", pedido }), []);
+  const nuevoLead = useCallback(() => setAbierto({ que: "lead" }), []);
+  const nuevaTarea = useCallback((lead?: LeadBreve, alCerrar?: () => void) => setAbierto({ que: "tarea", lead, alCerrar }), []);
+  const agendar = useCallback((lead: LeadBreve, alCerrar?: () => void) => nuevaCita({ lead, alCerrar }), [nuevaCita]);
   const calificar = useCallback(
     async (lead: LeadBreve, decision: Decision, extra?: ExtraDecision) => {
       const r = await calificarLead(lead.id, decision, extra).catch((): ResultadoCalificar => ({ ok: false, mensaje: "No hay conexión. Inténtalo de nuevo." }));
@@ -62,29 +73,30 @@ export function ProveedorCalificar({ deEmpresas, puede, children }: { deEmpresas
     },
     [agendar],
   );
-  const valor = useMemo(() => ({ deEmpresas, puede, calificar, agendar }), [deEmpresas, puede, calificar, agendar]);
+  const valor = useMemo(() => ({ deEmpresas, puede, calificar, agendar, nuevaCita, nuevoLead, nuevaTarea }), [deEmpresas, puede, calificar, agendar, nuevaCita, nuevoLead, nuevaTarea]);
 
   return (
     <Ctx.Provider value={valor}>
       {children}
-      {cita ? (
-        <FormularioRegistro
-          objeto="eventos"
-          titulo="Agendar cita"
-          textoGuardar="Agendar"
-          abierto
-          irAlRegistro={false}
-          valoresIniciales={{
-            quienObjeto: "candidatos",
-            quienId: cita.lead.id,
-            __nombres: { quien: cita.lead.nombre },
-            asunto: `Cita con ${cita.lead.nombre}`,
-            inicio: cita.inicio,
-            fin: new Date(cita.inicio.getTime() + 3_600_000),
-          }}
+      {abierto?.que === "cita" ? (
+        <CitaRapida
+          pedido={abierto.pedido}
+          deEmpresas={deEmpresas}
+          reparte={reparte}
           alCerrar={() => {
-            cita.alCerrar?.();
-            setCita(null);
+            abierto.pedido.alCerrar?.();
+            setAbierto(null);
+          }}
+        />
+      ) : abierto?.que === "lead" ? (
+        <LeadRapido deEmpresas={deEmpresas} alCerrar={() => setAbierto(null)} />
+      ) : abierto?.que === "tarea" ? (
+        <TareaRapida
+          lead={abierto.lead}
+          deEmpresas={deEmpresas}
+          alCerrar={() => {
+            abierto.alCerrar?.();
+            setAbierto(null);
           }}
         />
       ) : null}

@@ -23,6 +23,8 @@ import { PaginaMiDia } from "./mi-dia";
 import { AvisoLeadsAtascados } from "./leads-atascados";
 import { calificadosSinCita, contarPorCalificar } from "../servidor/calificacion-datos";
 import { EmpezarACalificar } from "./calificados-sin-cita";
+import { CitasPorCerrar } from "./citas-por-cerrar";
+import { citasPorCerrar } from "../servidor/seguimiento-datos";
 import { PanelGerente } from "./panel-gerente";
 import { PrimerosPasos, type PasoInicial } from "./inicio-cliente";
 import { leerAlta, resumenAlta } from "../alta/pasos";
@@ -90,7 +92,7 @@ export async function PaginaInicio({ usuario, app, parametros = {} }: { usuario:
   const saludo = hora < 5 ? "Buenas noches" : hora < 12 ? "Buenos días" : hora < 19 ? "Buenas tardes" : "Buenas noches";
 
   const dias = periodoDe(parametros.dias);
-  const [resumen, porCalificar, sinCita] = await Promise.all([resumenPanel(dias, config.slaMinutos), contarPorCalificar(), calificadosSinCita(6)]);
+  const [resumen, porCalificar, sinCita, porCerrar] = await Promise.all([resumenPanel(dias, config.slaMinutos), contarPorCalificar(), calificadosSinCita(6), citasPorCerrar(usuario)]);
   const escribe = puede(usuario.rol, "escribir");
   const sinAsesor = `/ventas/o/candidatos?${new URLSearchParams({ f: JSON.stringify([{ campo: "propietarioId", operador: "vacio" }]) })}`;
 
@@ -126,6 +128,8 @@ export async function PaginaInicio({ usuario, app, parametros = {} }: { usuario:
           }
         />
       )}
+
+      {escribe ? <CitasPorCerrar citas={porCerrar} /> : null}
 
       {usuario.rol === "admin" ? <AvisoLeadsAtascados empresaId={empresaId} app={app} /> : null}
 

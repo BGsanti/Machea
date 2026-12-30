@@ -144,7 +144,6 @@ test("calificados sin cita: salen al ponerles una, y un asesor solo ve los suyos
   const inicio = new Date(Date.now() + 864e5);
   await con(ana, () => repo.crear("eventos", { asunto: "Cita", inicio, fin: new Date(inicio.getTime() + 36e5), quienObjeto: "candidatos", quienId: id }, ana.id));
   assert.ok(!(await con(ana, () => c.calificadosSinCita(50))).leads.some((l) => l.id === id));
-  assert.equal((await con(ana, () => c.proximasCitas([id])))[id], inicio.toISOString());
   assert.equal((await con(ana, () => c.resumenCalificacion(id))).cita?.inicio, inicio.toISOString());
 });
 

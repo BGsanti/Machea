@@ -8,7 +8,7 @@ import { Boton, clasesBoton } from "@/ui/boton";
 import { Icono, IconoObjeto } from "@/ui/icono";
 import { rangoDeHoras, repartirCarriles } from "../agenda";
 import { aHoraLocal, desdeHoraLocal, diaSemana, sumarDias, ZONA_HORARIA } from "../fechas";
-import { FormularioRegistro } from "../ui/formulario-registro";
+import { useCalificar } from "../ui/calificar/contexto";
 
 export interface EventoCalendario {
   id: string;
@@ -65,7 +65,10 @@ export function CalendarioCliente({
   eventos: EventoCalendario[];
 }) {
   const router = useRouter();
-  const [nuevo, setNuevo] = useState<Date | null>(null);
+  const { puede, nuevaCita } = useCalificar();
+  const setNuevo = (inicio: Date | null) => {
+    if (puede && inicio) nuevaCita({ inicio });
+  };
   const [ahoraLocal, setAhoraLocal] = useState<string | null>(null);   // se fija al montar para no desajustar la hidratación
   const cuadricula = useRef<HTMLDivElement>(null);
   const base = `/${app}/p/calendario`;
@@ -116,7 +119,7 @@ export function CalendarioCliente({
   useEffect(() => {
     const alTeclear = (ev: KeyboardEvent) => {
       const el = ev.target as HTMLElement | null;
-      if (ev.metaKey || ev.ctrlKey || ev.altKey || nuevo || (el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)))) return;
+      if (ev.metaKey || ev.ctrlKey || ev.altKey || document.querySelector("[role=dialog]") || (el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)))) return;
       const tecla = ev.key.toLowerCase();
       const destino: Record<string, string> = {
         a: url({ vista: "agenda" }),
@@ -187,7 +190,7 @@ export function CalendarioCliente({
           <button type="button" onClick={() => router.refresh()} className={clasesBoton("secundario", "sm")} aria-label="Actualizar">
             <Icono nombre="RefreshCw" />
           </button>
-          <Boton variante="primario" tamano="sm" icono="Plus" onClick={() => crearEn(fecha, Math.min(Math.max(Number(aHoraLocal(new Date()).slice(11, 13)) + 1, HORA_INICIO), HORA_FIN - 1))}>
+          <Boton variante="primario" tamano="sm" icono="Plus" className={puede ? undefined : "hidden"} onClick={() => crearEn(fecha, Math.min(Math.max(Number(aHoraLocal(new Date()).slice(11, 13)) + 1, HORA_INICIO), HORA_FIN - 1))}>
             Nueva cita
           </Boton>
         </div>
@@ -359,16 +362,6 @@ export function CalendarioCliente({
           </div>
         </div>
       )}
-      {nuevo ? (
-        <FormularioRegistro
-          objeto="eventos"
-          app={app}
-          abierto
-          irAlRegistro={false}
-          valoresIniciales={{ inicio: nuevo, fin: new Date(nuevo.getTime() + 3600000) }}
-          alCerrar={() => setNuevo(null)}
-        />
-      ) : null}
     </div>
   );
 }

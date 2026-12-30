@@ -7,6 +7,7 @@ import { puede, type Permiso } from "@/auth/permisos";
 import { Icono, IconoObjeto } from "@/ui/icono";
 import { obtenerObjeto } from "../../objetos";
 import { buscarEnTodo, recientesParaPaleta, type ResultadoPaleta } from "../../servidor/paleta";
+import { useCalificar } from "../calificar/contexto";
 import { EVENTO_ATAJOS } from "./cuenta-menu";
 
 export const EVENTO_ABRIR_PALETA = "machea:abrir-paleta";
@@ -35,8 +36,9 @@ const COMANDOS: Comando[] = [
   { id: "formularios", etiqueta: "Formularios", icono: "ClipboardList", href: "/formularios", grupo: "Ir a", claves: "captura embebido", permiso: "formularios" },
   { id: "configuracion", etiqueta: "Configuración de la empresa", icono: "Settings", href: "/configuracion", grupo: "Ir a", claves: "ajustes moneda perfil", permiso: "configurar" },
   { id: "consumo", etiqueta: "Consumo y créditos", icono: "Gauge", href: "/consumo", grupo: "Ir a", claves: "creditos tokens plan tope gasto llamadas minutos", permiso: "configurar" },
-  { id: "nuevo-lead", etiqueta: "Nuevo lead", icono: "UserPlus", href: "/ventas/o/candidatos?nuevo=1", grupo: "Crear", claves: "agregar interesado", permiso: "escribir", atajo: "N" },
-  { id: "nueva-tarea", etiqueta: "Nueva tarea", icono: "ListChecks", href: "/ventas/o/tareas?nuevo=1", grupo: "Crear", claves: "recordatorio pendiente", permiso: "escribir" },
+  { id: "nuevo-lead", etiqueta: "Nuevo lead", icono: "UserPlus", href: "crear:lead", grupo: "Crear", claves: "agregar interesado", permiso: "escribir", atajo: "N" },
+  { id: "nueva-cita", etiqueta: "Nueva cita", icono: "CalendarPlus", href: "crear:cita", grupo: "Crear", claves: "agendar demo visita reunion calendario", permiso: "escribir", atajo: "C" },
+  { id: "nueva-tarea", etiqueta: "Nueva tarea", icono: "ListChecks", href: "crear:tarea", grupo: "Crear", claves: "recordatorio pendiente", permiso: "escribir" },
   { id: "importar", etiqueta: "Importar leads desde CSV", icono: "Upload", href: "/ventas/o/candidatos?importar=1", grupo: "Crear", claves: "excel subir lista", permiso: "importar" },
 ];
 
@@ -50,6 +52,7 @@ type Fila = { clave: string; tipo: "comando" | "resultado" | "busqueda"; href: s
  */
 export function PaletaComandos({ rol }: { rol: string }) {
   const router = useRouter();
+  const { nuevoLead, nuevaCita, nuevaTarea } = useCalificar();
   const [abierta, setAbierta] = useState(false);
   const [texto, setTexto] = useState("");
   const [activo, setActivo] = useState(0);
@@ -70,9 +73,13 @@ export function PaletaComandos({ rol }: { rol: string }) {
   const ir = useCallback(
     (href: string) => {
       cerrar();
-      router.push(href);
+      // Lo que se crea se abre aquí mismo, sin salir de la pantalla.
+      if (href === "crear:lead") nuevoLead();
+      else if (href === "crear:cita") nuevaCita();
+      else if (href === "crear:tarea") nuevaTarea();
+      else router.push(href);
     },
-    [cerrar, router],
+    [cerrar, router, nuevoLead, nuevaCita, nuevaTarea],
   );
 
   // Abrir desde cualquier parte: el teclado y el campo de búsqueda de la cabecera.
@@ -92,8 +99,13 @@ export function PaletaComandos({ rol }: { rol: string }) {
         setAbierta(true);
       } else if (e.key === "?") {
         setAyuda(true);
-      } else if (e.key === "n") {
-        if (puede(rol, "escribir")) ir("/ventas/o/candidatos?nuevo=1");
+      } else if (e.key === "n" && window.location.pathname.endsWith("/p/calendario")) {
+        // En la agenda, «N» es una cita en el día que se está viendo: la abre ella.
+      } else if (e.key === "n" || (e.key === "c" && Date.now() - esperandoG >= 1200)) {
+        if (!puede(rol, "escribir")) return;
+        // Sin esto, la letra quedaba escrita en la primera caja de la ventana que se abre.
+        e.preventDefault();
+        ir(e.key === "n" ? "crear:lead" : "crear:cita");
       } else if (e.key === "g") {
         esperandoG = Date.now();
       } else if (esperandoG && Date.now() - esperandoG < 1200) {
@@ -283,6 +295,7 @@ export function PaletaComandos({ rol }: { rol: string }) {
 const ATAJOS: [string, string][] = [
   ["⌘ K  /  Ctrl K  /  /", "Abrir la paleta de comandos"],
   ["N", "Nuevo lead"],
+  ["C", "Nueva cita"],
   ["G luego I", "Ir a Inicio"],
   ["G luego L", "Ir a Leads"],
   ["G luego C", "Ir a Citas"],

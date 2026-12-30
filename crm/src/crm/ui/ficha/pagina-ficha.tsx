@@ -17,9 +17,11 @@ import { actividadesDe, obtener, registrarVisto, relacionados, ultimaLlamadaManu
 import type { DefObjeto } from "../../tipos";
 import { ValorCampo } from "../valor-campo";
 import { resumenCalificacion } from "../../servidor/calificacion-datos";
+import { proximosPasos } from "../../servidor/seguimiento-datos";
 import { AccionesContacto } from "../acciones-contacto";
 import { BloqueCalificar, PasosLead } from "../calificar/bloque";
 import { AvatarLead, InsigniaEstado, InsigniaTemperatura } from "../insignias-lead";
+import { ProximoPaso } from "../proximo-paso";
 import { ResultadoLlamadaBoton } from "../resultado-llamada";
 import { AccionesFicha } from "./acciones-ficha";
 import { NuevoRelacionado, PanelActividad } from "./actividad";
@@ -130,7 +132,7 @@ export async function PaginaFicha({ app, objeto, id, usuarioId }: { app: string;
   const toques = objeto === "candidatos" ? await toquesDe(await empresaActual(), id) : [];
   // Un lead tiene su propia cabecera: en qué va, si califica y qué sigue. Los demás objetos usan la ruta de etapas.
   const esLead = objeto === "candidatos";
-  const calificacion = esLead ? await resumenCalificacion(id) : null;
+  const [calificacion, paso] = esLead ? await Promise.all([resumenCalificacion(id), proximosPasos([id])]) : [null, {} as Awaited<ReturnType<typeof proximosPasos>>];
   const estadoLead = String(fila.estado ?? "nuevo");
   const campoRuta = def.campoRuta ? campoDe(def, def.campoRuta) : undefined;
 
@@ -298,8 +300,9 @@ export async function PaginaFicha({ app, objeto, id, usuarioId }: { app: string;
         </dl>
         {esLead && !fila.convertido ? (
           <>
-            <div className="border-t border-slate-100 px-4 py-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t border-slate-100 px-4 py-2.5">
               <PasosLead id={id} estado={estadoLead} />
+              {fila.noContactar || estadoLead === "no_calificado" ? null : <ProximoPaso lead={{ id, nombre }} paso={paso[id]} estado={estadoLead} ahora={new Date().toISOString()} />}
             </div>
             <div className="overflow-hidden rounded-b-xl border-t border-slate-100">
               <BloqueCalificar enFila lead={{ id, nombre }} estado={estadoLead} valoracion={fila.valoracion ? String(fila.valoracion) : null} resumen={calificacion} />

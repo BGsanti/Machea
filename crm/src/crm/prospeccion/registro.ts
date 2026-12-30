@@ -72,7 +72,14 @@ export async function bloquearLeads(tx: Pick<Bd, "select" | "update">, empresaId
 }
 
 /** La demo deja la empresa como lead (para calificarla como a cualquiera) y la cita en la Agenda. */
-export async function pasarALead(db: Bd, u: Usuario, id: string, inicio: Date, nota: string | null) {
+export async function pasarALead(
+  db: Bd,
+  u: Usuario,
+  id: string,
+  inicio: Date,
+  nota: string | null,
+  { minutos = 25, tipo = "Demo", lugar = null, atiendeId }: { minutos?: number; tipo?: string; lugar?: string | null; atiendeId?: string } = {},
+): Promise<{ eventoId: string; leadId: string; nombre: string; telefono: string | null; asunto: string } | undefined> {
   const [p] = await db.select().from(prospectos).where(and(eq(prospectos.id, id), eq(prospectos.empresaId, u.empresaId)));
   if (!p) return;
   const [persona] = await db.select().from(prospectoPersonas).where(eq(prospectoPersonas.prospectoId, id)).orderBy(prospectoPersonas.creadoEn).limit(1);
@@ -99,17 +106,23 @@ export async function pasarALead(db: Bd, u: Usuario, id: string, inicio: Date, n
     );
     await db.update(prospectos).set({ candidatoId: leadId }).where(eq(prospectos.id, id));
   }
-  await db.insert(eventos).values({
-    empresaId: u.empresaId,
-    propietarioId: duenoId,
-    creadoPorId: u.id,
-    asunto: `Demo de Machea · ${p.nombre}`,
-    descripcion: nota,
-    inicio,
-    fin: new Date(inicio.getTime() + 25 * 60_000),
-    quienObjeto: "candidatos",
-    quienId: leadId,
-  });
+  const asunto = tipo === "Demo" ? `Demo de Machea · ${p.nombre}` : `${tipo} · ${p.nombre}`;
+  const [cita] = await db
+    .insert(eventos)
+    .values({
+      empresaId: u.empresaId,
+      propietarioId: atiendeId ?? duenoId,
+      creadoPorId: u.id,
+      asunto,
+      descripcion: nota,
+      inicio,
+      fin: new Date(inicio.getTime() + minutos * 60_000),
+      ubicacion: lugar,
+      quienObjeto: "candidatos",
+      quienId: leadId,
+    })
+    .returning({ id: eventos.id });
+  return { eventoId: cita!.id, leadId, nombre: persona?.nombre ?? p.nombre, telefono: persona?.telefono ?? p.telefonos[0] ?? null, asunto };
 }
 
 /** Deshace el último contacto anotado de una empresa (no borra el lead ni la cita que ya se crearon). */
