@@ -1,4 +1,4 @@
-import type { Boveda } from "./tipos";
+import { LETRAS_COSA, type Boveda, type LetraCosa } from "./tipos";
 
 // Sin base de datos ni React: lo usan el servidor, el panel y las pruebas.
 
@@ -6,6 +6,10 @@ const CORREO = /[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g;
 /** Celulares y fijos de Colombia con o sin separadores, números internacionales con «+» y cualquier número largo pegado. */
 const TELEFONO = /(?<![\d\w-])(?:\+\d[\d\s.()-]{7,17}\d|(?:57[\s.-]?)?(?:3\d{2}|60\d)[\s.-]?\d{3}[\s.-]?\d{2}[\s.-]?\d{2}|\d{7,15})(?![\d\w])/g;
 const UUID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi;
+const FICHA = `[LTCN${LETRAS_COSA}]\\d{1,3}`;
+const FICHA_SOLA = new RegExp(`^\\[?(${FICHA})\\]?$`);
+const FICHA_EN_TEXTO = new RegExp(`\\[(${FICHA})\\]`, "g");
+const PARTES = new RegExp(`(\\*\\*[^*]+\\*\\*|\\[${FICHA}\\])`);
 const esId = (v: unknown): v is string => typeof v === "string" && /^[0-9a-f-]{36}$/i.test(v);
 
 function guardar(b: Boveda, letra: "T" | "C" | "N", valor: string): string {
@@ -17,10 +21,33 @@ function guardar(b: Boveda, letra: "T" | "C" | "N", valor: string): string {
   return `[${k}]`;
 }
 
-/** Cambia correos, teléfonos, documentos y los nombres de los leads ya conocidos por fichas. Los anota en la bóveda para poder devolverlos. */
+/** Algo del CRM que no es un lead: una persona del equipo, un formulario, una cita… Las herramientas lo devuelven así y `empacar` lo vuelve ficha. */
+export class Cosa {
+  constructor(
+    readonly letra: LetraCosa | "L",
+    readonly id: string,
+    readonly nombre: string,
+  ) {}
+}
+
+export function fichaDeCosa(c: Cosa, b: Boveda): string {
+  if (c.letra === "L") return fichaDe(c, b);
+  const suyas = Object.entries(b.cosas).filter(([k]) => k.startsWith(c.letra));
+  const ya = suyas.find(([, x]) => x.id === c.id);
+  if (ya) {
+    ya[1].nombre = c.nombre.slice(0, 200);
+    return ya[0];
+  }
+  const k = `${c.letra}${suyas.length + 1}`;
+  b.cosas[k] = { id: c.id, nombre: c.nombre.slice(0, 200) };
+  return k;
+}
+
+/** Cambia correos, teléfonos, documentos y los nombres de los leads y del equipo ya conocidos por fichas. Los anota en la bóveda para poder devolverlos. */
 export function tapar(texto: string, b: Boveda): string {
   let t = texto;
-  for (const [k, x] of Object.entries(b.leads)) if (x.nombre.includes(" ") && x.nombre.length >= 6) t = t.split(x.nombre).join(`[${k}]`);
+  const gente = [...Object.entries(b.leads), ...Object.entries(b.cosas).filter(([k]) => k.startsWith("P"))].sort((x, y) => y[1].nombre.length - x[1].nombre.length);
+  for (const [k, x] of gente) if (x.nombre.includes(" ") && x.nombre.length >= 6) t = t.split(x.nombre).join(`[${k}]`);
   return t
     .replace(CORREO, (x) => guardar(b, "C", x))
     .replace(UUID, "")
@@ -44,6 +71,7 @@ export function empacar(v: unknown, b: Boveda): unknown {
   if (typeof v === "string") return tapar(v, b);
   if (Array.isArray(v)) return v.map((x) => empacar(x, b));
   if (v instanceof Date) return v.toISOString();
+  if (v instanceof Cosa) return `[${fichaDeCosa(v, b)}]`;
   if (!v || typeof v !== "object") return v;
   const o = v as Record<string, unknown>;
   const salida: Record<string, unknown> = {};
@@ -61,27 +89,29 @@ export function destapar(v: unknown, b: Boveda): unknown {
   if (Array.isArray(v)) return v.map((x) => destapar(x, b));
   if (v && typeof v === "object") return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, destapar(x, b)]));
   if (typeof v !== "string") return v;
-  const sola = v.trim().match(/^\[?([LTCN]\d{1,3})\]?$/)?.[1];
-  if (sola) return b.leads[sola]?.id ?? b.datos[sola] ?? v;
-  return v.replace(/\[([LTCN]\d{1,3})\]/g, (todo, k: string) => b.leads[k]?.nombre ?? b.datos[k] ?? todo);
+  const sola = v.trim().match(FICHA_SOLA)?.[1];
+  if (sola) return b.leads[sola]?.id ?? b.datos[sola] ?? b.cosas[sola]?.id ?? v;
+  return v.replace(FICHA_EN_TEXTO, (todo, k: string) => b.leads[k]?.nombre ?? b.datos[k] ?? b.cosas[k]?.nombre ?? todo);
 }
 
-export type Trozo = { t: "texto" | "negrita" | "dato"; texto: string } | { t: "lead"; id: string; texto: string };
+export type Trozo = { t: "texto" | "negrita" | "dato"; texto: string } | { t: "lead"; id: string; texto: string } | { t: "cosa"; letra: LetraCosa; id: string; texto: string };
 
 /** Una línea de la respuesta partida para pintarla: texto, negritas, datos y leads con enlace. Nada más: ni HTML ni enlaces sueltos. */
 export function trozos(linea: string, b: Boveda): Trozo[] {
   let l = linea;
   // «Ana Ruiz [L1]» o «Ana Ruiz (L1)» diría el nombre dos veces.
-  for (const [k, x] of Object.entries(b.leads)) l = l.split(`${x.nombre} [${k}]`).join(`[${k}]`).split(`${x.nombre} (${k})`).join(`[${k}]`).split(`${x.nombre} ([${k}])`).join(`[${k}]`);
+  for (const [k, x] of [...Object.entries(b.leads), ...Object.entries(b.cosas)]) if (x.nombre) l = l.split(`${x.nombre} [${k}]`).join(`[${k}]`).split(`${x.nombre} (${k})`).join(`[${k}]`).split(`${x.nombre} ([${k}])`).join(`[${k}]`);
   return l
-    .split(/(\*\*[^*]+\*\*|\[[LTCN]\d{1,3}\])/)
+    .split(PARTES)
     .filter(Boolean)
     .flatMap((p): Trozo[] => {
       if (/^\*\*[^*]+\*\*$/.test(p)) return trozos(p.slice(2, -2), b).map((x) => (x.t === "texto" ? { ...x, t: "negrita" } : x));
-      const k = p.match(/^\[([LTCN]\d{1,3})\]$/)?.[1];
+      const k = p.startsWith("[") ? p.match(FICHA_SOLA)?.[1] : undefined;
       if (!k) return [{ t: "texto", texto: p }];
       const lead = b.leads[k];
       if (lead) return [{ t: "lead", id: lead.id, texto: lead.nombre }];
+      const c = b.cosas[k];
+      if (c) return [{ t: "cosa", letra: k[0] as LetraCosa, id: c.id, texto: c.nombre }];
       return b.datos[k] ? [{ t: "dato", texto: b.datos[k] }] : [];
     });
 }

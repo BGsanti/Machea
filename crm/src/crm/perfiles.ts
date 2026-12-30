@@ -47,6 +47,8 @@ export interface Perfil {
 }
 
 const inicio: EnlaceNav = { id: "inicio", etiqueta: "Inicio", icono: "House", href: "/inicio", prefijos: ["/inicio"] };
+// El asistente en su propia pestaña. Desde cualquier otra pantalla se abre al lado con ⌘J.
+const machi: EnlaceNav = { id: "machi", etiqueta: "Machi", icono: "Sparkles", href: "/machi", prefijos: ["/machi"] };
 const leads = (etiqueta = "Leads"): EnlaceNav => ({ id: "leads", etiqueta, icono: "UserPlus", href: "/ventas/o/candidatos", prefijos: ["/ventas/o/candidatos", "/calificar"] });
 const citas = (etiqueta = "Agenda"): EnlaceNav => ({
   id: "citas",
@@ -67,7 +69,7 @@ const configuracion: EnlaceNav = { id: "configuracion", etiqueta: "Configuració
 const prospeccion: EnlaceNav = { id: "prospeccion", etiqueta: "Prospección", icono: "Target", href: "/prospeccion", prefijos: ["/prospeccion"] };
 
 /** La barra de esta versión del CRM: la misma para toda empresa, sin catálogo, negocios, análisis ni automatización. */
-const barra = (etiquetaCitas?: string): EnlaceNav[] => [inicio, leads(), citas(etiquetaCitas), formularios, canales, conexiones, configuracion];
+const barra = (etiquetaCitas?: string): EnlaceNav[] => [inicio, machi, leads(), citas(etiquetaCitas), formularios, canales, conexiones, configuracion];
 
 // El teléfono va debajo del nombre, no en su propia columna: así la tabla cabe entera y las acciones quedan a la vista.
 const columnasCompradores = ["nombre", "interes", "estado", "valoracion", "canalId", "creadoEn", "propietarioId"];
@@ -113,7 +115,7 @@ export const PERFILES: Record<PerfilId, Perfil> = {
     etiqueta: "Machea (ventas B2B)",
     descripcion: "Machea vendiéndole a inmobiliarias y constructoras: sus leads son empresas.",
     catalogo: null,
-    nav: [inicio, prospeccion, ...barra().slice(1)],
+    nav: [inicio, machi, prospeccion, ...barra().slice(2)],
     leads: {
       columnas: ["nombre", "compania", "cargo", "estado", "valoracion", "canalId", "creadoEn"],
       resaltados: ["compania", "cargo", "telefono", "email", "valoracion"],
