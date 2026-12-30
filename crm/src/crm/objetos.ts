@@ -1,6 +1,7 @@
 import { POR_DECIDIR } from "./calificacion";
 import { TIPOS_CANAL } from "./canales/tipos";
 import * as op from "./opciones";
+import { FILTROS_DE_SEGUIMIENTO } from "./seguimiento";
 import type { Campo, DefObjeto, VistaLista } from "./tipos";
 
 const propietario: Campo = { nombre: "propietarioId", etiqueta: "Propietario", tipo: "busqueda", objetoDestino: "usuarios" };
@@ -240,12 +241,31 @@ const candidatos: DefObjeto = {
         { campo: "estado", operador: "igual", valor: "nuevo" },
       ],
     },
+    {
+      id: "para_hoy",
+      etiqueta: "Para hoy",
+      orden: masNuevos,
+      condiciones: [
+        { campo: "convertido", operador: "falso" },
+        { campo: "siguiente", operador: "igual", valor: "hoy" },
+      ],
+    },
+    {
+      id: "sin_paso",
+      etiqueta: "Sin próximo paso",
+      orden: masNuevos,
+      condiciones: [
+        { campo: "convertido", operador: "falso" },
+        { campo: "siguiente", operador: "igual", valor: "nada" },
+      ],
+    },
     { id: "mios", etiqueta: "Mis leads", soloMios: true, orden: masNuevos, condiciones: [{ campo: "convertido", operador: "falso" }] },
     { id: "convertidos", etiqueta: "Pasados a contactos", orden: masNuevos, condiciones: [{ campo: "convertido", operador: "verdadero" }] },
     { ...todos("Todos los leads"), orden: masNuevos },
     recientes,
   ],
   vistaPorDefecto: "abiertos",
+  filtrosPropios: FILTROS_DE_SEGUIMIENTO,
   busqueda: ["nombre", "apellidos", "compania", "email", "telefono", "interes"],
   camposResaltados: ["telefono", "email", "valoracion", "canalId"],
   campoRuta: "estado",
@@ -1079,4 +1099,9 @@ export function obtenerObjeto(api: string): DefObjeto | undefined {
 
 export function campoDe(def: DefObjeto, nombre: string): Campo | undefined {
   return def.campos.find((c) => c.nombre === nombre);
+}
+
+/** Un campo por el que se puede filtrar: los de la tabla y los que se calculan (`filtrosPropios`). */
+export function campoDeFiltro(def: DefObjeto, nombre: string): Campo | undefined {
+  return campoDe(def, nombre) ?? def.filtrosPropios?.find((c) => c.nombre === nombre);
 }

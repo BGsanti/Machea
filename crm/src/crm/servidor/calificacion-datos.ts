@@ -261,17 +261,6 @@ export async function resumenCalificacion(leadId: string): Promise<ResumenCalifi
   };
 }
 
-/** La próxima cita de cada lead de la lista (los que tienen): { id del lead: fecha }. */
-export async function proximasCitas(ids: string[]): Promise<Record<string, string>> {
-  if (ids.length === 0) return {};
-  const db = await bd();
-  const empresaId = await empresaActual();
-  const r = await db.execute<{ quien_id: string; inicio: Date }>(sql`
-    select quien_id, min(inicio) as inicio from crm.eventos
-    where empresa_id = ${empresaId} and fin >= now() and quien_id in (${sql.join(ids.map((x) => sql`${x}::uuid`), sql`, `)}) group by 1`);
-  return Object.fromEntries(r.rows.map((f) => [f.quien_id, iso(f.inicio)]));
-}
-
 export interface CalificadoSinCita {
   id: string;
   nombre: string;

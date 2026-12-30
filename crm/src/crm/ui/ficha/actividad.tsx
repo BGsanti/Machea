@@ -9,6 +9,7 @@ import { fechaLocal } from "../../fechas";
 import { formatoFecha, formatoFechaHora, type FilaConNombres } from "../../formato";
 import { completarTarea } from "../../servidor/especiales";
 import type { Actividad } from "../../servidor/repositorio";
+import { useCalificar } from "../calificar/contexto";
 import { FormularioRegistro } from "../formulario-registro";
 
 const iconos: Record<string, { icono: string; color: string }> = {
@@ -33,6 +34,9 @@ export function PanelActividad({
   alCambiar?: () => void;
 }) {
   const [nuevo, setNuevo] = useState<"tarea" | "evento" | "llamada" | null>(null);
+  const { agendar, nuevaTarea } = useCalificar();
+  // Con un lead, la ventana corta; en los demás registros (que se relacionan de otra forma), el formulario de siempre.
+  const lead = prefijo.quienObjeto === "candidatos" && typeof prefijo.quienId === "string" ? { id: prefijo.quienId, nombre: String(prefijo.__nombres?.quien ?? "") } : null;
   const [, iniciar] = useTransition();
   const ahora = new Date();
   const inicio = new Date(Math.ceil(ahora.getTime() / 1800000) * 1800000);
@@ -79,10 +83,10 @@ export function PanelActividad({
   return (
     <div>
       <div className="flex flex-wrap gap-2">
-        <Boton tamano="sm" icono="ListChecks" onClick={() => setNuevo("tarea")}>
+        <Boton tamano="sm" icono="ListChecks" onClick={() => (lead ? nuevaTarea(lead, alCambiar) : setNuevo("tarea"))}>
           Nueva tarea
         </Boton>
-        <Boton tamano="sm" icono="CalendarPlus" onClick={() => setNuevo("evento")}>
+        <Boton tamano="sm" icono="CalendarPlus" onClick={() => (lead ? agendar(lead, alCambiar) : setNuevo("evento"))}>
           Nueva cita
         </Boton>
         <Boton tamano="sm" icono="PhoneCall" onClick={() => setNuevo("llamada")}>

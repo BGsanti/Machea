@@ -1,8 +1,8 @@
 "use client";
 
 import clsx from "clsx";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { createPortal } from "react-dom";
+import { useRef, useState } from "react";
+import { Flotante } from "@/ui/flotante";
 import { Icono } from "@/ui/icono";
 import { MOTIVOS, MOTIVOS_EMPRESA, PLAZOS, textoSugerencia, type Decision, type Sugerencia } from "../../calificacion";
 import type { ExtraDecision } from "../../servidor/calificar";
@@ -123,47 +123,12 @@ export function OpcionesCalificar({
   );
 }
 
-const ANCHO = 288;
-
 /** El botón «Calificar» de una fila o una tarjeta: abre las cuatro respuestas ahí mismo, sin cambiar de página. */
 export function CalificarBoton({ lead, sugerencia, alDecidir, clase, etiqueta = "Calificar" }: { lead: LeadBreve; sugerencia?: Sugerencia | null; alDecidir?: (d: Decision) => void; clase?: string; etiqueta?: string }) {
   const { puede, calificar } = useCalificar();
   const boton = useRef<HTMLButtonElement>(null);
-  const caja = useRef<HTMLDivElement>(null);
   const [abierto, setAbierto] = useState(false);
   const [ocupado, setOcupado] = useState(false);
-  const [lugar, setLugar] = useState<{ left: number; top: number } | null>(null);
-
-  // Va fijo a la pantalla (dentro de una tabla o del tablero se cortaría) y se acomoda si no cabe hacia abajo.
-  useLayoutEffect(() => {
-    if (!abierto || !boton.current || !caja.current) return;
-    const b = boton.current.getBoundingClientRect();
-    const alto = caja.current.offsetHeight;
-    setLugar({
-      left: Math.max(8, Math.min(b.right - ANCHO, window.innerWidth - ANCHO - 8)),
-      top: Math.max(8, b.bottom + 6 + alto > window.innerHeight ? Math.min(b.top - alto - 6, window.innerHeight - alto - 8) : b.bottom + 6),
-    });
-    caja.current.querySelector<HTMLButtonElement>("button")?.focus();
-  }, [abierto]);
-  useEffect(() => {
-    if (!abierto) return;
-    const tecla = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
-      // Solo cierra este menú, no el panel que pueda estar detrás.
-      e.stopImmediatePropagation();
-      setAbierto(false);
-      boton.current?.focus();
-    };
-    const cerrar = (e: Event) => !caja.current?.contains(e.target as Node) && setAbierto(false);
-    window.addEventListener("keydown", tecla, true);
-    window.addEventListener("scroll", cerrar, true);
-    window.addEventListener("resize", cerrar);
-    return () => {
-      window.removeEventListener("keydown", tecla, true);
-      window.removeEventListener("scroll", cerrar, true);
-      window.removeEventListener("resize", cerrar);
-    };
-  }, [abierto]);
 
   if (!puede) return null;
   return (
@@ -171,10 +136,7 @@ export function CalificarBoton({ lead, sugerencia, alDecidir, clase, etiqueta = 
       <button
         ref={boton}
         type="button"
-        onClick={() => {
-          setLugar(null);
-          setAbierto(!abierto);
-        }}
+        onClick={() => setAbierto(!abierto)}
         aria-haspopup="dialog"
         aria-expanded={abierto}
         aria-label={`${etiqueta} a ${lead.nombre}`}
@@ -186,35 +148,23 @@ export function CalificarBoton({ lead, sugerencia, alDecidir, clase, etiqueta = 
         <Icono nombre="BadgeCheck" className="size-3.5" />
         {etiqueta}
       </button>
-      {abierto
-        ? createPortal(
-            <>
-              <button type="button" tabIndex={-1} aria-label="Cerrar" onClick={() => setAbierto(false)} className="fixed inset-0 z-[60] cursor-default" />
-              <div
-                ref={caja}
-                role="dialog"
-                aria-label={`¿${lead.nombre} califica?`}
-                style={{ width: ANCHO, ...(lugar ?? { left: 0, top: 0, visibility: "hidden" as const }) }}
-                className={clsx("fixed z-[61] rounded-xl border border-slate-200 bg-white p-3 text-left shadow-xl", lugar && "animate-bajar")}
-              >
-                <p className="mb-2 truncate text-sm font-semibold text-slate-800">¿{lead.nombre} califica?</p>
-                <OpcionesCalificar
-                  ocupado={ocupado}
-                  sugerencia={sugerencia}
-                  alDecidir={async (d, extra) => {
-                    setOcupado(true);
-                    const r = await calificar(lead, d, extra);
-                    setOcupado(false);
-                    if (!r.ok) return;
-                    setAbierto(false);
-                    alDecidir?.(d);
-                  }}
-                />
-              </div>
-            </>,
-            document.body,
-          )
-        : null}
+      {abierto ? (
+        <Flotante boton={boton} alCerrar={() => setAbierto(false)} ancho={288} etiqueta={`¿${lead.nombre} califica?`} className="p-3">
+          <p className="mb-2 truncate text-sm font-semibold text-slate-800">¿{lead.nombre} califica?</p>
+          <OpcionesCalificar
+            ocupado={ocupado}
+            sugerencia={sugerencia}
+            alDecidir={async (d, extra) => {
+              setOcupado(true);
+              const r = await calificar(lead, d, extra);
+              setOcupado(false);
+              if (!r.ok) return;
+              setAbierto(false);
+              alDecidir?.(d);
+            }}
+          />
+        </Flotante>
+      ) : null}
     </>
   );
 }

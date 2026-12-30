@@ -24,6 +24,7 @@ import { fechaLocal, inicioMes, ZONA_HORARIA } from "../fechas";
 import { nombreVisible, type FilaConNombres, type NombresBusqueda } from "../formato";
 import { enviarEventoDeLead, leadDelContacto } from "../meta/eventos";
 import { obtenerObjeto } from "../objetos";
+import { NINGUNO } from "../seguimiento";
 import { tablas } from "../tablas";
 import type { Condicion, DefObjeto, FilaRegistro } from "../tipos";
 import { ejecutarFlujos } from "./flujos";
@@ -149,11 +150,53 @@ export function valorComparable(columnType: string, v: string): boolean {
   return true;
 }
 
+/**
+ * Los filtros de un lead que no son una columna: qué sigue con él y cuándo llegó. «Lo que sigue» son sus tareas abiertas y sus
+ * citas que no han terminado; son las mismas reglas de `pasoEnPalabras` (seguimiento.ts).
+ */
+function condicionDeSeguimiento(campo: string, valor: string): SQL {
+  const l = candidatos;
+  const hoy = sql`${fechaLocal()}::date`;
+  const tarea = (cuando: SQL) => sql`exists (select 1 from crm.tareas t where t.empresa_id = ${l.empresaId} and t.quien_id = ${l.id} and t.estado <> 'completada' and ${cuando})`;
+  const cita = (cuando: SQL) => sql`exists (select 1 from crm.eventos e where e.empresa_id = ${l.empresaId} and e.quien_id = ${l.id} and e.fin >= now() and ${cuando})`;
+  const cualquiera = sql`true`;
+  if (campo === "siguiente") {
+    switch (valor) {
+      case "hoy":
+        return sql`(${tarea(sql`t.fecha_vencimiento <= ${hoy}`)} or ${cita(sql`(e.inicio at time zone ${ZONA_HORARIA})::date <= ${hoy}`)})`;
+      case "atrasado":
+        return tarea(sql`t.fecha_vencimiento < ${hoy}`);
+      case "cita":
+        return cita(cualquiera);
+      case "despues":
+        return sql`((${tarea(cualquiera)} or ${cita(cualquiera)}) and not ${tarea(sql`t.fecha_vencimiento <= ${hoy}`)} and not ${cita(sql`(e.inicio at time zone ${ZONA_HORARIA})::date <= ${hoy}`)})`;
+      case "nada":
+        return sql`(${l.estado} <> 'no_calificado' and not ${l.noContactar} and not ${tarea(cualquiera)} and not ${cita(cualquiera)})`;
+    }
+  }
+  if (campo === "llego") {
+    const dia = comoFecha(l.creadoEn);
+    if (valor === "hoy") return sql`${dia} = ${hoy}`;
+    if (valor === "7") return sql`${dia} > ${hoy} - 7`;
+    if (valor === "30") return sql`${dia} > ${hoy} - 30`;
+    if (valor === "antes") return sql`${dia} <= ${hoy} - 30`;
+  }
+  // Un valor que no existe no coincide con nada, igual que en los demás filtros.
+  return sql`false`;
+}
+
 function sqlCondicion(objeto: string, c: Condicion): SQL | undefined {
+  if (def(objeto).filtrosPropios?.some((f) => f.nombre === c.campo)) {
+    const elegidos = [c.valor ?? []].flat();
+    return elegidos.length ? or(...elegidos.map((v) => condicionDeSeguimiento(c.campo, v))) : undefined;
+  }
   const cols = columnas(objeto);
   const col = Object.hasOwn(cols, c.campo) ? cols[c.campo] : undefined;
   if (!col) return undefined;
-  const valores = Array.isArray(c.valor) ? c.valor : c.valor !== undefined ? [c.valor] : [];
+  const todos = Array.isArray(c.valor) ? c.valor : c.valor !== undefined ? [c.valor] : [];
+  // «Sin asesor» se puede elegir junto con otros: es la columna vacía, no un valor que buscar.
+  const sinValor = c.operador === "en" && todos.includes(NINGUNO);
+  const valores = sinValor ? todos.filter((v) => v !== NINGUNO) : todos;
   const unico = valores[0];
   const esBooleano = col.dataType === "boolean";
   const convertir = (v: string): unknown => (esBooleano ? v === "true" : v);
@@ -178,6 +221,7 @@ function sqlCondicion(objeto: string, c: Condicion): SQL | undefined {
     case "distinto":
       return unico === undefined ? undefined : or(ne(col, convertir(unico)), isNull(col));
     case "en":
+      if (sinValor) return valores.length ? or(inArray(col, valores.map(convertir)), isNull(col)) : isNull(col);
       return valores.length ? inArray(col, valores.map(convertir)) : undefined;
     case "no_en":
       return valores.length ? or(notInArray(col, valores.map(convertir)), isNull(col)) : undefined;

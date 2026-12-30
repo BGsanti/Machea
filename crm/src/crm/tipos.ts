@@ -135,6 +135,8 @@ export interface DefObjeto {
   relacionadas?: ListaRelacionada[];
   actividades?: boolean;
   acciones: AccionesObjeto;
+  /** Filtros que no son una columna: se calculan al consultar (lo que sigue con un lead, cuándo llegó). */
+  filtrosPropios?: Campo[];
   /** Texto del estado vacío de la lista. */
   vacio?: { titulo: string; texto: string; boton?: string };
   /** El objeto no tiene página propia: solo se ve dentro de otro registro. */

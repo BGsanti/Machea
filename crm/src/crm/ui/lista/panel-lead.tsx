@@ -17,6 +17,9 @@ import { BloqueCalificar } from "../calificar/bloque";
 import { useCalificar } from "../calificar/contexto";
 import { AvatarLead, InsigniaEstado, InsigniaTemperatura } from "../insignias-lead";
 import { PanelActividad } from "../ficha/actividad";
+import type { PasoLead } from "../../seguimiento";
+import { pasoDeLead } from "../../servidor/seguimiento";
+import { ProximoPaso } from "../proximo-paso";
 import { ValorCampo } from "../valor-campo";
 
 /**
@@ -26,6 +29,7 @@ import { ValorCampo } from "../valor-campo";
  */
 export function PanelLead({
   fila,
+  paso: pasoInicial,
   def,
   app,
   moneda,
@@ -35,6 +39,8 @@ export function PanelLead({
   alSiguiente,
 }: {
   fila: FilaConNombres;
+  /** Lo que sigue, tal como venía en la lista; al cambiar algo se vuelve a pedir. */
+  paso: PasoLead | null;
   def: DefObjeto;
   app: string;
   moneda: string;
@@ -46,6 +52,7 @@ export function PanelLead({
   const [pestana, setPestana] = useState<"info" | "actividad" | "notas">("info");
   const { agendar, puede } = useCalificar();
   const [decision, setDecision] = useState<(ResumenCalificacion & { estado: string }) | null>(null);
+  const [paso, setPaso] = useState(pasoInicial);
   const caja = useRef<HTMLElement>(null);
   const [datos, setDatos] = useState<ActividadDeLead | null>(null);
   const [notas, setNotas] = useState("");
@@ -58,6 +65,7 @@ export function PanelLead({
       setNotas(r.notas);
     });
     void calificacionDeLead(fila.id).then(setDecision);
+    void pasoDeLead(fila.id).then(setPaso);
   }, [fila.id]);
   // También cuando la lista trae el lead cambiado (por ejemplo, al deshacer desde el aviso).
   useEffect(() => {
@@ -126,7 +134,13 @@ export function PanelLead({
           <Accion href={ficha} icono="ExternalLink" etiqueta="Ficha" />
         </div>
         {fila.convertido ? null : (
-          <div className="px-5 pb-4">
+          <div className="space-y-3 px-5 pb-4">
+            {fila.noContactar || estado === "no_calificado" ? null : (
+              <div className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 py-1.5 pr-1.5 pl-3">
+                <span className="shrink-0 text-xs font-medium text-slate-500">Próximo paso</span>
+                <ProximoPaso lead={{ id: fila.id, nombre }} paso={paso} estado={estado} alCambiar={cargar} />
+              </div>
+            )}
             <BloqueCalificar lead={{ id: fila.id, nombre }} estado={estado} valoracion={fila.valoracion ? String(fila.valoracion) : null} resumen={decision} alCambiar={cargar} />
           </div>
         )}

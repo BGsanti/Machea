@@ -20,7 +20,7 @@ export const AYUDA = {
   },
   crear_lead: {
     titulo: "¿Cómo creo un lead?",
-    texto: "En Leads, con «Nuevo». Hace falta un teléfono o un correo. También me lo puedes dictar y yo te lo dejo listo para confirmar.",
+    texto: "Con «Crear», arriba en cualquier pantalla: basta el nombre y el teléfono. Si quieres, con «Crear y agendar» le pones la cita de una vez. También me lo puedes dictar y yo te lo dejo listo para confirmar.",
     enlace: { texto: "Nuevo lead", href: "/ventas/o/candidatos?nuevo=1" },
     permiso: "escribir",
     claves: ["crear", "nuevo", "agregar", "lead"],
@@ -114,8 +114,8 @@ export const AYUDA = {
     claves: ["buscar", "buscador", "encontrar", "atajo", "atajos"],
   },
   agentes: {
-    titulo: "¿Puedes cambiar mis agentes de voz?",
-    texto: "Todavía no: los agentes que llaman y escriben los crea y los ajusta el equipo de Machea. Escríbeles a equipo@machea.co con lo que quieres cambiar.",
+    titulo: "¿Puedes crear o cambiar mis agentes de voz?",
+    texto: "Los agentes que llaman y escriben los arma y los ajusta el equipo de Machea. Yo te dejo el encargo listo: dime para qué es, a quién le habla y qué tiene que averiguar, y lo mandas a equipo@machea.co.",
     claves: ["agente", "agentes", "voz", "guion", "llamada", "automatizacion", "automatizar"],
   },
 } satisfies Record<string, TemaAyuda>;

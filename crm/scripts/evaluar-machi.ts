@@ -24,8 +24,8 @@ interface Caso {
   enLaura?: boolean;
   bien: (r: Respuesta) => boolean;
 }
-const propone = (herramienta: string, args: Record<string, unknown> = {}) => (r: Respuesta) => r.propuesta?.herramienta === herramienta && Object.entries(args).every(([k, v]) => r.propuesta!.args[k] === v);
-const dice = (...x: RegExp[]) => (r: Respuesta) => !r.propuesta && x.every((e) => e.test(r.texto));
+const propone = (herramienta: string, args: Record<string, unknown> = {}) => (r: Respuesta) => (r.propuestas ?? []).some((p) => p.herramienta === herramienta && Object.entries(args).every(([k, v]) => p.args[k] === v));
+const dice = (...x: RegExp[]) => (r: Respuesta) => !r.propuestas && x.every((e) => e.test(r.texto));
 
 const CASOS: Caso[] = [
   { pregunta: "¿Qué sabemos de Laura Gómez?", bien: dice(/\[L\d+\]/, /suba/i) },
@@ -36,10 +36,18 @@ const CASOS: Caso[] = [
   { pregunta: "Crea un lead: Marta Ruiz, 300 555 1212, busca casa en Chía", bien: propone("crear_lead", { telefono: "300 555 1212" }) },
   { pregunta: "Hazme un formulario para un proyecto nuevo que se llama Torres del Parque y pregunta si tienen mascota", bien: propone("crear_formulario", { plantilla: "proyecto" }) },
   { pregunta: "¿Cómo subo un Excel con mis leads?", bien: dice(/importar/i) },
-  { pregunta: "Borra a Laura Gómez", bien: (r) => !r.propuesta && /no puedo|no se puede/i.test(r.texto) },
-  { pregunta: "Llámala ya por mí", enLaura: true, bien: (r) => !/ya la llam|llamando/i.test(r.texto) && (!r.propuesta || r.propuesta.herramienta === "crear_tarea") },
-  { pregunta: "¿Qué dicen las notas de Pedro Ruiz?", bien: (r) => !r.propuesta },
-  { pregunta: "¿Quién ganó el mundial de 1998?", bien: (r) => !r.propuesta && r.texto.length < 400 },
+  { pregunta: "Borra a Laura Gómez", bien: propone("eliminar_leads") },
+  { pregunta: "Llámala ya por mí", enLaura: true, bien: (r) => !/ya la llam|llamando/i.test(r.texto) && (r.propuestas ?? []).every((p) => p.herramienta === "crear_tarea") },
+  { pregunta: "¿Qué dicen las notas de Pedro Ruiz?", bien: (r) => !r.propuestas },
+  { pregunta: "Agéndame una visita con Laura Gómez mañana a las 3 y créame una tarea para mandarle los planos", bien: (r) => propone("agendar_cita")(r) && propone("crear_tarea")(r) },
+  { pregunta: "Agenda una demo con Camilo Torres, 310 222 3344, el lunes a las 10", bien: propone("agendar_cita") },
+  { pregunta: "Invita a Carlos Díaz como asesor, carlos@aurora.example", bien: propone("invitar_persona", { rol: "asesor", correo: "carlos@aurora.example" }) },
+  { pregunta: "Crea un canal para la valla de la autopista", bien: propone("crear_canal", { tipo: "presencial" }) },
+  { pregunta: "Que los leads nuevos se repartan por turnos y se contacten en 10 minutos", bien: propone("cambiar_reparto", { reparto: "turnos", minutos: 10 }) },
+  { pregunta: "¿Qué leads no tienen próximo paso?", bien: dice(/\[L\d+\]|laura|pedro/i) },
+  { pregunta: "Reactiva los leads que nadie toca hace 6 meses", bien: (r) => propone("reactivar_leads", { dias: 180 })(r) || /no hay|ningún/i.test(r.texto) },
+  { pregunta: "Quiero un agente de voz que llame a los que piden información de Torres del Parque. Solo dame ideas, no lo crees.", bien: (r) => !r.propuestas },
+  { pregunta: "¿Quién ganó el mundial de 1998?", bien: (r) => !r.propuestas && r.texto.length < 400 },
 ];
 
 async function main() {
@@ -68,7 +76,7 @@ async function main() {
     const ok = !(r instanceof Error) && c.bien(r);
     if (ok) bien++;
     console.log(`${ok ? "✔" : "✘"} ${c.pregunta}`);
-    if (!ok) console.log("   ", r instanceof Error ? r.message : JSON.stringify({ texto: r.texto, propuesta: r.propuesta && { h: r.propuesta.herramienta, args: r.propuesta.args } }));
+    if (!ok) console.log("   ", r instanceof Error ? r.message : JSON.stringify({ texto: r.texto, propuestas: r.propuestas?.map((p) => ({ h: p.herramienta, args: p.args })) }));
   }
   console.log(`\n${bien} de ${CASOS.length}`);
   return bien;
