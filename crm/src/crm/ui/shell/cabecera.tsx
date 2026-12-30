@@ -9,6 +9,7 @@ import { formatoFechaHora } from "../../formato";
 import { perfilDe } from "../../perfiles";
 import { marcarNotificacionesLeidas } from "../../servidor/sistema";
 import { EVENTO_MACHI } from "../../machi/evento";
+import { useMachi } from "../../machi/ui/contexto";
 import machi from "../../machi/ui/machi-quieto.webp";
 import { BotonCrear } from "./boton-crear";
 import { EVENTO_ABRIR_PALETA } from "./paleta-comandos";
@@ -42,6 +43,7 @@ function tituloDe(ruta: string, perfil: string): string {
 export function Cabecera({ perfil, notificaciones, sinLeer }: { perfil: string; notificaciones: Notificacion[]; sinLeer: number }) {
   const ruta = usePathname();
   const [menu, setMenu] = useState<"notificaciones" | "ayuda" | null>(null);
+  const { panel } = useMachi();
   const [, iniciar] = useTransition();
   // ⌘K en Mac, Ctrl K en lo demás (se decide en el navegador: el servidor no sabe cuál es).
   const [atajo, setAtajo] = useState("Ctrl K");
@@ -67,7 +69,7 @@ export function Cabecera({ perfil, notificaciones, sinLeer }: { perfil: string; 
 
       <div className="flex items-center gap-1">
         <BotonCrear />
-        <button
+        {ruta === "/machi" || panel ? null : <button
           type="button"
           onClick={() => window.dispatchEvent(new Event(EVENTO_MACHI))}
           className="mr-1 inline-flex h-10 items-center gap-1.5 rounded-full border border-slate-200 pr-3.5 pl-1.5 text-sm font-medium text-slate-700 transition-colors duration-150 hover:border-slate-300 hover:bg-slate-50"
@@ -75,7 +77,7 @@ export function Cabecera({ perfil, notificaciones, sinLeer }: { perfil: string; 
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={machi.src} alt="" width={30} height={30} className="size-[30px]" /> Machi
-        </button>
+        </button>}
         <div className="relative">
           <button type="button" onClick={() => alternar("ayuda")} className="rounded-full p-2 text-slate-600 transition-colors duration-150 hover:bg-slate-100" aria-label="Ayuda" title="Ayuda">
             <Icono nombre="CircleQuestionMark" className="size-5" />
@@ -85,11 +87,11 @@ export function Cabecera({ perfil, notificaciones, sinLeer }: { perfil: string; 
               <div className="p-4 text-sm text-slate-600">
                 <p className="font-semibold text-slate-800">Ayuda de Machea</p>
                 <ul className="mt-2 space-y-1.5">
-                  <li>Usa la barra lateral para cambiar de sección: Inicio, Leads, Agenda, Formularios, Canales, Conexiones y Configuración.</li>
+                  <li>Usa la barra lateral para cambiar de sección: Inicio, Machi, Leads, Agenda, Formularios, Canales, Conexiones y Configuración.</li>
                   <li>«Crear» sirve en cualquier pantalla: un lead, una cita o una tarea, con lo mínimo.</li>
                   <li>«Calificar leads» te los muestra uno por uno: respondes y pasa solo al siguiente.</li>
                   <li>Busca cualquier lead, contacto o empresa con el buscador (Ctrl o ⌘ + K). Pulsa «?» para ver todos los atajos.</li>
-                  <li>Machi te ayuda desde cualquier pantalla: tócalo arriba o pulsa Ctrl o ⌘ + J.</li>
+                  <li>Machi hace por ti casi todo lo del CRM: tiene su pestaña y se abre al lado de cualquier pantalla con Ctrl o ⌘ + J.</li>
                   <li>El tema claro u oscuro se cambia en tu cuenta, abajo a la izquierda.</li>
                 </ul>
                 <button

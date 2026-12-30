@@ -7,6 +7,7 @@ import { cerrarSesion } from "@/auth/acciones";
 import { ETIQUETA_ROL, rolDe } from "@/auth/permisos";
 import { Icono } from "@/ui/icono";
 import { aplicarTema, temaGuardado, type Tema } from "@/ui/tema";
+import { olvidarCharlas } from "../../machi/charlas";
 import { iniciales } from "../../formato";
 
 export const EVENTO_ATAJOS = "machea:atajos";
@@ -108,6 +109,7 @@ export function CuentaMenu({ usuario, urlMachea, conNombre = false }: { usuario:
               type="button"
               role="menuitem"
               onClick={async () => {
+                olvidarCharlas();
                 await fetch(`${urlMachea}/api/sesion`, { method: "DELETE", credentials: "include" }).catch(() => undefined);
                 window.location.href = `${urlMachea}/acceso/`;
               }}
@@ -116,7 +118,7 @@ export function CuentaMenu({ usuario, urlMachea, conNombre = false }: { usuario:
               <Icono nombre="LogOut" className="size-4 text-riel-suave" /> Cerrar sesión
             </button>
           ) : (
-            <form action={cerrarSesion}>
+            <form action={cerrarSesion} onSubmit={olvidarCharlas}>
               <button type="submit" role="menuitem" className={item}>
                 <Icono nombre="LogOut" className="size-4 text-riel-suave" /> Cerrar sesión
               </button>

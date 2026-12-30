@@ -28,6 +28,7 @@ export interface Paso {
 export function pasosDe(rol: string, enPrueba: boolean): Paso[] {
   const nav: Paso[] = [
     { id: "inicio", icono: "House", objetivo: "inicio", titulo: "Tu día de un vistazo", texto: "Aquí ves cuántos leads llegaron, qué citas tienes esta semana y qué llamadas quedaron pendientes para hoy." },
+    { id: "machi", icono: "Sparkles", objetivo: "machi", titulo: "Machi trabaja contigo", texto: "Pídele lo que harías tú: agendar una cita, repartir leads, crear un formulario. Te muestra qué va a hacer y solo pasa si confirmas." },
     { id: "leads", icono: "UserPlus", objetivo: "leads", titulo: "Cada persona que llega", texto: "Todos los interesados en una lista: de dónde vinieron, qué respondieron y en qué punto van. Con «Calificar leads» los ves uno por uno y respondes si sirven; los que califican quedan en verde." },
     { id: "citas", icono: "CalendarDays", objetivo: "citas", titulo: "Tu agenda", texto: "Las citas con tus asesores, por día o por semana. Cuando un lead agenda, aparece solo y con su ficha lista." },
     { id: "formularios", icono: "ClipboardList", objetivo: "formularios", titulo: "De dónde salen los leads", texto: "Tu formulario de match y el de cada proyecto ya están publicados. Y si tu sitio ya tiene uno, aquí lo conectas en dos minutos." },

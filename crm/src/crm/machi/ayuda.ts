@@ -114,8 +114,8 @@ export const AYUDA = {
     claves: ["buscar", "buscador", "encontrar", "atajo", "atajos"],
   },
   agentes: {
-    titulo: "¿Puedes cambiar mis agentes de voz?",
-    texto: "Todavía no: los agentes que llaman y escriben los crea y los ajusta el equipo de Machea. Escríbeles a equipo@machea.co con lo que quieres cambiar.",
+    titulo: "¿Puedes crear o cambiar mis agentes de voz?",
+    texto: "Los agentes que llaman y escriben los arma y los ajusta el equipo de Machea. Yo te dejo el encargo listo: dime para qué es, a quién le habla y qué tiene que averiguar, y lo mandas a equipo@machea.co.",
     claves: ["agente", "agentes", "voz", "guion", "llamada", "automatizacion", "automatizar"],
   },
 } satisfies Record<string, TemaAyuda>;

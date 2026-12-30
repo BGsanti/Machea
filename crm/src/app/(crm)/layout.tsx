@@ -25,6 +25,7 @@ import { PaletaComandos } from "@/crm/ui/shell/paleta-comandos";
 import { Cabecera } from "@/crm/ui/shell/cabecera";
 import { RecorridoGuiado } from "@/crm/ui/shell/recorrido";
 import { iaEncendida } from "@/crm/machi/ia";
+import { ProveedorMachi } from "@/crm/machi/ui/contexto";
 import { PanelMachi } from "@/crm/machi/ui/panel";
 
 export default async function LayoutCrm({ children }: { children: React.ReactNode }) {
@@ -56,6 +57,7 @@ export default async function LayoutCrm({ children }: { children: React.ReactNod
   const enMachea = modoAuth() === "machea";
   return (
     <ProveedorCalificar deEmpresas={config.perfil === "machea"} puede={puede(usuario.rol, "escribir")} reparte={puede(usuario.rol, "repartir")}>
+    <ProveedorMachi usuarioId={usuario.id} nombre={usuario.nombre} rol={usuario.rol} conIa={iaEncendida()}>
     <div className="flex h-dvh overflow-hidden">
       <BarraApps
         empresa={config.nombreEmpresa}
@@ -90,8 +92,9 @@ export default async function LayoutCrm({ children }: { children: React.ReactNod
         />
         <BarraMovil perfil={config.perfil} rol={usuario.rol} cuenta={<CuentaMenu conNombre usuario={{ nombre: usuario.nombre, email: usuario.email, rol: usuario.rol }} urlMachea={enMachea ? urlMachea() : undefined} />} />
       </div>
-      <PanelMachi usuarioId={usuario.id} nombre={usuario.nombre} rol={usuario.rol} conIa={iaEncendida()} />
+      <PanelMachi />
     </div>
+    </ProveedorMachi>
     </ProveedorCalificar>
   );
 }

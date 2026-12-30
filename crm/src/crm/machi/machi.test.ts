@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { AsyncLocalStorage } from "node:async_hooks";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -8,6 +9,8 @@ import { aTexto, destapar, empacar, tapar, trozos } from "./privacidad";
 import { bovedaVacia, type Pedido } from "./tipos";
 
 // Machi: que a la IA no le lleguen datos de contacto, que nada cambie sin confirmar y que nadie vea ni haga más de lo que su rol deja.
+// Next lo espera como global; en las pruebas no está.
+(globalThis as { AsyncLocalStorage?: unknown }).AsyncLocalStorage ??= AsyncLocalStorage;
 const carpeta = mkdtempSync(path.join(tmpdir(), "crm-machi-"));
 process.env.CRM_PGLITE_DIR = carpeta;
 process.env.AUTH_MODO = "local";
@@ -35,7 +38,7 @@ async function cargar() {
     import("./agente"),
     import("./atajos"),
     import("./confirmar"),
-    import("./herramientas"),
+    import("./herramientas/index"),
     import("./ia"),
   ]);
   return { bd, e, conEmpresa, o, ini, repo, agente, atajos, conf, herr, ia };
@@ -43,7 +46,7 @@ async function cargar() {
 let m: Awaited<ReturnType<typeof cargar>>;
 type U = typeof DUENA;
 const como = <T>(u: U, fn: () => Promise<T>) => m.conEmpresa(u.empresaId, fn, u);
-const tabla = async (t: "candidatos" | "tareas" | "formularios" | "consumosCredito" | "mcpAcciones") => (await m.bd()).select().from(m.e[t]);
+const tabla = async (t: "candidatos" | "tareas" | "formularios" | "consumosCredito" | "mcpAcciones" | "eventos" | "canales" | "usuarios" | "invitaciones" | "configuracion" | "gastosCanal") => (await m.bd()).select().from(m.e[t]);
 
 /** El modelo de mentiras: cada pregunta gasta un renglón del guion. */
 type Turno = { texto?: string; usa?: [string, unknown][]; estado?: number };
@@ -125,13 +128,14 @@ test("lo que cambia algo solo se propone; al confirmar se hace una sola vez", as
   guion = [{ usa: [["crear_tarea", { lead_id: "[L1]", asunto: "Llamar a [L1]", vence: "2030-01-10" }], ["crear_tarea", { lead_id: "L1", asunto: "Otra" }]] }];
   const r = await como(ASESOR, () => m.agente.conversar(pedir("Recuérdame llamarla", { leadAbierto: laura }), ASESOR));
   assert.equal((await tabla("tareas")).length, antes, "proponer no guarda");
-  assert.equal(r.propuesta?.titulo, "Crear una tarea");
-  assert.equal(r.propuesta?.args.asunto, "Llamar a Laura Gómez Prada");
-  assert.ok(r.propuesta?.lineas.some((l) => l.valor === "Laura Gómez Prada"));
-  const c1 = await como(ASESOR, () => m.conf.ejecutarPropuesta(r.propuesta, ASESOR));
+  assert.deepEqual(r.propuestas?.map((x) => x.args.asunto), ["Llamar a Laura Gómez Prada", "Otra"], "las dos quedan para confirmar");
+  assert.equal(r.propuestas?.[0]?.titulo, "Crear una tarea");
+  assert.equal(r.propuestas?.[0]?.args.asunto, "Llamar a Laura Gómez Prada");
+  assert.ok(r.propuestas?.[0]?.lineas.some((l) => l.valor === "Laura Gómez Prada"));
+  const c1 = await como(ASESOR, () => m.conf.ejecutarPropuesta(r.propuestas?.[0], ASESOR));
   assert.ok(c1.ok, c1.mensaje);
   assert.equal(c1.enlace?.href, `/ventas/o/candidatos/${laura}`);
-  assert.equal((await como(ASESOR, () => m.conf.ejecutarPropuesta(r.propuesta, ASESOR))).mensaje, "Eso ya estaba hecho.");
+  assert.equal((await como(ASESOR, () => m.conf.ejecutarPropuesta(r.propuestas?.[0], ASESOR))).mensaje, "Eso ya estaba hecho.");
   assert.equal((await tabla("tareas")).length, antes + 1);
   assert.equal((await tabla("mcpAcciones")).filter((x) => (x as { herramienta: string }).herramienta === "machi:crear_tarea").length, 1);
 });
@@ -140,8 +144,10 @@ test("cada rol ve solo sus acciones, y confirmar no se salta los permisos", asyn
   const nombres = (u: U) => m.herr.herramientasDeMachi(u).map((h) => h.nombre);
   assert.ok(nombres(DUENA).includes("consumo_de_creditos") && nombres(DUENA).includes("crear_formulario"));
   assert.ok(!nombres(ASESOR).includes("consumo_de_creditos") && !nombres(ASESOR).includes("crear_formulario"));
-  assert.ok(!nombres(LECTOR).some((n) => /crear|actualizar|calificar|agendar/.test(n)));
-  assert.ok(!nombres(DUENA).some((n) => /borrar|eliminar|llamar_a|enviar/.test(n)));
+  assert.ok(!nombres(LECTOR).some((n) => /crear|actualizar|calificar|agendar|eliminar|mover|cambiar|editar/.test(n)));
+  assert.ok(!nombres(DUENA).some((n) => /llamar|enviar|camila/.test(n)));
+  assert.ok(!nombres(ASESOR).some((n) => /eliminar|asignar|equipo|invitar|canal|configuracion/.test(n)));
+  assert.ok(!nombres(DUENA).includes("buscar_empresas"), "Prospección es solo de Machea");
   const p = (herramienta: string, args: object) => ({ id: crypto.randomUUID(), herramienta, args });
   assert.ok(!(await como(LECTOR, () => m.conf.ejecutarPropuesta(p("crear_tarea", { lead_id: laura, asunto: "x" }), LECTOR))).ok);
   assert.ok(!(await como(ASESOR, () => m.conf.ejecutarPropuesta(p("crear_formulario", { plantilla: "proyecto" }), ASESOR))).ok);
@@ -152,7 +158,7 @@ test("cada rol ve solo sus acciones, y confirmar no se salta los permisos", asyn
 
 test("un lead ajeno no se cuela por la bóveda ni por el lead abierto", async () => {
   guion = [{ usa: [["ver_lead", { id: "L1" }]] }, { texto: "No lo encontré." }];
-  await como(ASESOR, () => m.agente.conversar(pedir("Cuéntame", { leadAbierto: deOtroAsesor, boveda: { leads: { L1: { id: deOtroAsesor, nombre: "x" } }, datos: {} } }), ASESOR));
+  await como(ASESOR, () => m.agente.conversar(pedir("Cuéntame", { leadAbierto: deOtroAsesor, boveda: { leads: { L1: { id: deOtroAsesor, nombre: "x" } }, datos: {}, cosas: {} } }), ASESOR));
   assert.ok(enviado().includes("No encontré ese lead") && !enviado().includes("Tiene abierto"));
   assert.ok(!enviado().includes("Pedro"));
 });
@@ -160,8 +166,8 @@ test("un lead ajeno no se cuela por la bóveda ni por el lead abierto", async ()
 test("crea el formulario en borrador con las preguntas pedidas", async () => {
   guion = [{ usa: [["crear_formulario", { plantilla: "proyecto", nombre: "Torres del Parque", preguntas_extra: [{ pregunta: "¿Tienes mascota?", opciones: ["Sí", "No"] }, { pregunta: "¿Cuántos viven contigo?", opciones: null }] }]] }];
   const r = await como(DUENA, () => m.agente.conversar(pedir("Créame un formulario"), DUENA));
-  const c = await como(DUENA, () => m.conf.ejecutarPropuesta(r.propuesta, DUENA));
-  assert.ok(c.ok, c.mensaje);
+  const c = await como(DUENA, () => m.conf.ejecutarPropuesta(r.propuestas?.[0], DUENA));
+  assert.ok(c.ok, c.mensaje ?? "no la propuso");
   const f = (await tabla("formularios")).find((x) => (x as { nombre: string }).nombre === "Torres del Parque") as unknown as { estado: string; config: { campos: { etiqueta: string; tipo: string }[] } };
   assert.equal(f.estado, "borrador");
   assert.ok(f.config.campos.some((x) => x.etiqueta === "¿Tienes mascota?" && x.tipo === "lista"));
@@ -171,17 +177,17 @@ test("si ya hay una cita a esa hora no la propone: se lo dice a la IA para que o
   const cita = { lead_id: "L1", asunto: "Visita", inicio: "2030-01-10T15:00" };
   const con = () => como(ASESOR, () => m.agente.conversar(pedir("Agéndala", { leadAbierto: laura }), ASESOR));
   guion = [{ usa: [["agendar_cita", cita]] }];
-  assert.ok((await como(ASESOR, async () => m.conf.ejecutarPropuesta((await con()).propuesta, ASESOR))).ok);
+  assert.ok((await como(ASESOR, async () => m.conf.ejecutarPropuesta((await con()).propuestas?.[0], ASESOR))).ok);
   guion = [{ usa: [["agendar_cita", { ...cita, inicio: "2030-01-10T15:30" }]] }, { texto: "A esa hora ya tienes otra cita. ¿Te sirve a las 5?" }];
   const r = await con();
-  assert.equal(r.propuesta, undefined);
-  assert.match(enviado(), /ya tienes «Visita» \(jueves/);
+  assert.equal(r.propuestas, undefined);
+  assert.match(enviado(), /ya tienes «Visita con \[L1\]» \(jueves/);
 });
 
 test("calificar deja el lead calificado", async () => {
   guion = [{ usa: [["calificar_lead", { id: "L1", decision: "si" }]] }];
   const r = await como(ASESOR, () => m.agente.conversar(pedir("Este sí califica", { leadAbierto: laura }), ASESOR));
-  assert.ok((await como(ASESOR, () => m.conf.ejecutarPropuesta(r.propuesta, ASESOR))).ok);
+  assert.ok((await como(ASESOR, () => m.conf.ejecutarPropuesta(r.propuestas?.[0], ASESOR))).ok);
   assert.equal(((await tabla("candidatos")).find((x) => (x as { id: string }).id === laura) as { estado: string }).estado, "calificado");
 });
 
@@ -217,5 +223,207 @@ test("los botones contestan sin IA y sin gastar", async () => {
 });
 
 test("los esquemas que ve la IA piden fichas y no ids ni correos", () => {
-  for (const h of m.herr.herramientasDeMachi(DUENA)) assert.doesNotMatch(JSON.stringify(m.herr.parametrosDe(h)), /uuid|"email"|\$schema/, h.nombre);
+  for (const h of m.herr.herramientasDeMachi(DUENA, "machea")) assert.doesNotMatch(JSON.stringify(m.herr.parametrosDe(h)), /uuid|"email"|\$schema/, h.nombre);
+});
+
+// ---------------------------------------------------------------------------
+// Fase 2: todo lo que se hace en el CRM
+// ---------------------------------------------------------------------------
+
+/** Las acciones de las pantallas refrescan la página al terminar: eso solo existe dentro de Next. Aquí se le presta lo mínimo. */
+async function enNext<T>(fn: () => Promise<T>): Promise<T> {
+  const [{ workAsyncStorage }, { workUnitAsyncStorage }] = await Promise.all([import("next/dist/server/app-render/work-async-storage.external"), import("next/dist/server/app-render/work-unit-async-storage.external")]);
+  return workAsyncStorage.run({ route: "/machi", incrementalCache: {}, pendingRevalidatedTags: [] } as never, () => workUnitAsyncStorage.run({ type: "request", phase: "action", headers: new Headers({ host: "localhost:3000" }) } as never, fn));
+}
+const conIA = (u: U, pregunta: string, extra: Partial<Pedido> = {}) => como(u, () => enNext(() => m.agente.conversar(pedir(pregunta, extra), u)));
+const confirmar = (u: U, p: unknown, acepto?: boolean) => como(u, () => enNext(() => m.conf.ejecutarPropuesta({ ...(p as object), ...(acepto ? { acepto } : {}) }, u)));
+/** Lo que haría la IA con una sola herramienta: proponer y confirmar. */
+async function hacer(u: U, herramienta: string, args: object, boveda = bovedaVacia()) {
+  guion = [{ usa: [[herramienta, args]] }, { texto: "No se pudo." }];
+  await (await m.bd()).delete(m.e.consumosCredito);
+  const r = await conIA(u, "haz eso", { boveda });
+  const p = r.propuestas?.[0];
+  return { r, p, c: p ? await confirmar(u, p) : null };
+}
+const fila = async (t: "candidatos" | "eventos" | "tareas" | "formularios" | "canales" | "usuarios" | "invitaciones" | "configuracion", id: string) => (await tabla(t)).find((x) => Object.values(x as object).includes(id)) as unknown as Record<string, unknown>;
+
+test("la IA recibe pocas acciones y pide las que le faltan", async () => {
+  guion = [{ usa: [["mas_acciones", { tema: "equipo" }]] }, { texto: "Listo" }];
+  await conIA(DUENA, "Hola");
+  const nombres = (i: number) => pedidos[i]!.tools!.map((t) => t.function.name);
+  assert.ok(!nombres(0).includes("ver_equipo") && nombres(0).includes("mas_acciones"));
+  assert.ok(nombres(1).includes("ver_equipo") && nombres(1).includes("invitar_persona"));
+  assert.ok(JSON.stringify(pedidos[0]).length < 17_000, `${JSON.stringify(pedidos[0]).length} letras en una pregunta corta`);
+  pedidos = [];
+  guion = [{ texto: "Listo" }];
+  await conIA(DUENA, "Muéveme la cita de mañana y publica el formulario");
+  assert.ok(nombres(0).includes("mover_cita") && nombres(0).includes("estado_formulario"));
+});
+
+test("agenda con alguien nuevo: lo crea, no repite el nombre y muestra el día", async () => {
+  const { p, c } = await hacer(DUENA, "agendar_cita", { persona_nueva: { nombre: "Camilo Torres", telefono: "310 222 3344" }, asunto: "Demo con Camilo Torres", inicio: "2030-02-05T10:00", minutos: 30 });
+  assert.equal(p?.args.asunto, "Demo");
+  assert.ok(p?.vista?.tipo === "dia" && p.vista.citas.some((x) => x.nueva && x.asunto === "Demo con Camilo Torres"));
+  assert.ok(c?.ok, c?.mensaje ?? "no la propuso");
+  assert.equal(c.nuevo?.letra, "E");
+  assert.equal((await fila("eventos", c.nuevo!.id)).asunto, "Demo con Camilo Torres");
+  assert.ok((await tabla("candidatos")).some((x) => (x as { nombre: string }).nombre === "Camilo"));
+  // Con la ficha de esa cita la mueve, y después la cancela.
+  const b = { ...bovedaVacia(), cosas: { E1: { id: c.nuevo!.id, nombre: "Demo" } } };
+  const movida = await hacer(DUENA, "mover_cita", { cita: "[E1]", inicio: "2030-02-05T11:00" }, b);
+  assert.ok(movida.c?.ok, movida.c?.mensaje ?? "no la propuso");
+  assert.equal(((await fila("eventos", c.nuevo!.id)).inicio as Date).toISOString(), "2030-02-05T16:00:00.000Z");
+  const cancelada = await hacer(DUENA, "cancelar_cita", { cita: "E1" }, b);
+  assert.equal(cancelada.p?.peligro, true);
+  assert.ok(cancelada.c?.ok, cancelada.c?.mensaje ?? "no la propuso");
+  assert.equal(await fila("eventos", c.nuevo!.id), undefined);
+});
+
+test("la agenda llega con fichas, y la de otra persona no la ve un asesor", async () => {
+  await hacer(DUENA, "agendar_cita", { asunto: "Comité secreto", inicio: "2030-03-01T09:00" });
+  pedidos = [];
+  guion = [{ usa: [["agenda", { desde: "2030-03-01", hasta: "2030-03-01" }]] }, { texto: "Tienes [E1]." }];
+  const r = await conIA(DUENA, "¿Qué hay ese día?");
+  assert.equal(aTexto(r.texto, r.boveda), "Tienes Comité secreto.");
+  assert.equal(r.vista?.tipo, "dia");
+  pedidos = [];
+  guion = [{ usa: [["agenda", { desde: "2030-03-01", hasta: "2030-03-01" }]] }, { texto: "Nada." }];
+  await conIA(ASESOR, "¿Qué hay ese día?");
+  assert.ok(!enviado().includes("Comité"));
+});
+
+test("equipo: invita con enlace de una sola vez, asigna por nombre y cambia el reparto", async () => {
+  const i = await hacer(DUENA, "invitar_persona", { nombre: "Carlos Díaz", correo: "carlos@aurora.example", rol: "asesor" });
+  assert.ok(i.c?.ok, i.c?.mensaje ?? "no la propuso");
+  assert.match(i.c.copiar!.valor, /\/unirse\/[\w-]{20,}$/);
+  assert.ok(!JSON.stringify(i.c.mensaje).includes("unirse"));
+  const a = await hacer(DUENA, "asignar_leads", { leads: [deOtroAsesor], persona: "u-as" });
+  assert.ok(a.c?.ok, a.c?.mensaje ?? "no la propuso");
+  assert.equal((await fila("candidatos", deOtroAsesor)).propietarioId, "u-as");
+  assert.ok((await hacer(DUENA, "pasar_leads", { de: "u-as", a: "yo" })).c?.ok);
+  assert.equal((await fila("candidatos", deOtroAsesor)).propietarioId, "u-a");
+  assert.ok((await hacer(DUENA, "asignar_leads", { leads: [laura], persona: "u-as" })).c?.ok);
+  const t = await hacer(DUENA, "cambiar_reparto", { minutos: 12 });
+  assert.ok(t.c?.ok, t.c?.mensaje ?? "no la propuso");
+  assert.equal((await fila("configuracion", A)).slaMinutos, 12);
+  assert.equal((await hacer(DUENA, "cambiar_rol", { persona: "yo", rol: "asesor" })).p, undefined, "nadie se cambia su propio rol");
+  assert.equal((await hacer(ASESOR, "invitar_persona", { nombre: "Otro más", correo: "x@aurora.example", rol: "lectura" })).p, undefined);
+});
+
+test("un nombre que no existe vuelve con las opciones, en fichas", async () => {
+  pedidos = [];
+  const { p } = await hacer(DUENA, "asignar_leads", { leads: [laura], persona: "Zutano" });
+  assert.equal(p, undefined);
+  assert.match(enviado(), /No encontré a nadie del equipo con ese nombre.*\[P1\]/);
+});
+
+test("formularios: edita, avisa lo que falta para publicar, publica y elimina", async () => {
+  const f = await hacer(DUENA, "crear_formulario", { plantilla: "comprador", nombre: "Feria de vivienda" });
+  assert.equal(f.p?.vista?.tipo, "formulario");
+  const id = f.c!.nuevo!.id;
+  assert.equal((await hacer(DUENA, "estado_formulario", { formulario: "feria", estado: "activo" })).p, undefined, "le falta la autorización");
+  assert.match(enviado(), /Para publicarlo falta el correo/);
+  const e = await hacer(DUENA, "editar_formulario", { formulario: "Feria de vivienda", titulo: "Separa tu cita", agregar_preguntas: [{ pregunta: "¿Vas a la feria?", opciones: ["Sí", "No"] }], quitar_preguntas: ["presupuesto"], correo_empresa: "datos@aurora.example", enlace_politica: "https://aurora.example/datos" });
+  assert.ok(e.c?.ok, e.c?.mensaje ?? "no la propuso");
+  const config = (await fila("formularios", id)).config as { textos: { titulo: string }; campos: { etiqueta: string }[]; consentimiento: { texto: string } };
+  assert.equal(config.textos.titulo, "Separa tu cita");
+  assert.ok(config.campos.some((x) => x.etiqueta === "¿Vas a la feria?") && !config.campos.some((x) => /presupuesto/i.test(x.etiqueta)));
+  assert.ok(!/\[/.test(config.consentimiento.texto), config.consentimiento.texto);
+  const pub = await hacer(DUENA, "estado_formulario", { formulario: "feria", estado: "activo" });
+  assert.ok(pub.c?.ok, pub.c?.mensaje ?? "no la propuso");
+  assert.equal((await fila("formularios", id)).estado, "activo");
+  const x = await hacer(DUENA, "eliminar_formulario", { formulario: id });
+  assert.ok(x.p?.peligro && x.c?.ok);
+  assert.equal(await fila("formularios", id), undefined);
+});
+
+test("canales: crea, anota inversión, apaga y elimina", async () => {
+  const k = await hacer(DUENA, "crear_canal", { nombre: "Valla de la autopista", tipo: "presencial" });
+  assert.ok(k.c?.ok, k.c?.mensaje ?? "no la propuso");
+  assert.match(k.c.copiar!.valor, /\/r\/[a-z0-9]{8}$/);
+  assert.ok((await hacer(DUENA, "anotar_inversion", { canal: "valla autopista", valor: 2_000_000, desde: "2026-12-01", hasta: "2026-12-31" })).c?.ok);
+  assert.equal((await tabla("gastosCanal")).length, 1);
+  assert.ok((await hacer(DUENA, "editar_canal", { canal: "Valla de la autopista", encendido: false })).c?.ok);
+  assert.equal((await fila("canales", k.c.nuevo!.id)).activo, false);
+  assert.ok((await hacer(DUENA, "eliminar_canal", { canal: "Valla de la autopista" })).c?.ok);
+});
+
+test("reactivar exige marcar la casilla, aunque el navegador diga otra cosa", async () => {
+  const viejo = await como(DUENA, () => m.repo.crear("candidatos", { nombre: "Lead", apellidos: "Viejo", telefono: "3005550000", estado: "contactado", origen: "otro" }, DUENA.id));
+  await (await m.bd()).update(m.e.candidatos).set({ creadoEn: new Date("2025-01-01"), primerContactoEn: null }).where(m.o.eq(m.e.candidatos.id, viejo));
+  guion = [{ usa: [["reactivar_leads", { dias: 180, cuantos: 5 }]] }];
+  const p = (await conIA(DUENA, "reactiva los viejos")).propuestas![0]!;
+  assert.match(p.casilla!, /autorizaron/);
+  assert.match((await confirmar(DUENA, p)).mensaje, /casilla/);
+  const c = await confirmar(DUENA, p, true);
+  assert.ok(c.ok, c.mensaje ?? "no la propuso");
+  assert.ok((await tabla("tareas")).some((t) => (t as { quienId: string }).quienId === viejo));
+});
+
+test("configuración: cambia solo lo pedido", async () => {
+  const antes = await fila("configuracion", A);
+  const r = await hacer(DUENA, "cambiar_configuracion", { nombre: "Aurora Propiedades" });
+  assert.ok(r.c?.ok, r.c?.mensaje ?? "no la propuso");
+  const ahora = await fila("configuracion", A);
+  assert.equal(ahora.nombreEmpresa, "Aurora Propiedades");
+  for (const k of ["moneda", "pais", "impuestoPorcentaje", "perfil", "slaMinutos"]) assert.deepEqual(ahora[k], antes[k], k);
+});
+
+test("eliminar leads: solo quien puede, y nunca los de otra empresa", async () => {
+  const uno = await como(DUENA, () => m.repo.crear("candidatos", { nombre: "De", apellidos: "Prueba", telefono: "3001112233", estado: "nuevo", origen: "otro" }, DUENA.id));
+  const p = { id: crypto.randomUUID(), herramienta: "eliminar_leads", args: { leads: [uno] } };
+  assert.ok(!(await confirmar(ASESOR, p)).ok);
+  await confirmar(OTRA, p);
+  assert.ok(await fila("candidatos", uno));
+  const x = await hacer(DUENA, "eliminar_leads", { leads: [uno] });
+  assert.ok(x.p?.peligro && x.c?.ok, x.c?.mensaje ?? "no la propuso");
+  assert.equal(await fila("candidatos", uno), undefined);
+});
+
+test("tareas: para uno mismo, sin lead; completar y cambiar la fecha", async () => {
+  const t = await hacer(ASESOR, "crear_tarea", { asunto: "Llevar los planos", vence: "2030-01-15" });
+  assert.ok(t.c?.ok, t.c?.mensaje ?? "no la propuso");
+  const b = { ...bovedaVacia(), cosas: { A1: { id: t.c.nuevo!.id, nombre: "Llevar los planos" } } };
+  assert.ok((await hacer(ASESOR, "mover_tarea", { tarea: "A1", fecha: "2030-01-20" }, b)).c?.ok);
+  assert.equal((await fila("tareas", t.c.nuevo!.id)).fechaVencimiento, "2030-01-20");
+  assert.ok((await hacer(ASESOR, "completar_tareas", { tareas: ["A1"] }, b)).c?.ok);
+  assert.equal((await fila("tareas", t.c.nuevo!.id)).estado, "completada");
+  assert.equal((await hacer(ASESOR, "crear_tarea", { asunto: "x", para: "u-a" })).p, undefined, "un asesor no le pone tareas a otro");
+});
+
+test("preparar un agente deja el encargo a la vista y no crea nada", async () => {
+  guion = [{ usa: [["preparar_agente", { nombre: "Sara", tipo: "voz", objetivo: "Agendar visitas", a_quien: "Quien pidió información", tono: "Cercano", saludo: "Hola, soy Sara", preguntas: ["¿Buscas para vivir o invertir?"], si_le_interesa: "Agenda", si_no_le_interesa: "Agradece" }]] }, { texto: "Listo el encargo." }];
+  const r = await conIA(DUENA, "Prepárame un agente de voz");
+  assert.ok(r.vista?.tipo === "documento" && r.vista.secciones.some((s) => /horario que permite la ley/.test(s.texto)));
+  assert.equal(r.propuestas, undefined);
+});
+
+test("Prospección: solo en la empresa de Machea, y Camila no se puede poner desde Machi", async () => {
+  const lista = m.herr.herramientasDeMachi(DUENA, "machea").filter((h) => h.grupo === "prospeccion");
+  assert.ok(lista.length >= 5);
+  const canal = lista.find((h) => h.nombre === "programar_canal")!;
+  await assert.rejects(como(DUENA, () => canal.preparar!({ cuantas: 3, canal: "llamada", persona: "camila", por_dia: 5 } as never, DUENA)));
+  assert.ok(!(await confirmar(DUENA, { id: crypto.randomUUID(), herramienta: "programar_canal", args: { empresas: ["x"], canal: "llamada", persona: "camila", por_dia: 5 } })).ok);
+});
+
+test("Prospección en Machea: busca, agrega, anota y reparte empresas", async () => {
+  const db = await m.bd();
+  await db.update(m.e.configuracion).set({ perfil: "machea" }).where(m.o.eq(m.e.configuracion.empresaId, B));
+  const otras = async () => (await db.select().from(m.e.prospectos).where(m.o.eq(m.e.prospectos.empresaId, B)));
+  const a = await hacer(OTRA, "agregar_empresa", { nombre: "Constructora Norte", tipo: "constructora", ciudad: "Bogotá", correo: "ventas@norte.example" });
+  assert.ok(a.c?.ok, a.c?.mensaje ?? "no la propuso");
+  assert.ok((await hacer(OTRA, "agregar_empresa", { nombre: "Inmobiliaria Sur", tipo: "inmobiliaria", ciudad: "Cali" })).c?.ok);
+  await db.update(m.e.prospectos).set({ propietarioId: null }).where(m.o.eq(m.e.prospectos.empresaId, B));
+  const r = await hacer(OTRA, "repartir_empresas", { cuantas: 5, tipo: "constructora", personas: ["yo"], por_dia: 2, desde: "2030-02-04" });
+  assert.ok(r.c?.ok, r.c?.mensaje ?? "no la propuso");
+  const norte = (await otras()).find((x) => x.nombre === "Constructora Norte")!;
+  assert.deepEqual([norte.propietarioId, norte.proximoEn], ["u-b", "2030-02-04"]);
+  assert.equal((await otras()).find((x) => x.nombre === "Inmobiliaria Sur")!.propietarioId, null, "solo las del filtro");
+  const n = await hacer(OTRA, "anotar_contacto", { empresa: "constructora norte", canal: "correo", resultado: "no_contactar" });
+  assert.ok(n.c?.ok, n.c?.mensaje ?? "no la propuso");
+  assert.equal((await hacer(OTRA, "programar_canal", { empresas: ["Constructora Norte"], canal: "correo" })).p, undefined, "pidió que no la contacten");
+  pedidos = [];
+  guion = [{ usa: [["buscar_empresas", { texto: "norte" }]] }, { texto: "[X1]" }];
+  assert.equal((await conIA(OTRA, "busca la empresa")).texto, "[X1]");
+  assert.ok(!enviado().includes("norte.example"));
 });

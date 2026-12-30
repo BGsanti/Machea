@@ -28,6 +28,7 @@ interface Comando {
 
 const COMANDOS: Comando[] = [
   { id: "inicio", etiqueta: "Inicio", icono: "House", href: "/inicio", grupo: "Ir a", claves: "mi dia panel resumen", atajo: "G I" },
+  { id: "machi", etiqueta: "Machi", icono: "Sparkles", href: "/machi", grupo: "Ir a", claves: "asistente ia ayuda chat preguntar", atajo: "G M" },
   { id: "leads", etiqueta: "Leads", icono: "UserPlus", href: "/ventas/o/candidatos", grupo: "Ir a", claves: "candidatos interesados prospectos", atajo: "G L" },
   { id: "calificar", etiqueta: "Calificar leads", icono: "BadgeCheck", href: "/calificar", grupo: "Ir a", claves: "decidir sirve no sirve cola siguiente", permiso: "escribir", atajo: "G Q" },
   { id: "calificados", etiqueta: "Leads calificados", icono: "UserCheck", href: "/ventas/o/candidatos?vista=calificados", grupo: "Ir a", claves: "aprobados buenos listos" },
@@ -109,7 +110,7 @@ export function PaletaComandos({ rol }: { rol: string }) {
       } else if (e.key === "g") {
         esperandoG = Date.now();
       } else if (esperandoG && Date.now() - esperandoG < 1200) {
-        const destino = { i: "/inicio", l: "/ventas/o/candidatos", c: "/ventas/p/calendario", ...(puede(rol, "escribir") ? { q: "/calificar" } : {}) }[e.key.toLowerCase()];
+        const destino = { i: "/inicio", m: "/machi", l: "/ventas/o/candidatos", c: "/ventas/p/calendario", ...(puede(rol, "escribir") ? { q: "/calificar" } : {}) }[e.key.toLowerCase()];
         esperandoG = 0;
         if (destino) ir(destino);
       }

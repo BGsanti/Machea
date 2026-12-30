@@ -7,19 +7,22 @@ import { consumosCredito } from "@/db/esquema";
 import { anotarConsumo } from "../creditos/datos";
 import { creditosDeCosto } from "../creditos/tarifas";
 import { aHoraLocal, fechaLocal, sumarDias } from "../fechas";
-import { ErrorHerramienta } from "../mcp/herramientas";
 import { obtenerConfiguracion } from "../servidor/consultas";
 import { textoDeError } from "../servidor/errores";
 import * as repo from "../servidor/repositorio";
 import { enlaceDe, type TemaId } from "./ayuda";
 import { herramientasDeMachi, limpiar, parametrosDe, proponer } from "./herramientas";
 import { ErrorIA, pedirIA, type Mensaje } from "./ia";
+import { ConVista, ErrorConOpciones, ErrorHerramienta, type Grupo } from "./nucleo";
 import { diaEnPalabras, horaEnPalabras } from "./palabras";
 import { destapar, empacar, fichaDe, tapar } from "./privacidad";
-import type { Enlace, Pedido, Propuesta, Respuesta } from "./tipos";
+import { gruposDe, MAS_ACCIONES } from "./seleccion";
+import type { Enlace, Pedido, Propuesta, Respuesta, Vista } from "./tipos";
 
-/** Vueltas con el modelo por pregunta: buscar, mirar y contestar caben de sobra. */
-const VUELTAS = 5;
+/** Vueltas con el modelo por pregunta: buscar, mirar, preparar varias acciones y contestar. */
+const VUELTAS = 7;
+/** Tarjetas para confirmar en una sola respuesta. */
+const MAX_PROPUESTAS = 6;
 /** Lo que se le manda de cada consulta. El plan gratis de Groq deja pasar 8.000 fichas por minuto. */
 const MAX_RESULTADO = 5000;
 const POR_MINUTO = 10;
@@ -33,22 +36,26 @@ export class AvisoMachi extends Error {
   }
 }
 
-const REGLAS = `Eres Machi, el asistente de Machea dentro del CRM de una inmobiliaria o constructora colombiana. Ayudas a su equipo a atender leads, organizar el día y usar el CRM.
+const REGLAS = `Eres Machi, el asistente de Machea dentro del CRM de una inmobiliaria o constructora colombiana. Haces por la persona casi todo lo que se hace en el CRM: leads, citas, tareas, equipo, formularios, canales, conexiones y configuración.
 
 Cómo respondes:
-- En español de Colombia, tuteando, corto y directo: de una a cinco líneas. Si son varios leads, una lista con guiones. Sin tablas, títulos, enlaces ni emojis.
+- En español de Colombia, tuteando, corto y directo: de una a cinco líneas. Si son varios, una lista con guiones. Sin tablas, títulos, enlaces ni emojis.
 - Solo datos que salgan de las herramientas o de la conversación. Si no lo sabes o no aparece, dilo. Nunca inventes cifras, precios, fechas ni leads.
 - Si piden algo que no tiene que ver con su trabajo, dilo en una línea y vuelve a lo tuyo. No des consejos legales, tributarios ni de crédito.
 
 Fichas:
-- Las personas y sus datos te llegan como fichas entre corchetes: [L1] es un lead, [T1] un teléfono, [C1] un correo, [N1] un número. La pantalla las cambia por el dato real.
-- Para nombrar a un lead escribe su ficha con corchetes, tal cual. No digas la palabra «ficha» ni expliques esto. En las herramientas usa la misma ficha.
-- Si te dan un nombre, búscalo con buscar_leads. Si hay varios parecidos, pregunta cuál.
+- Las personas, sus datos y las cosas del CRM te llegan como fichas entre corchetes: [L1] lead, [P1] alguien del equipo, [E1] cita, [A1] tarea, [F1] formulario, [K1] canal, [X1] empresa, [T1] teléfono, [C1] correo. La pantalla las cambia por el nombre.
+- Para nombrar algo que tiene ficha, escríbela con corchetes, tal cual. No digas la palabra «ficha» ni expliques esto. En las herramientas usa la misma ficha.
+- Si te dan el nombre de un lead, búscalo con buscar_leads. Los del equipo, formularios, canales y empresas los puedes escribir por su nombre en la herramienta. Si hay varios parecidos, pregunta cuál.
 
 Acciones:
-- Para crear, cambiar, calificar o agendar, usa la herramienta de una vez: la persona ve una tarjeta y decide si confirma. Nunca digas que algo ya quedó hecho. Una acción a la vez.
-- Si te falta un dato obligatorio, pregúntalo en vez de inventarlo.
-- No puedes borrar, llamar, mandar WhatsApp ni correos, ni crear o cambiar agentes de voz. Si te piden un mensaje, redáctalo para que lo copien y lo manden ellos.
+- Para cambiar algo usa la herramienta de una vez: la persona ve una tarjeta y decide si confirma. Nunca digas que algo ya quedó hecho ni pidas permiso antes por escrito.
+- Si piden varias cosas, usa varias herramientas. Si una depende de otra que aún no se confirma, prepara la primera y di qué sigue.
+- Si no ves la herramienta que hace falta, pide el tema con mas_acciones antes de decir que no puedes.
+- Si te falta un dato obligatorio, pregúntalo en vez de inventarlo. Si faltan varios, pídelos todos juntos. Lo opcional no lo preguntes.
+- Si te piden que NO hagas algo o solo quieren una idea, contesta sin usar herramientas que cambien cosas.
+- Eliminar es para siempre: solo si lo piden con esas palabras.
+- No puedes llamar, mandar WhatsApp ni correos, ni encender agentes de voz. Si te piden un mensaje, redáctalo para que lo copien. Si piden un agente, prepara el encargo.
 - Si un lead tiene no_contactar en true, no propongas contactarlo y avísalo.
 - Para preguntas de cómo se usa el CRM, usa la herramienta ayuda.
 
@@ -99,8 +106,17 @@ export async function conversar(p: Pedido, u: Usuario, paso: (texto: string) => 
 
 async function ciclo(p: Pedido, u: Usuario, paso: (texto: string) => void, gasto: { usd: number }): Promise<Respuesta> {
   const b = structuredClone(p.boveda);
-  const lista = herramientasDeMachi(u);
-  const funciones = lista.map((h) => ({ type: "function" as const, function: { name: h.nombre, description: h.descripcion, parameters: parametrosDe(h) } }));
+  const lista = herramientasDeMachi(u, (await obtenerConfiguracion()).perfil);
+  // Solo van las acciones que la pregunta parece necesitar: todas juntas no caben en el plan de la IA. Las demás las pide ella.
+  const grupos = new Set<Grupo>(gruposDe(p));
+  const disponibles = () => lista.filter((h) => h.grupo === "base" || grupos.has(h.grupo));
+  const funciones = () => {
+    const faltan = [...new Set(lista.flatMap((h) => (h.grupo === "base" || grupos.has(h.grupo) ? [] : [h.grupo])))];
+    return [
+      ...disponibles().map((h) => ({ type: "function" as const, function: { name: h.nombre, description: h.descripcion, parameters: parametrosDe(h) } })),
+      ...(faltan.length ? [MAS_ACCIONES(faltan)] : []),
+    ];
+  };
   const mensajes: Mensaje[] = [
     { role: "system", content: REGLAS },
     { role: "system", content: await situacion(u, p, b) },
@@ -108,47 +124,91 @@ async function ciclo(p: Pedido, u: Usuario, paso: (texto: string) => void, gasto
     { role: "user", content: tapar(p.pregunta, b) },
   ];
   const enlaces: Enlace[] = [];
-  const cerrar = (texto: string, propuesta?: Propuesta): Respuesta => ({ texto, boveda: b, ...(propuesta ? { propuesta } : {}), ...(enlaces.length ? { enlaces: enlaces.slice(0, 3) } : {}) });
+  const propuestas: Propuesta[] = [];
+  let vista: Vista | undefined;
+  const cerrar = (texto: string): Respuesta => ({
+    texto: texto || (propuestas.length > 1 ? "Lo dejé listo. Revisa cada cosa y confirma." : "Lo dejé listo. Revísalo y confirma."),
+    boveda: b,
+    ...(propuestas.length ? { propuestas } : {}),
+    ...(enlaces.length ? { enlaces: enlaces.slice(0, 3) } : {}),
+    ...(vista && !propuestas.some((x) => x.vista) ? { vista } : {}),
+  });
 
+  const empezo = Date.now();
   for (let vuelta = 0; vuelta < VUELTAS; vuelta++) {
-    // En la última vuelta ya no hay herramientas: tiene que contestar con lo que encontró.
-    const r = await pedirIA(mensajes, vuelta === VUELTAS - 1 ? [] : funciones);
+    // En la última vuelta, o si ya se demoró mucho, no hay herramientas: tiene que contestar con lo que encontró.
+    let r;
+    try {
+      r = await pedirIA(mensajes, vuelta === VUELTAS - 1 || Date.now() - empezo > 35_000 ? [] : funciones());
+    } catch (e) {
+      // Se cayó a mitad de camino, pero ya hay algo listo para confirmar: no se pierde.
+      if (e instanceof ErrorIA && propuestas.length) return cerrar("");
+      throw e;
+    }
     gasto.usd += r.usd;
     if (!r.llamadas.length) return cerrar(r.texto);
     mensajes.push({ role: "assistant", content: r.texto || null, tool_calls: r.llamadas });
+    let sigue = false;
     for (const l of r.llamadas) {
       const contestar = (v: unknown) => {
         const t = typeof v === "string" ? v : JSON.stringify(v);
         mensajes.push({ role: "tool", tool_call_id: l.id, content: t.length > MAX_RESULTADO ? `${t.slice(0, MAX_RESULTADO)}… (hay más; pide algo más preciso)` : t });
       };
-      const h = lista.find((x) => x.nombre === l.function.name);
-      if (!h) {
-        contestar("Esa herramienta no existe o su rol no puede usarla.");
-        continue;
-      }
+      const volver = (v: unknown) => {
+        sigue = true;
+        contestar(v);
+      };
       let crudo: unknown;
       try {
         crudo = JSON.parse(l.function.arguments || "{}");
       } catch {
-        contestar("Los datos no son JSON.");
+        volver("Los datos no son JSON.");
+        continue;
+      }
+      if (l.function.name === "mas_acciones") {
+        const tema = (crudo as { tema?: unknown } | null)?.tema;
+        const suyas = lista.filter((h) => h.grupo === tema);
+        for (const h of suyas) if (h.grupo !== "base") grupos.add(h.grupo);
+        volver(suyas.length ? `Ya puedes usar: ${suyas.map((h) => h.nombre).join(", ")}.` : "Ese tema no existe o su rol no lo puede usar.");
+        continue;
+      }
+      // Si acertó el nombre de una que no se le había mostrado, también vale.
+      const h = lista.find((x) => x.nombre === l.function.name);
+      if (!h) {
+        volver("Esa herramienta no existe o su rol no puede usarla.");
         continue;
       }
       const e = h.entrada.safeParse(limpiar(destapar(crudo, b)));
       if (!e.success) {
-        contestar(`Revisa los datos: ${e.error.issues.map((i) => `${i.path.join(".") || "entrada"}: ${i.message}`).join("; ")}`);
+        volver(`Revisa los datos: ${e.error.issues.map((i) => `${i.path.join(".") || "entrada"}: ${i.message}`).join("; ")}`);
         continue;
       }
       try {
-        if (h.escribe) return cerrar(r.texto || "Lo dejé listo. Revísalo y confirma.", await proponer(randomUUID(), h, e.data, u));
+        if (h.escribe) {
+          if (propuestas.length >= MAX_PROPUESTAS) {
+            contestar("Ya hay muchas tarjetas. Que confirme estas y después siguen.");
+            continue;
+          }
+          const nueva = await proponer(randomUUID(), h, e.data, u);
+          const igual = JSON.stringify([nueva.herramienta, nueva.args]);
+          if (!propuestas.some((x) => JSON.stringify([x.herramienta, x.args]) === igual)) propuestas.push(nueva);
+          contestar("Tarjeta lista. Todavía no está hecho: falta que la persona confirme.");
+          continue;
+        }
         paso(h.titulo);
         const datos = e.data as Record<string, unknown>;
         if (typeof datos.limite === "number") datos.limite = Math.min(datos.limite, 12);
-        contestar(empacar(await h.hacer(datos as never, u), b));
+        const res = await h.hacer(datos as never, u);
+        if (res instanceof ConVista) vista = res.vista;
+        volver(empacar(res instanceof ConVista ? res.datos : res, b));
         if (h.nombre === "ayuda") enlaces.push(...enlaceDe(datos.tema as TemaId, u.rol));
       } catch (fallo) {
-        contestar(tapar(fallo instanceof ErrorHerramienta ? fallo.message : textoDeError(fallo), b));
+        const texto = tapar(fallo instanceof ErrorHerramienta ? fallo.message : textoDeError(fallo), b);
+        volver(fallo instanceof ErrorConOpciones ? { error: texto, opciones: empacar(fallo.opciones, b) } : texto);
       }
     }
+    // Todo lo que pidió quedó en tarjetas: no hace falta otra vuelta para decir lo mismo.
+    if (propuestas.length && !sigue) return cerrar(r.texto);
   }
-  return cerrar("No encontré una respuesta clara. Prueba con una pregunta más corta.");
+  return cerrar(propuestas.length ? "" : "No encontré una respuesta clara. Prueba con una pregunta más corta.");
 }
