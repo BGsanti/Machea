@@ -5,6 +5,7 @@ import { bd } from "@/db/cliente";
 import { empresaActual } from "@/db/empresa";
 import { candidatos, casos, eventos, formularios, oportunidades, tareas } from "@/db/esquema";
 import { puede, soloVeLoSuyo } from "@/auth/permisos";
+import { whatsappDeTareas } from "../automatizaciones/referidos";
 import type { Usuario } from "@/auth/sesion";
 import { Tarjeta } from "@/ui/basicos";
 import { Icono, IconoObjeto } from "@/ui/icono";
@@ -73,6 +74,8 @@ export async function PaginaInicio({ usuario, app, parametros = {} }: { usuario:
       .orderBy(eventos.inicio)
       .limit(50),
   ]);
+
+  const whatsappHoy = await whatsappDeTareas(empresaId, tareasHoy.map((t) => t.id));
 
   // Solo pasos que llevan a una sección con botón en la barra: formularios, leads, citas y las tareas del día.
   const paso = {
@@ -148,7 +151,7 @@ export async function PaginaInicio({ usuario, app, parametros = {} }: { usuario:
           <ListaParaHoy
             hoy={hoy}
             calientes={[]}
-            tareas={tareasHoy.map((t) => ({ id: t.id, asunto: t.asunto, fechaVencimiento: t.fechaVencimiento, prioridad: t.prioridad }))}
+            tareas={tareasHoy.map((t) => ({ id: t.id, asunto: t.asunto, fechaVencimiento: t.fechaVencimiento, prioridad: t.prioridad, whatsapp: whatsappHoy[t.id] }))}
           />
         </Tarjeta>
 
