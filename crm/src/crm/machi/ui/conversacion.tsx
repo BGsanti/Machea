@@ -106,7 +106,7 @@ function DeMachi({ m, boveda, alVer }: { m: Mensaje; boveda: Boveda; alVer: (v: 
       <div className="mt-2 flex flex-wrap items-center gap-2 empty:hidden">
         {m.vista ? (
           <button type="button" onClick={() => alVer(m.vista!)} className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700 hover:border-slate-300 hover:bg-slate-50">
-            <Icono nombre="Eye" className="size-3.5" /> {{ formulario: "Ver el formulario", dia: "Ver el día", documento: "Ver el documento" }[m.vista.tipo]}
+            <Icono nombre="Eye" className="size-3.5" /> {VER_VISTA[m.vista.tipo]}
           </button>
         ) : null}
         {m.copiar ? (
@@ -132,12 +132,17 @@ function DeMachi({ m, boveda, alVer }: { m: Mensaje; boveda: Boveda; alVer: (v: 
   );
 }
 
+const VER_VISTA: Record<Vista["tipo"], string> = { formulario: "Ver el formulario", dia: "Ver el día", documento: "Ver el documento", pantalla: "Abrir la pantalla", llamadas: "Abrir la lista", reporte: "Ver el reporte", flujo: "Ver cómo funciona", mensaje: "Ver el mensaje", pasos: "Ver los pasos" };
+
 const RUTA_COSA: Partial<Record<LetraCosa, (id: string) => string>> = {
   F: (id) => `/formularios/${id}`,
   E: (id) => `/ventas/o/eventos/${id}`,
   A: (id) => `/ventas/o/tareas/${id}`,
   K: () => "/canales",
   X: () => "/prospeccion",
+  U: (id) => `/automatizacion/p/flujo?id=${id}`,
+  R: () => "/ventas/p/analisis",
+  Y: (id) => `/ventas/o/proyectos/${id}`,
 };
 
 /** Párrafos y listas con guiones; nada de HTML ni de enlaces que no sean de algo del CRM. */

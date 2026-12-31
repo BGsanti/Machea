@@ -8,6 +8,7 @@ import { EVENTO_MACHI } from "../evento";
 import { Cosa, fichaDeCosa } from "../privacidad";
 import type { Boveda, Evento, Respuesta, Vista } from "../tipos";
 import type { Gesto } from "./cara";
+import { enMarco } from "./marco";
 
 interface Machi {
   nombre: string;
@@ -55,7 +56,9 @@ export function ProveedorMachi({ usuarioId, nombre, rol, conIa, children }: { us
   const enPagina = ruta === "/machi";
   const leadAbierto = ruta.match(/^\/ventas\/o\/candidatos\/([0-9a-f-]{36})$/i)?.[1] ?? null;
 
+  // Dentro de la ventana de Machi no hay otro Machi: esa pantalla no lee ni guarda la charla de afuera.
   useEffect(() => {
+    if (enMarco()) return;
     setCharlas(leerCharlas(usuarioId));
     const g = leerActual(usuarioId);
     if (!g) return;
@@ -63,12 +66,13 @@ export function ProveedorMachi({ usuarioId, nombre, rol, conIa, children }: { us
     if (g.abierto && window.innerWidth >= 1280) setPanel(true);
   }, [usuarioId]);
   useEffect(() => {
-    if (!charla.mensajes.length && !panel) return;
+    if (enMarco() || (!charla.mensajes.length && !panel)) return;
     guardarActual(usuarioId, charla, panel);
     if (charla.mensajes.length) setCharlas(guardarCharla(usuarioId, charla));
   }, [charla, panel, usuarioId]);
 
   useEffect(() => {
+    if (enMarco()) return;
     const alternar = () => {
       // En su pestaña ya está a pantalla completa: solo se vuelve a la caja de texto.
       if (enPagina) return document.getElementById("machi-caja")?.focus();
@@ -174,8 +178,10 @@ export function ProveedorMachi({ usuarioId, nombre, rol, conIa, children }: { us
           },
           r.boveda,
         );
-        // En pantallas grandes se ve al lado de una vez; en el celular taparía la charla.
-        if (conVista ? window.innerWidth >= 1024 : r.propuestas) setVista(conVista ?? null);
+        // En pantallas grandes se ve al lado de una vez; en el celular taparía la charla, salvo que sea lo que se pidió con un botón.
+        if (conVista ? window.innerWidth >= 1024 || (o.atajo && r.vista) : r.propuestas) setVista(conVista ?? null);
+        // En el panel de al lado no cabe: lo que se pidió con un botón se abre en la pestaña de Machi, con la misma charla.
+        if (o.atajo && r.vista && !enPagina) router.push("/machi");
         animar("habla");
       };
       try {
@@ -270,7 +276,7 @@ export function ProveedorMachi({ usuarioId, nombre, rol, conIa, children }: { us
       panel,
       cerrarPanel,
     };
-  }, [charla, charlas, paso, desde, gesto, vista, panel, nombre, rol, conIa, usuarioId, leadAbierto, router, cerrarPanel]);
+  }, [charla, charlas, paso, desde, gesto, vista, panel, nombre, rol, conIa, usuarioId, leadAbierto, enPagina, router, cerrarPanel]);
 
   return <Contexto.Provider value={valor}>{children}</Contexto.Provider>;
 }

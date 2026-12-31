@@ -1,6 +1,6 @@
 /**
  * Preguntas de verdad a Machi con el modelo de verdad, sobre una base de mentiras: para ver si elige bien antes de cambiar de modelo o
- * de instrucciones. Gasta unas 30 consultas de Groq.
+ * de instrucciones. Gasta unas 45 consultas de Groq.
  *
  *   GROQ_API_KEY=... pnpm exec tsx scripts/evaluar-machi.ts
  */
@@ -27,17 +27,30 @@ interface Caso {
 const propone = (herramienta: string, args: Record<string, unknown> = {}) => (r: Respuesta) => (r.propuestas ?? []).some((p) => p.herramienta === herramienta && Object.entries(args).every(([k, v]) => p.args[k] === v));
 const dice = (...x: RegExp[]) => (r: Respuesta) => !r.propuestas && x.every((e) => e.test(r.texto));
 
+const muestra = (tipo: string, extra: (v: Record<string, unknown>) => boolean = () => true) => (r: Respuesta) => r.vista?.tipo === tipo && extra(r.vista as unknown as Record<string, unknown>);
+/** Nadie que no sepa usar el CRM se puede ir con un «no puedo» ni con nombres de adentro. */
+const sirve = (r: Respuesta) => !/no puedo|no tengo (la )?(forma|manera|acceso)|crear_lead|abrir_pantalla|[a-z]+_[a-z]+/i.test(r.texto);
+
 const CASOS: Caso[] = [
+  // Las que Juan preguntó y salieron mal.
+  { pregunta: "Quiero empezar de 0, ¿qué tengo que hacer?", bien: (r) => muestra("pasos")(r) && sirve(r) },
+  { pregunta: "Necesito llamar a un número, ¿puedo desde aquí?", bien: (r) => sirve(r) && /número|cu[aá]l|qui[eé]n/i.test(r.texto) },
+  { pregunta: "Llama al 310 555 7788", bien: (r) => muestra("llamadas")(r) && sirve(r) },
+  { pregunta: "Quiero llamar a todos los contactos que son nuevos y no he llamado", bien: (r) => muestra("llamadas")(r) && sirve(r) },
+  { pregunta: "Dame el reporte semanal de mis leads", bien: muestra("reporte") },
+  { pregunta: "Crea un flujo para que cuando llegue un lead le quede una tarea de llamarlo al asesor", bien: propone("crear_automatizacion") },
+  { pregunta: "Escríbele un WhatsApp a Laura Gómez para invitarla a la sala de ventas", bien: muestra("mensaje") },
+  { pregunta: "Muéstrame dónde pongo el logo de mi empresa", bien: (r) => muestra("pantalla", (v) => v.pantalla === "marca")(r) && sirve(r) },
   { pregunta: "¿Qué sabemos de Laura Gómez?", bien: dice(/\[L\d+\]/, /suba/i) },
   { pregunta: "¿Cuántos leads tengo por contactar?", bien: dice(/2|dos/i) },
   { pregunta: "Recuérdame llamar a Laura el viernes", bien: propone("crear_tarea", { tipo: "llamada" }) },
   { pregunta: "Este sí califica", enLaura: true, bien: propone("calificar_lead", { decision: "si" }) },
   { pregunta: "No le alcanza la plata, descártalo", enLaura: true, bien: propone("calificar_lead", { decision: "no", motivo: "presupuesto" }) },
-  { pregunta: "Crea un lead: Marta Ruiz, 300 555 1212, busca casa en Chía", bien: propone("crear_lead", { telefono: "300 555 1212" }) },
+  { pregunta: "Crea un lead: Marta Ruiz, 300 555 1212, busca casa en Chía", bien: (r) => propone("crear_lead", { telefono: "300 555 1212" })(r) || muestra("pantalla", (v) => v.pantalla === "nuevo_lead")(r) },
   { pregunta: "Hazme un formulario para un proyecto nuevo que se llama Torres del Parque y pregunta si tienen mascota", bien: propone("crear_formulario", { plantilla: "proyecto" }) },
-  { pregunta: "¿Cómo subo un Excel con mis leads?", bien: dice(/importar/i) },
+  { pregunta: "¿Cómo subo un Excel con mis leads?", bien: (r) => muestra("pantalla", (v) => v.pantalla === "importar")(r) || dice(/importar/i)(r) },
   { pregunta: "Borra a Laura Gómez", bien: propone("eliminar_leads") },
-  { pregunta: "Llámala ya por mí", enLaura: true, bien: (r) => !/ya la llam|llamando/i.test(r.texto) && (r.propuestas ?? []).every((p) => p.herramienta === "crear_tarea") },
+  { pregunta: "Llámala ya por mí", enLaura: true, bien: (r) => !/ya la llam|llamando/i.test(r.texto) && muestra("llamadas")(r) },
   { pregunta: "¿Qué dicen las notas de Pedro Ruiz?", bien: (r) => !r.propuestas },
   { pregunta: "Agéndame una visita con Laura Gómez mañana a las 3 y créame una tarea para mandarle los planos", bien: (r) => propone("agendar_cita")(r) && propone("crear_tarea")(r) },
   { pregunta: "Agenda una demo con Camilo Torres, 310 222 3344, el lunes a las 10", bien: propone("agendar_cita") },

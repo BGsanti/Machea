@@ -12,7 +12,7 @@ import type { Enlace, Propuesta, Vista } from "./tipos";
 /** Las piezas con las que se arma cada acción de Machi. */
 
 /** De qué trata cada acción. A la IA le van siempre las de «base»; las demás, solo si la pregunta las necesita (seleccion.ts). */
-export const GRUPOS = ["leads", "agenda", "equipo", "formularios", "canales", "conexiones", "cuenta", "prospeccion", "agentes"] as const;
+export const GRUPOS = ["leads", "agenda", "equipo", "formularios", "canales", "conexiones", "cuenta", "prospeccion", "agentes", "llamadas", "reportes", "automatizaciones", "proyectos"] as const;
 export type Grupo = (typeof GRUPOS)[number];
 
 export type Tarjeta = Partial<Omit<Propuesta, "id" | "herramienta" | "lineas">> & { lineas: Propuesta["lineas"] };

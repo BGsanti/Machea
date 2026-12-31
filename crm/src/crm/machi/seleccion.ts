@@ -17,8 +17,12 @@ const PALABRAS: Record<Grupo, RegExp> = {
   cuenta: /\b(credito\w*|consumo|plan|tope|configur\w*|moneda|impuesto|nombre de la empresa|ajustes)\b/,
   prospeccion: /\b(prospec\w*|empresas?|constructoras?|inmobiliarias?|linkedin|camila|en frio|contactar)\b/,
   agentes: /\b(agentes?|voz|guion|bot|robot|whatsapp automatico|llamadas automaticas)\b/,
+  llamadas: /\b(llam\w*|telefon\w*|marca(r|le)?|contest\w*|contactad\w*|sin contactar|whatsapp|mensaje\w*|correo|escrib\w*|redact\w*|historial|hablo|hablamos|converti\w*|compro|cerro|ya es cliente)\b/,
+  reportes: /\b(reporte\w*|informe\w*|grafic\w*|estadistic\w*|metric\w*|indicador\w*|numeros|resultados|como (vamos|va el mes|va la semana)|semanal|mensual|cuantos|cuantas|compar\w*)\b/,
+  automatizaciones: /\b(flujos?|automatiz\w*|automatic\w*|cada vez que|siempre que|cuando (llegue|entre|un lead|alguien|cambie)|regla\w*|avis(ame|e|en|ar) (cuando|si))\b/,
+  proyectos: /\b(proyectos?|catalogo|unidades|precio\w*|torre\w*|logo|marca|colores?|empezar|comenzar|puesta en marcha|mi numero|configurar todo)\b/,
 };
-const GRUPO_DE_FICHA: Partial<Record<string, Grupo>> = { P: "equipo", F: "formularios", K: "canales", G: "canales", E: "agenda", A: "agenda", X: "prospeccion", Z: "conexiones", I: "equipo" };
+const GRUPO_DE_FICHA: Partial<Record<string, Grupo>> = { P: "equipo", F: "formularios", K: "canales", G: "canales", E: "agenda", A: "agenda", X: "prospeccion", Z: "conexiones", I: "equipo", U: "automatizaciones", R: "reportes", Y: "proyectos" };
 
 export function gruposDe(p: Pick<Pedido, "pregunta" | "historial">): Grupo[] {
   // La pregunta y lo último que se habló: «sí, publícalo» solo se entiende con lo anterior.
@@ -40,6 +44,10 @@ const DE_QUE: Record<Grupo, string> = {
   cuenta: "créditos y configuración de la empresa",
   prospeccion: "las empresas de Prospección",
   agentes: "preparar el encargo de un agente de voz o WhatsApp",
+  llamadas: "armar la lista para llamar, anotar cómo salió una llamada, historial de un lead, redactar un mensaje y pasar un lead a cliente",
+  reportes: "reporte de la semana o del mes, gráficas e informes guardados",
+  automatizaciones: "ver, crear, encender o apagar flujos automáticos",
+  proyectos: "proyectos, colores de la marca y número de la empresa",
 };
 export const MAS_ACCIONES = (faltan: Grupo[]): Funcion => ({
   type: "function",

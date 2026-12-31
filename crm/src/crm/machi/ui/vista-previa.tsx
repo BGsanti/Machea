@@ -6,10 +6,15 @@ import { FormularioPublico } from "@/crm/formularios/ui/formulario-publico";
 import { Boton } from "@/ui/boton";
 import { Icono } from "@/ui/icono";
 import { diaEnPalabras, horaEnPalabras } from "../palabras";
+import { pantallaDe } from "../pantallas";
 import type { Vista } from "../tipos";
 import { copiar } from "./conversacion";
+import { Llamadas } from "./llamadas";
+import { Ventana } from "./ventana";
+import { Flujo, MensajeListo, Pasos, Reporte, reporteEnTexto } from "./vistas";
 
-const TITULO: Record<Vista["tipo"], string> = { formulario: "Así se ve el formulario", dia: "Así queda el día", documento: "Encargo para Machea" };
+const TITULO: Record<Exclude<Vista["tipo"], "pantalla" | "llamadas">, string> = { formulario: "Así se ve el formulario", dia: "Así queda el día", documento: "Encargo para Machea", reporte: "Reporte", flujo: "Así funciona", mensaje: "Mensaje listo", pasos: "Paso a paso" };
+const tituloDe = (v: Vista) => (v.tipo === "pantalla" ? pantallaDe(v.pantalla).titulo : v.tipo === "llamadas" ? v.titulo : TITULO[v.tipo]);
 
 /** Lo que Machi está preparando, al lado de la charla. En el celular, encima. */
 export function VistaPrevia({ vista, alCerrar }: { vista: Vista; alCerrar: () => void }) {
@@ -20,12 +25,17 @@ export function VistaPrevia({ vista, alCerrar }: { vista: Vista; alCerrar: () =>
     return () => window.removeEventListener("keydown", tecla);
   }, [alCerrar]);
   return (
-    <section aria-label={TITULO[vista.tipo]} className={clsx("animate-entra-lado flex min-h-0 flex-col bg-white max-lg:fixed max-lg:inset-0 max-lg:z-50 lg:border-l lg:border-slate-200", completa ? "lg:flex-1" : "lg:w-[52%] lg:shrink-0")} data-completa={completa || undefined}>
+    <section aria-label={tituloDe(vista)} className={clsx("animate-entra-lado flex min-h-0 flex-col bg-white max-lg:fixed max-lg:inset-0 max-lg:z-50 lg:border-l lg:border-slate-200", completa ? "lg:flex-1" : "lg:w-[52%] lg:shrink-0")} data-completa={completa || undefined}>
       <div className="flex h-12 shrink-0 items-center gap-1 border-b border-slate-200 px-4">
-        <h3 className="min-w-0 flex-1 truncate text-sm font-semibold text-slate-800">{TITULO[vista.tipo]}</h3>
+        <h3 className="min-w-0 flex-1 truncate text-sm font-semibold text-slate-800">{tituloDe(vista)}</h3>
         {vista.tipo === "documento" ? (
           <Boton tamano="sm" icono="Copy" onClick={() => copiar([vista.titulo, ...vista.secciones.map((s) => `${s.titulo.toUpperCase()}\n${s.texto}`)].join("\n\n"))}>
             Copiar todo
+          </Boton>
+        ) : null}
+        {vista.tipo === "reporte" ? (
+          <Boton tamano="sm" icono="Copy" onClick={() => copiar(reporteEnTexto(vista))}>
+            Copiar
           </Boton>
         ) : null}
         <button type="button" onClick={() => setCompleta(!completa)} aria-label={completa ? "Ver al lado de la charla" : "Ver a pantalla completa"} title={completa ? "Achicar" : "Agrandar"} className="rounded-full p-2 text-slate-500 hover:bg-slate-100 max-lg:hidden">
@@ -35,6 +45,9 @@ export function VistaPrevia({ vista, alCerrar }: { vista: Vista; alCerrar: () =>
           <Icono nombre="X" className="size-5" />
         </button>
       </div>
+      {vista.tipo === "pantalla" ? (
+        <Ventana key={JSON.stringify(vista)} vista={vista} alCerrar={alCerrar} />
+      ) : (
       <div className="desplazable min-h-0 flex-1 overflow-y-auto bg-slate-50 p-4 sm:p-6">
         <div className="mx-auto max-w-xl">
           {vista.tipo === "formulario" ? (
@@ -43,6 +56,16 @@ export function VistaPrevia({ vista, alCerrar }: { vista: Vista; alCerrar: () =>
             </div>
           ) : vista.tipo === "dia" ? (
             <Dia vista={vista} />
+          ) : vista.tipo === "llamadas" ? (
+            <Llamadas vista={vista} />
+          ) : vista.tipo === "reporte" ? (
+            <Reporte vista={vista} />
+          ) : vista.tipo === "flujo" ? (
+            <Flujo vista={vista} />
+          ) : vista.tipo === "mensaje" ? (
+            <MensajeListo key={vista.texto} vista={vista} />
+          ) : vista.tipo === "pasos" ? (
+            <Pasos vista={vista} />
           ) : (
             <article className="rounded-2xl border border-slate-200 bg-white p-6 text-sm text-slate-700">
               <h4 className="text-lg font-semibold text-slate-800">{vista.titulo}</h4>
@@ -57,6 +80,7 @@ export function VistaPrevia({ vista, alCerrar }: { vista: Vista; alCerrar: () =>
           )}
         </div>
       </div>
+      )}
     </section>
   );
 }

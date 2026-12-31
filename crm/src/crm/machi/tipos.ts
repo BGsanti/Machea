@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { ConfigFormulario } from "../formularios/tipos";
+import type { PantallaId } from "./pantallas";
 
 /**
  * Lo que va y viene entre Machi y el servidor.
@@ -9,15 +10,16 @@ import type { ConfigFormulario } from "../formularios/tipos";
  * contra sus permisos en el servidor antes de usarse.
  *
  * L: leads · T, C, N: teléfonos, correos y números · P: personas del equipo · F: formularios · K: canales · E: citas · A: tareas ·
- * X: empresas de Prospección · I: invitaciones · G: inversiones · Z: conexiones con otro CRM.
+ * X: empresas de Prospección · I: invitaciones · G: inversiones · Z: conexiones con otro CRM · U: automatizaciones · R: informes ·
+ * Y: proyectos.
  */
-export const LETRAS_COSA = "PFKEAXIGZ";
-export type LetraCosa = "P" | "F" | "K" | "E" | "A" | "X" | "I" | "G" | "Z";
+export const LETRAS_COSA = "PFKEAXIGZURY";
+export type LetraCosa = "P" | "F" | "K" | "E" | "A" | "X" | "I" | "G" | "Z" | "U" | "R" | "Y";
 
 export const esquemaBoveda = z.object({
   leads: z.record(z.string().regex(/^L\d{1,3}$/), z.object({ id: z.uuid(), nombre: z.string().max(200) })),
   datos: z.record(z.string().regex(/^[TCN]\d{1,3}$/), z.string().max(200)),
-  cosas: z.record(z.string().regex(/^[PFKEAXIGZ]\d{1,3}$/), z.object({ id: z.string().min(1).max(100), nombre: z.string().max(200) })).default({}),
+  cosas: z.record(z.string().regex(/^[PFKEAXIGZURY]\d{1,3}$/), z.object({ id: z.string().min(1).max(100), nombre: z.string().max(200) })).default({}),
 });
 export type Boveda = z.infer<typeof esquemaBoveda>;
 export const bovedaVacia = (): Boveda => ({ leads: {}, datos: {}, cosas: {} });
@@ -34,11 +36,34 @@ export type Pedido = z.infer<typeof esquemaPedido>;
 
 export const esquemaPropuesta = z.object({ id: z.uuid(), herramienta: z.string().max(60), args: z.record(z.string(), z.unknown()), acepto: z.boolean().optional() });
 
-/** Lo que se muestra al lado de la charla antes de confirmar. */
+/** Alguien a quien llamar. El teléfono va directo del CRM a la pantalla: la IA no lo ve. Sin `id` es un número suelto. */
+export interface PorLlamar {
+  id: string | null;
+  nombre: string;
+  telefono: string;
+  detalle?: string;
+  mensaje?: string;
+}
+
+/** Lo que se muestra al lado de la charla. */
 export type Vista =
   | { tipo: "formulario"; nombre: string; config: ConfigFormulario; catalogo: string[] }
   | { tipo: "dia"; fecha: string; citas: { asunto: string; inicio: string; fin: string; nueva?: boolean }[] }
-  | { tipo: "documento"; titulo: string; nota?: string; secciones: { titulo: string; texto: string }[] };
+  | { tipo: "documento"; titulo: string; nota?: string; secciones: { titulo: string; texto: string }[] }
+  /** Una pantalla del CRM abierta ahí mismo: Machi señala qué tocar y llena lo que ya sabe (pantallas.ts). */
+  | { tipo: "pantalla"; pantalla: PantallaId; ruta: string; llenar?: Record<string, string>; /** Se abrió desde los primeros pasos: al terminar se vuelve a ellos. */ deLosPasos?: boolean }
+  | { tipo: "llamadas"; titulo: string; total: number; gente: PorLlamar[]; soloLectura?: boolean }
+  | {
+      tipo: "reporte";
+      titulo: string;
+      periodo: string;
+      cifras: { etiqueta: string; valor: string; antes?: string; sube?: boolean | null }[];
+      graficas: { titulo: string; tipo: "barras" | "columnas" | "linea" | "anillo"; esMoneda?: boolean; datos: { etiqueta: string; valor: number }[] }[];
+      tabla?: { columnas: string[]; filas: string[][] };
+    }
+  | { tipo: "flujo"; nombre: string; cuando: string; condiciones: string[]; acciones: string[]; activo: boolean }
+  | { tipo: "mensaje"; para: string; canal: "whatsapp" | "correo"; asunto?: string; texto: string; destino: string }
+  | { tipo: "pasos"; titulo: string; pasos: { titulo: string; texto: string; hecho: boolean; pide?: string; atajo?: string; pantalla?: PantallaId }[] };
 
 /** Algo que Machi quiere hacer. No pasa nada hasta que la persona toque «Confirmar». */
 export interface Propuesta extends Omit<z.infer<typeof esquemaPropuesta>, "acepto"> {
