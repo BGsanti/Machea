@@ -11,7 +11,8 @@
  * Sin ninguna clave Machi sigue abriendo, con sus botones y la ayuda, que no necesitan IA.
  */
 const PLAZO_MS = 20_000;
-const MAX_FICHAS = 1200;
+/** Lo que se aparta para la respuesta también cuenta para el tope. Solo los formularios y los encargos de agente son largos. */
+const fichasDe = (f: Funcion[]) => (f.some((x) => ["preparar_agente", "crear_formulario"].includes(x.function.name)) ? 1200 : 700);
 /** Si todos están al tope pero uno vuelve ya, se espera en vez de fallar. */
 const ESPERA_MAX_MS = 8_000;
 /** Pasado esto no se prueba otro: la función de Vercel dura 60 segundos. */
@@ -134,7 +135,7 @@ async function preguntar(ruta: Ruta, mensajes: Mensaje[], funciones: Funcion[], 
       const r = await llamar(ruta.url, {
         method: "POST",
         headers: { "content-type": "application/json", authorization: `Bearer ${ruta.clave}` },
-        body: JSON.stringify({ model: ruta.modelo, messages: mensajes, ...(funciones.length ? { tools: funciones, tool_choice: "auto" } : {}), max_completion_tokens: MAX_FICHAS, ...ruta.extra }),
+        body: JSON.stringify({ model: ruta.modelo, messages: mensajes, ...(funciones.length ? { tools: funciones, tool_choice: "auto" } : {}), max_completion_tokens: fichasDe(funciones), ...ruta.extra }),
         signal: AbortSignal.timeout(PLAZO_MS),
         cache: "no-store",
       });

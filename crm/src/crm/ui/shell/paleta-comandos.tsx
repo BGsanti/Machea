@@ -95,6 +95,12 @@ export function PaletaComandos({ rol }: { rol: string }) {
         return;
       }
       if (e.metaKey || e.ctrlKey || e.altKey || escribiendo || document.querySelector("[role=dialog]")) return;
+      // En la charla con Machi una letra suelta es el comienzo de una pregunta, no un atajo: se pone el cursor y cae en su caja.
+      const caja = /\/machi$/.test(window.location.pathname) ? document.querySelector<HTMLTextAreaElement>('textarea[aria-label="Escríbele a Machi"]') : null;
+      if (caja && e.key.length === 1 && e.key !== " ") {
+        caja.focus();
+        return;
+      }
       if (e.key === "/") {
         e.preventDefault();
         setAbierta(true);
