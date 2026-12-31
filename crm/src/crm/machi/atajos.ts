@@ -9,7 +9,7 @@ import { reporteDe } from "./herramientas/reportes";
 import { buscarAyuda, enlaceDe, temaDe, TEMAS, type TemaId } from "./ayuda";
 import { cuando, espera, horaEnPalabras } from "./palabras";
 import { IDS_PANTALLA, pantallaDe, type PantallaId } from "./pantallas";
-import { primerosPasos } from "./primeros-pasos";
+import { primerosPasos, textoDePasos } from "./primeros-pasos";
 import { fichaDe, tapar } from "./privacidad";
 import type { Boveda, Respuesta } from "./tipos";
 
@@ -60,9 +60,7 @@ export async function responderAtajo(id: AtajoId, u: Usuario, previa: Boveda): P
   }
   if (id === "empezar") {
     const v = await primerosPasos(u);
-    const falta = v.pasos.filter((p) => !p.hecho);
-    const listos = v.pasos.length - falta.length;
-    return { texto: `${listos ? `Ya tienes ${listos} de ${v.pasos.length} pasos listos. ` : "Empecemos por el principio. "}${falta[0] ? `Lo que sigue: **${falta[0].titulo}**. ${falta[0].texto} Toca «Hagámoslo» y lo hacemos juntos.` : ""}`, boveda: b, vista: v };
+    return { texto: textoDePasos(v), boveda: b, vista: v };
   }
   if (id === "flujo") {
     const h = herramientasDeMachi(u).find((x) => x.nombre === "crear_automatizacion");

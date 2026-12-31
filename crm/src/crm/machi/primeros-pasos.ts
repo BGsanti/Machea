@@ -35,3 +35,10 @@ export async function primerosPasos(u: Usuario): Promise<Pasos> {
   ];
   return { tipo: "pasos", titulo: "Por dónde empezar", pasos: pasos.filter((x) => x !== false) };
 }
+
+/** Lo que se dice al mostrarlos: solo el que sigue, no la lista entera. */
+export function textoDePasos(v: Pasos): string {
+  const falta = v.pasos.filter((p) => !p.hecho);
+  const listos = v.pasos.length - falta.length;
+  return `${listos ? `Ya tienes ${listos} de ${v.pasos.length} pasos listos. ` : "Empecemos por el principio. "}${falta[0] ? `Lo que sigue: **${falta[0].titulo}**. ${falta[0].texto} Toca «Hagámoslo» y lo hacemos juntos.` : ""}`;
+}

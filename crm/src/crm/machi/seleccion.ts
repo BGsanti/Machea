@@ -49,11 +49,12 @@ const DE_QUE: Record<Grupo, string> = {
   automatizaciones: "ver, crear, encender o apagar flujos automáticos",
   proyectos: "proyectos, colores de la marca y número de la empresa",
 };
-export const MAS_ACCIONES = (faltan: Grupo[]): Funcion => ({
+/** Siempre igual para el mismo rol: así el proveedor reconoce el comienzo del pedido y no lo vuelve a contar. */
+export const MAS_ACCIONES = (temas: Grupo[]): Funcion => ({
   type: "function",
   function: {
     name: "mas_acciones",
-    description: `Trae más herramientas cuando no ves la que necesitas. Temas: ${faltan.map((g) => `${g} (${DE_QUE[g]})`).join("; ")}.`,
-    parameters: { type: "object", properties: { tema: { type: "string", enum: faltan } }, required: ["tema"] },
+    description: `Trae más herramientas cuando no ves la que necesitas. Temas: ${temas.map((g) => `${g} (${DE_QUE[g]})`).join("; ")}.`,
+    parameters: { type: "object", properties: { tema: { type: "string", enum: temas } }, required: ["tema"] },
   },
 });

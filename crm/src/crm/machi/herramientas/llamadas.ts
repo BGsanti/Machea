@@ -29,6 +29,8 @@ const deFila = (f: FilaRegistro): PorLlamar => ({
   detalle: [f.interes, f.creadoEn instanceof Date ? `llegó ${cuando(aHoraLocal(f.creadoEn))}` : null].filter(Boolean).join(" · ") || undefined,
 });
 
+export const textoDeLaFila = (titulo: string, total: number) => `**${titulo}: ${total}**. Están en fila: toca «Llamar», cuéntame cómo te fue y pasa al siguiente. Yo lo anoto.`;
+
 /** La fila para llamar: solo leads que esta persona ve, con teléfono, y nunca a quien pidió que no lo contacten. */
 export async function filaParaLlamar(quienes: (typeof QUIENES)[number], u: Usuario, asesorId?: string) {
   const filtros: Condicion[] = [
@@ -55,7 +57,7 @@ export const LLAMADAS: HerramientaMachi[] = [
     async hacer(a, u) {
       const r = await filaParaLlamar(a.quienes, u, a.asesor ? (await personaDe(a.asesor, u, true)).id : undefined);
       if (!r.gente.length) return { total: 0, nota: "Nadie en esa lista. Ofrece otra: atrasados, calientes o en_seguimiento." };
-      return new ConVista({ total: r.total, en_la_fila: r.gente.length, primeros: r.gente.slice(0, 5).map((x) => ({ id: x.id, nombre: x.nombre, detalle: x.detalle })) }, r.vista);
+      return new ConVista({ total: r.total, en_la_fila: r.gente.length, primeros: r.gente.slice(0, 5).map((x) => ({ id: x.id, nombre: x.nombre, detalle: x.detalle })) }, r.vista, textoDeLaFila(TITULO[a.quienes], r.total));
     },
   }),
   definir({
@@ -70,7 +72,7 @@ export const LLAMADAS: HerramientaMachi[] = [
       const telefono = String(l?.fila.telefono ?? a.numero ?? "");
       if (!digitosTelefono(telefono)) throw new ErrorHerramienta(l ? "Ese lead no tiene un teléfono que sirva. Pídeselo a la persona." : "Falta el número, o no parece un teléfono completo. Pregúntalo.");
       const uno: PorLlamar = l ? deFila(l.fila) : { id: null, nombre: a.nombre ?? "Número suelto", telefono };
-      return new ConVista({ listo: "El botón de llamar está al lado de la charla." }, { tipo: "llamadas", titulo: "Lista para llamar", total: 1, gente: [uno], ...(puede(u.rol, "escribir") ? {} : { soloLectura: true }) });
+      return new ConVista({ listo: "El botón de llamar está al lado de la charla." }, { tipo: "llamadas", titulo: "Lista para llamar", total: 1, gente: [uno], ...(puede(u.rol, "escribir") ? {} : { soloLectura: true }) }, `Listo. Toca «Llamar»: marcas tú, desde tu celular o el programa de llamadas de tu computador.${l ? " Cuando cuelgues, cuéntame cómo te fue y lo anoto." : ""}`);
     },
   }),
   definir({
@@ -114,7 +116,7 @@ export const LLAMADAS: HerramientaMachi[] = [
       if (l.noContactar) throw new ErrorHerramienta("Esa persona pidió que no la contacten. No le escribas.");
       const destino = a.canal === "whatsapp" ? digitosTelefono(l.fila.telefono) : typeof l.fila.email === "string" ? l.fila.email : null;
       if (!destino) throw new ErrorHerramienta(a.canal === "whatsapp" ? "No tiene un celular que sirva. Ofrece correo o pide el número." : "No tiene correo. Ofrece WhatsApp.");
-      return new ConVista({ listo: "El mensaje está al lado de la charla, listo para que lo mande la persona." }, { tipo: "mensaje", para: l.nombre, canal: a.canal, ...(a.asunto ? { asunto: a.asunto } : {}), texto: a.texto, destino });
+      return new ConVista({ listo: "El mensaje está al lado de la charla, listo para que lo mande la persona." }, { tipo: "mensaje", para: l.nombre, canal: a.canal, ...(a.asunto ? { asunto: a.asunto } : {}), texto: a.texto, destino }, `Te dejé el ${a.canal === "whatsapp" ? "WhatsApp" : "correo"} escrito para ${l.nombre}. Léelo y mándalo tú con el botón.`);
     },
   }),
   definir({
