@@ -47,6 +47,8 @@ export class ConVista {
   constructor(
     readonly datos: unknown,
     readonly vista: Vista,
+    /** La respuesta ya lista: si no pidieron nada más, no hace falta otra vuelta con la IA para decirlo. */
+    readonly dice?: string,
   ) {}
 }
 

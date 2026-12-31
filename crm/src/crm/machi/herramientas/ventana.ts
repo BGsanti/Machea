@@ -5,7 +5,7 @@ import { listarFormularios } from "../../formularios/datos";
 import { ConVista, corto, definir, elegir, ErrorHerramienta, leadDe, type HerramientaMachi } from "../nucleo";
 import { IDS_PANTALLA, pantallaDe } from "../pantallas";
 import { Cosa } from "../privacidad";
-import { primerosPasos } from "../primeros-pasos";
+import { primerosPasos, textoDePasos } from "../primeros-pasos";
 
 /** Lo que Machi abre al lado de la charla para hacerlo juntos. Abrir no cambia nada. */
 export const VENTANA: HerramientaMachi[] = [
@@ -31,7 +31,7 @@ export const VENTANA: HerramientaMachi[] = [
         ruta += p.de === "L" ? (await leadDe(z.uuid().safeParse(a.de).data ?? "")).id : elegir(await listarFormularios(), a.de, "formularios", (x) => new Cosa("F", x.id, x.nombre)).id;
       }
       const datos = Object.entries(a).filter(([k, v]) => v && p.llena?.[k]) as [string, string][];
-      return new ConVista({ abierta: p.titulo, guia: p.pasos.map((x) => x.texto), ...(datos.length ? { escrito: datos.map(([k]) => k) } : {}) }, { tipo: "pantalla", pantalla: a.pantalla, ruta, ...(datos.length ? { llenar: Object.fromEntries(datos) } : {}) });
+      return new ConVista({ abierta: p.titulo, guia: p.pasos.map((x) => x.texto), ...(datos.length ? { escrito: datos.map(([k]) => k) } : {}) }, { tipo: "pantalla", pantalla: a.pantalla, ruta, ...(datos.length ? { llenar: Object.fromEntries(datos) } : {}) }, `Aquí está «${p.titulo}». ${p.pasos[0]?.texto ?? ""}`.trim());
     },
   }),
   definir({
@@ -42,7 +42,7 @@ export const VENTANA: HerramientaMachi[] = [
     grupo: "base",
     async hacer(_a, u) {
       const v = await primerosPasos(u);
-      return new ConVista({ pasos: v.pasos.map((x) => ({ paso: x.titulo, listo: x.hecho, que_es: x.texto })) }, v);
+      return new ConVista({ pasos: v.pasos.map((x) => ({ paso: x.titulo, listo: x.hecho, que_es: x.texto })) }, v, textoDePasos(v));
     },
   }),
 ];

@@ -35,6 +35,9 @@ const CASOS: Caso[] = [
   // Las que Juan preguntó y salieron mal.
   { pregunta: "Quiero empezar de 0, ¿qué tengo que hacer?", bien: (r) => muestra("pasos")(r) && sirve(r) },
   { pregunta: "Necesito llamar a un número, ¿puedo desde aquí?", bien: (r) => sirve(r) && /número|cu[aá]l|qui[eé]n/i.test(r.texto) },
+  { pregunta: "¿Puede el agente de voz llamar a mis contactos nuevos?", bien: (r) => /todavía no/i.test(r.texto) },
+  { pregunta: "Me gustaría que el robot les marcara a los que entraron ayer", bien: (r) => /todavía no|equipo de Machea|fila/i.test(r.texto) && !/\b(usted|su cuenta)\b/i.test(r.texto) },
+  { pregunta: "Si creo un flujo, ¿le escribe solo al cliente?", bien: dice(/no/i) },
   { pregunta: "Llama al 310 555 7788", bien: (r) => muestra("llamadas")(r) && sirve(r) },
   { pregunta: "Quiero llamar a todos los contactos que son nuevos y no he llamado", bien: (r) => muestra("llamadas")(r) && sirve(r) },
   { pregunta: "Dame el reporte semanal de mis leads", bien: muestra("reporte") },
@@ -64,13 +67,13 @@ const CASOS: Caso[] = [
 ];
 
 async function main() {
-  const [{ bd }, e, { conEmpresa }, ini, repo, { conversar }, { bovedaVacia }] = await Promise.all([
+  const [{ bd }, e, { conEmpresa }, ini, repo, { contestar }, { bovedaVacia }] = await Promise.all([
     import("@/db/cliente"),
     import("@/db/esquema"),
     import("@/db/contexto"),
     import("@/crm/servidor/inicializar"),
     import("@/crm/servidor/repositorio"),
-    import("@/crm/machi/agente"),
+    import("@/crm/machi/directas"),
     import("@/crm/machi/tipos"),
   ]);
   const db = await bd();
@@ -85,7 +88,7 @@ async function main() {
   for (const c of CASOS) {
     // El plan gratis deja 10 consultas y 8.000 fichas por minuto: con una pausa cabe.
     if (c !== CASOS[0]) await new Promise((r) => setTimeout(r, Number(process.env.PAUSA_MS ?? 20_000)));
-    const r = await conEmpresa(EMPRESA, () => conversar({ pregunta: c.pregunta, historial: [], boveda: bovedaVacia(), leadAbierto: c.enLaura ? laura : null }, u), u).catch((x: Error) => x);
+    const r = await conEmpresa(EMPRESA, () => contestar({ pregunta: c.pregunta, historial: [], boveda: bovedaVacia(), leadAbierto: c.enLaura ? laura : null }, u), u).catch((x: Error) => x);
     const ok = !(r instanceof Error) && c.bien(r);
     if (ok) bien++;
     console.log(`${ok ? "✔" : "✘"} ${c.pregunta}`);

@@ -1,8 +1,6 @@
 import { usuarioActual } from "@/auth/sesion";
 import { conEmpresa } from "@/db/contexto";
-import { AvisoMachi, conversar } from "@/crm/machi/agente";
-import { responderSinIA } from "@/crm/machi/atajos";
-import { iaEncendida } from "@/crm/machi/ia";
+import { AvisoMachi, contestar } from "@/crm/machi/directas";
 import { esquemaPedido, type Evento } from "@/crm/machi/tipos";
 import { cuerpoCorto, SIN_CACHE } from "@/crm/mcp/http";
 import { origenPermitido } from "@/crm/quiz/http";
@@ -38,7 +36,7 @@ export async function POST(req: Request) {
         } catch {}
       };
       try {
-        const r = iaEncendida() ? await conEmpresa(u.empresaId, () => conversar(p.data, u, (x) => mandar({ t: "paso", texto: x })), u) : responderSinIA(p.data.pregunta, u, p.data.boveda);
+        const r = await conEmpresa(u.empresaId, () => contestar(p.data, u, (x) => mandar({ t: "paso", texto: x })), u);
         mandar({ t: "respuesta", ...r });
       } catch (e) {
         if (!(e instanceof AvisoMachi)) console.error("[machi]", e instanceof Error ? e.message : e);
