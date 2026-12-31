@@ -1,4 +1,6 @@
 import { leerDocumentos } from "@/crm/automatizaciones/documentos";
+import { whatsappDeTareas } from "@/crm/automatizaciones/referidos";
+import { BotonReferido } from "@/crm/automatizaciones/ui/boton-referido";
 import { TarjetaDocumentos } from "@/crm/automatizaciones/ui/tarjeta-documentos";
 import { toquesDe } from "@/crm/canales/datos";
 import { empresaActual } from "@/db/empresa";
@@ -131,6 +133,7 @@ export async function PaginaFicha({ app, objeto, id, usuarioId }: { app: string;
   const miembros = objeto === "campanas" ? await miembrosDe(id) : [];
   const llamadaManuela = personas.includes(objeto) ? await ultimaLlamadaManuela(id) : null;
   const detalleLlamada = llamadaManuela ? await detalleDeLlamada(llamadaManuela.llamadaId).catch(() => null) : null;
+  const whatsappReferido = objeto === "tareas" ? (await whatsappDeTareas(await empresaActual(), [id]))[id] : undefined;
   const toques = objeto === "candidatos" ? await toquesDe(await empresaActual(), id) : [];
   // Un lead tiene su propia cabecera: en qué va, si califica y qué sigue. Los demás objetos usan la ruta de etapas.
   const esLead = objeto === "candidatos";
@@ -282,6 +285,7 @@ export async function PaginaFicha({ app, objeto, id, usuarioId }: { app: string;
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-2">
+            {whatsappReferido ? <BotonReferido href={whatsappReferido} /> : null}
             {personas.includes(objeto) && fila.telefono ? <AccionesContacto telefono={fila.telefono} nombre={nombre} tamano="md" /> : null}
             {objeto === "contactos" ? <ResultadoLlamadaBoton objeto={objeto} id={id} /> : null}
             <AccionesFicha objeto={objeto} app={app} fila={fila} nombre={nombre} puedeEliminar={puedeEliminar} puedeEscribir={puedeEscribir} />

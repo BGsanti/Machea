@@ -2,6 +2,7 @@ import Link from "next/link";
 import { and, eq, ne, sql } from "drizzle-orm";
 import type { Usuario } from "@/auth/sesion";
 import { bd } from "@/db/cliente";
+import { whatsappDeTareas } from "../automatizaciones/referidos";
 import { empresaActual } from "@/db/empresa";
 import { tareas } from "@/db/esquema";
 import { Tarjeta } from "@/ui/basicos";
@@ -43,6 +44,8 @@ export async function PaginaMiDia({ usuario }: { usuario: Usuario }) {
     calificadosSinCita(5),
     citasPorCerrar(usuario),
   ]);
+
+  const whatsappHoy = await whatsappDeTareas(empresaId, tareasHoy.map((t) => t.id));
 
   const h = Number(new Intl.DateTimeFormat("es-CO", { timeZone: ZONA_HORARIA, hour: "numeric", hourCycle: "h23" }).format(new Date()));
   const saludo = h < 5 ? "Buenas noches" : h < 12 ? "Buenos días" : h < 19 ? "Buenas tardes" : "Buenas noches";
@@ -107,7 +110,7 @@ export async function PaginaMiDia({ usuario }: { usuario: Usuario }) {
           </Tarjeta>
           <CalificadosSinCita total={sinCita.total} leads={sinCita.leads} />
           <Tarjeta titulo="Tareas y seguimientos" icono={<Icono nombre="ListChecks" className="size-4 text-marca-700" />} sinRelleno>
-            <ListaParaHoy hoy={hoy} calientes={[]} tareas={tareasHoy.map((t) => ({ id: t.id, asunto: t.asunto, fechaVencimiento: t.fechaVencimiento, prioridad: t.prioridad }))} />
+            <ListaParaHoy hoy={hoy} calientes={[]} tareas={tareasHoy.map((t) => ({ id: t.id, asunto: t.asunto, fechaVencimiento: t.fechaVencimiento, prioridad: t.prioridad, whatsapp: whatsappHoy[t.id] }))} />
           </Tarjeta>
         </div>
 
