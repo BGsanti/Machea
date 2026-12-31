@@ -1,6 +1,8 @@
 import { and, eq } from "drizzle-orm";
 import { bd } from "@/db/cliente";
 import { candidatos, leadsMachea, notificaciones, usuarios } from "@/db/esquema";
+import { quienRefirio } from "../automatizaciones/referidos";
+import { temperaturaPorRespuestas } from "../calificacion";
 import { fechaLocal } from "../fechas";
 import { enviarEventoDeLead, guardarAtribucion } from "../meta/eventos";
 import type { Atribucion } from "../meta/tipos";
@@ -73,7 +75,12 @@ export async function guardarLead(empresaId: string, envio: EnvioValido, fuente:
   }
 
   const asesor = await elegirAsesor(empresaId);
-  const descripcion = `${o.llegada ?? `Llenó el formulario «${fuente}».`}${lead.interes ? ` Le interesa ${lead.interes}.` : ""}`;
+  const temperatura = temperaturaPorRespuestas(respuestas);
+  const referente = await quienRefirio(empresaId, o.atribucion);
+  const descripcion =
+    `${o.llegada ?? `Llenó el formulario «${fuente}».`}${lead.interes ? ` Le interesa ${lead.interes}.` : ""}` +
+    (referente ? ` Lo refirió ${referente.nombre}.` : "") +
+    (temperatura ? ` Temperatura por sus respuestas: ${temperatura.valor} (${temperatura.razones.join("; ")}).` : "");
   try {
     candidatoId = await repo.crear(
       "candidatos",
@@ -89,7 +96,7 @@ export async function guardarLead(empresaId: string, envio: EnvioValido, fuente:
         pais: "Colombia",
         interes: lead.interes,
         estado: "nuevo",
-        origen: o.entrada === "portal" ? "otro" : "formulario_empresa",
+        origen: referente ? "referencia_externa" : o.entrada === "portal" ? "otro" : "formulario_empresa",
         descripcion,
         respuestas,
         origenExterno,
@@ -104,8 +111,12 @@ export async function guardarLead(empresaId: string, envio: EnvioValido, fuente:
     return { candidatoId: ya.id, nuevo: false };
   }
   await db.insert(leadsMachea).values({ empresaId, telefonoDigitos: digitos, candidatoId }).onConflictDoNothing();
+  // Directo a la tabla y no por el repositorio: así esta primera lectura, que sale de lo que contó sobre su plata, no le
+  // avisa a Meta «LeadCaliente». Ese aviso sale cuando Manuela o el asesor lo confirman.
+  if (temperatura) await db.update(candidatos).set({ valoracion: temperatura.valor }).where(and(eq(candidatos.id, candidatoId), eq(candidatos.empresaId, empresaId)));
   await repo.crear("tareas", { asunto: `Contactar a ${nombreVisible} (${fuente})`, tipo: "llamada", fechaVencimiento: fechaLocal(), prioridad: "alta", quienObjeto: "candidatos", quienId: candidatoId }, asesor?.usuarioId ?? responsable);
   if (asesor) await avisar(asesor.usuarioId, `Nuevo lead para ti: ${nombreVisible}`, `${o.llegada ? `Por ${fuente}` : `Por el formulario «${fuente}»`}${lead.interes ? ` · ${lead.interes}` : ""}`, `/ventas/o/candidatos/${candidatoId}`);
+  if (referente?.propietarioId) await avisar(referente.propietarioId, `${referente.nombre} te refirió a ${nombreVisible}`, null, `/ventas/o/candidatos/${candidatoId}`);
   // Meta: de dónde vino y el aviso de «Lead» (con el mismo id del píxel del navegador, para que no se cuente dos veces).
   await registrarToque(empresaId, candidatoId, o);
   if (o.atribucion) await guardarAtribucion(empresaId, candidatoId, o.atribucion);

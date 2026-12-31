@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { EnlaceAnuncio } from "../../canales/ui/enlace-anuncio";
 import { Boton, clasesBoton } from "@/ui/boton";
 import { Icono } from "@/ui/icono";
 import type { ProyectoDelPanel } from "../datos";
@@ -31,6 +32,7 @@ export function ProyectosConFotos({ proyectos }: { proyectos: ProyectoDelPanel[]
                   <Icono nombre="ExternalLink" className="size-3.5" /> Ver página
                 </a>
                 <CopiarEnlace ruta={`/p/${p.slug}`} />
+                <EnlaceAnuncio ruta={`/p/${p.slug}`} nombre={p.nombre} />
               </span>
             ) : null}
           </li>

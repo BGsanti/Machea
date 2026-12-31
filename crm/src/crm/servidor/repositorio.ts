@@ -551,6 +551,22 @@ export async function actualizar(objeto: string, id: string, datos: Record<strin
   await despuesDeGuardar(db, objeto, nuevo, anterior);
   await ejecutarFlujos(objeto, "actualizar", nuevo, anterior, usuarioId);
   await avisarCambio(objeto, nuevo.empresaId as string, nuevo, anterior);
+  await alGanarVenta(objeto, nuevo, anterior);
+}
+
+/** Venta ganada: queda la tarea de pedir referidos (src/crm/automatizaciones/referidos.ts). Nunca hace fallar el guardado. */
+async function alGanarVenta(objeto: string, nuevo: FilaRegistro, anterior: FilaRegistro | null): Promise<void> {
+  if (objeto !== "oportunidades" || nuevo.etapa !== "cerrada_ganada" || anterior?.etapa === "cerrada_ganada") return;
+  try {
+    const { pedirReferidos } = await import("../automatizaciones/referidos");
+    await pedirReferidos(nuevo.empresaId as string, {
+      id: nuevo.id,
+      nombre: String(nuevo.nombre ?? "Venta"),
+      propietarioId: typeof nuevo.propietarioId === "string" ? nuevo.propietarioId : null,
+    });
+  } catch (e) {
+    console.error("[crm] referidos:", e instanceof Error ? e.message : e);
+  }
 }
 
 export async function eliminar(objeto: string, ids: string[]): Promise<number> {

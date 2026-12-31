@@ -152,7 +152,7 @@ export default async function PaginaMeta({ searchParams }: { searchParams: Promi
                 <>
                   <Copiable texto={script} etiqueta="El script" />
                   <p className="mt-2 text-xs text-slate-500">
-                    Pégalo una vez antes de &lt;/body&gt;. Pone el píxel, recuerda de qué anuncio llegó cada visita, cuenta los toques a WhatsApp y manda el lead. Si tu sitio ya tiene ese píxel, no se duplica. Las páginas y formularios de Machea ya lo traen.
+                    Pégalo una vez antes de &lt;/body&gt;. Pregunta a quien visita si acepta las cookies; si acepta, pone el píxel. Recuerda de qué anuncio llegó cada visita, cuenta los toques a WhatsApp y manda el lead. Si tu sitio ya tiene ese píxel, no se duplica. Las páginas y formularios de Machea ya lo traen.
                   </p>
                 </>
               ) : (

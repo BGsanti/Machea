@@ -118,7 +118,7 @@ El token se guarda **cifrado** (AES-256-GCM, clave `META_CIFRADO_CLAVE` o, si no
 
 El mismo script del [formulario nativo](../senales/formulario-nativo.html) (`/api/captar/{slug}/script.js`) ahora también:
 
-1. **Carga el píxel** de la empresa si su sitio aún no lo tiene (`fbq('init')` + `PageView`). Si el sitio ya tiene el píxel de Meta, no lo duplica: solo agrega el de la empresa si falta. `data-sin-pixel` en la etiqueta lo desactiva.
+1. **Pregunta y carga el píxel.** Muestra un aviso de cookies con «Rechazar» y «Aceptar»; solo si la persona acepta carga el píxel de la empresa (`fbq('init')` + `PageView`). La respuesta viaja con el lead (`acepta_pixel`): con un «no», el CRM tampoco le cuenta nada a Meta de esa persona. Si el sitio ya tiene el píxel de Meta, no lo duplica: solo agrega el de la empresa si falta. `data-sin-pixel` en la etiqueta lo desactiva.
 2. **Guarda de dónde viene la visita**: `utm_source`, `utm_medium`, `utm_campaign`, `utm_content`, `utm_term` y `fbclid`, durante 30 días en el navegador. Si llegó de un anuncio y Meta aún no puso su cookie `_fbc`, la arma con el formato oficial (`fb.1.{tiempo}.{fbclid}`).
 3. **Al enviar el formulario con la autorización marcada** crea un `event_id`, dispara `fbq('trackSingle', pixel, 'Lead', {}, { eventID })` y manda ese mismo `event_id`, más `_fbp`, `_fbc` y los `utm_*`, junto con el lead. El servidor usa **el mismo `event_id`**, así que Meta cuenta **un solo** `Lead`.
 
@@ -157,9 +157,9 @@ Con `META_PIXEL_CONFIG_ID` puesto en Vercel aparece «Elegir con Facebook»: la 
 
 ### La portada de Machea
 
-`/crm/api/senal.js` entrega el píxel de la empresa interna de Machea. Mientras no esté conectado viene vacío y nadie es medido.
+`/crm/api/visita.js?sitio=machea` (`crm/src/crm/meta/sitio.ts`) va en la portada y en la página del webinar. Lleva el píxel de la empresa interna de Machea, hace la misma pregunta de cookies, suma a la solicitud de demo de qué anuncio vino la persona y manda `Lead` con el mismo `event_id` que el servidor. Mientras el píxel no esté conectado no pregunta ni mide nada. El servidor solo avisa de una demo si hubo un «sí».
 
 ### Lo que falta
 
 - **Anuncios de clic a WhatsApp:** Meta necesita el `ctwa_clid` del mensaje y Dapta no lo entrega. Sin él no se puede atribuir el chat al anuncio.
-- La inscripción al webinar no manda eventos.
+- La inscripción al webinar manda `Lead` solo desde el navegador (si aceptó), no desde el servidor.

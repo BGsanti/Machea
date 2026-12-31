@@ -150,8 +150,9 @@ test("script: con píxel carga Meta, guarda la atribución y manda el id del eve
 test("navegador: un toque en WhatsApp o teléfono es Contact, y ver un proyecto es ViewContent", async () => {
   const { JS_VISITA } = await import("../canales/visita");
   const eventos: unknown[][] = [];
+  const guardado: Record<string, string> = { machea_meta_1234567890123456: "si" };
   let tocar: (e: unknown) => void = () => undefined;
-  const w: Record<string, unknown> = { location: { search: "", origin: "https://a.co", pathname: "/" }, localStorage: { getItem: () => null, setItem: () => undefined }, fbq: (...a: unknown[]) => eventos.push(a) };
+  const w: Record<string, unknown> = { location: { search: "", origin: "https://a.co", pathname: "/" }, localStorage: { getItem: (k: string) => guardado[k] ?? null, setItem: (k: string, v: string) => void (guardado[k] = v) }, fbq: (...a: unknown[]) => eventos.push(a) };
   const d = { cookie: "", referrer: "", addEventListener: (_: string, f: (e: unknown) => void) => (tocar = f) };
   new Function("window", "document", JS_VISITA)(w, d);
   const v = w.MacheaVisita as import("../canales/visita").MacheaVisita;

@@ -1,6 +1,7 @@
-import { and, asc, desc, eq, gt, inArray, isNotNull, lte, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gt, isNotNull, lte, sql } from "drizzle-orm";
 import { bd } from "@/db/cliente";
-import { candidatos, configuracion, metaConexiones, metaEnvios, toquesLead } from "@/db/esquema";
+import { candidatos, configuracion, metaConexiones, metaEnvios, prospectos, toquesLead } from "@/db/esquema";
+import type { Entrada } from "../canales/datos";
 import type { FilaRegistro } from "../tipos";
 import { enviarEventos, eventoParaMeta, type Fetch, type FuenteAccion, type ResultadoMeta } from "./capi";
 import { conexionParaEnviar } from "./conexion";
@@ -29,6 +30,8 @@ export interface OpcionesEvento {
   referencia?: string;
   /** La IP de la persona, solo en el momento en que llena el formulario: ayuda a Meta a reconocerla y no se guarda. */
   ip?: string | null;
+  /** Cuándo llegó esta vez, si es un Lead de alguien que ya estaba en el CRM. */
+  momento?: Date | null;
   /** Para reintentos y pruebas. */
   http?: Fetch;
   ahora?: Date;
@@ -90,24 +93,30 @@ function armar(c: Lead, nombre: string, eventId: string, momento: Date, o: { val
  * Llegadas en las que la persona llenó un formulario DE LA EMPRESA. No lo son un aviso de un portal, una lista, ni el formulario
  * general de Machea (origen «proyecto_machea»): ahí la persona no vio el aviso de privacidad de esa empresa.
  */
-const CON_FORMULARIO = ["formulario", "match", "sitio", "webhook", "facebook", "demo"];
+const CON_FORMULARIO = new Set<string>(["formulario", "match", "sitio", "webhook", "facebook", "demo"] satisfies Entrada[]);
 const ORIGEN_CON_FORMULARIO = new Set(["formulario_empresa", "formulario_marca", "demo_web"]);
 
 /**
- * A Meta solo van los datos de quien llenó un formulario. Los que llegan por portales, los traídos de otro CRM y las empresas de
- * una lista de prospección, nunca. Los que registra el equipo (sala de ventas, WhatsApp), solo si la empresa lo activó.
+ * A Meta solo van los datos de quien llenó un formulario y no rechazó el aviso de cookies y píxel (vale su respuesta más reciente; en la
+ * demo de machea.co hace falta un «sí»). Los de portales, los traídos de otro CRM y las empresas que se buscaron en frío, nunca. Los que
+ * registra el equipo (sala de ventas, WhatsApp), solo si la empresa lo activó.
  */
 async function puedeIrAMeta(c: Lead, incluirRegistrados: boolean): Promise<boolean> {
   if (c.noContactar) return false;
   const db = await bd();
   const toques = await db
-    .selectDistinct({ entrada: toquesLead.entrada })
+    .select({ entrada: toquesLead.entrada, atribucion: toquesLead.atribucion })
     .from(toquesLead)
-    .where(and(eq(toquesLead.empresaId, c.empresaId), eq(toquesLead.candidatoId, c.id), inArray(toquesLead.entrada, [...CON_FORMULARIO, "portal"])));
-  if (toques.some((t) => t.entrada !== "portal")) return true;
+    .where(and(eq(toquesLead.empresaId, c.empresaId), eq(toquesLead.candidatoId, c.id)))
+    .orderBy(desc(toquesLead.creadoEn));
+  const respuesta = toques.find((t) => t.atribucion?.acepta_pixel)?.atribucion?.acepta_pixel ?? (c.atribucion as Atribucion | null)?.acepta_pixel;
+  if (respuesta === "no" || (c.origen === "demo_web" && respuesta !== "si")) return false;
+  if (toques.some((t) => CON_FORMULARIO.has(t.entrada))) return true;
   if (c.migradoDe || c.origen === "camila" || c.origen === "proyecto_machea") return false;
+  const [prospectado] = await db.select({ id: prospectos.id }).from(prospectos).where(and(eq(prospectos.empresaId, c.empresaId), eq(prospectos.candidatoId, c.id))).limit(1);
+  if (prospectado) return false;
   if (ORIGEN_CON_FORMULARIO.has(c.origen ?? "")) return true;
-  return incluirRegistrados && !toques.length;
+  return incluirRegistrados && !toques.some((t) => t.entrada === "portal");
 }
 
 async function monedaDe(empresaId: string): Promise<string> {
@@ -158,7 +167,7 @@ export async function enviarEventoDeLead(empresaId: string, candidatoId: string,
 
     const ahora = o.ahora ?? new Date();
     // El lead se cuenta desde que llegó; lo demás, desde ahora.
-    const momento = nombre === "Lead" ? c.creadoEn : ahora;
+    const momento = nombre === "Lead" ? (o.momento ?? c.creadoEn) : ahora;
     if (ahora.getTime() - momento.getTime() >= SIETE_DIAS_MS) return;
     const moneda = o.valor == null ? undefined : await monedaDe(empresaId);
     const r = await enviarEventos({ pixelId: conexion.pixelId, token: conexion.token, eventos: [armar(c, nombre, eventId, momento, { ...o, moneda })], http: o.http });

@@ -6,9 +6,11 @@ import { desdeHoraLocal, fechaLocal } from "../fechas";
 import { anotarLlamada, aplicarEstadoDeCamila, prospectoDeTelefono, type Prospecto } from "../prospeccion/camila";
 import { partirNombre } from "../formularios/validar";
 import * as repo from "./repositorio";
+import { POR_DECIDIR } from "../calificacion";
+import { aplicarDecision } from "./calificacion-datos";
 import { MAX_INTENTOS } from "./atascados";
 import { claveDeOrigen } from "../canales/clasificar";
-import { registrarToque } from "../canales/datos";
+import { registrarToque, type DatosToque } from "../canales/datos";
 import { enviarEventoDeLead, guardarAtribucion } from "../meta/eventos";
 import { limpiarAtribucion } from "../meta/tipos";
 import { avisar, elegirAsesor, usuarioSistema } from "./reparto";
@@ -167,12 +169,14 @@ async function guardarActividad(objeto: "tareas" | "eventos", origenExterno: str
     .select({ id: tabla.id })
     .from(tabla)
     .where(and(eq(tabla.empresaId, usuario.empresaId), eq(tabla.origenExterno, origenExterno)));
-  if (ya) await repo.actualizar(objeto, ya.id, valores, usuario.id);
-  else {
-    // La tarea o la cita de un lead es de su asesor: así la ve en «Mi día» y no queda a nombre del dueño.
-    const dueno = await duenoDe(valores.quienObjeto, valores.quienId);
-    await repo.crear(objeto, { ...valores, origenExterno, ...(dueno ? { propietarioId: dueno } : {}) }, usuario.id);
+  if (ya) {
+    await repo.actualizar(objeto, ya.id, valores, usuario.id);
+    return false;
   }
+  // La tarea o la cita de un lead es de su asesor: así la ve en «Mi día» y no queda a nombre del dueño.
+  const dueno = await duenoDe(valores.quienObjeto, valores.quienId);
+  await repo.crear(objeto, { ...valores, origenExterno, ...(dueno ? { propietarioId: dueno } : {}) }, usuario.id);
+  return true;
 }
 
 async function procesarResultado(empresaId: string, usuario: Usuario, d: Datos, callId: string, llegada?: Date | null) {
@@ -188,6 +192,11 @@ async function procesarResultado(empresaId: string, usuario: Usuario, d: Datos, 
   const temperatura = valoracion(d.temperatura_lead);
   if (temperatura && candidato && candidato.valoracion !== temperatura && !candidato.convertido) {
     await repo.actualizar("candidatos", candidatoId, { valoracion: temperatura }, usuario.id);
+  }
+  // Si ya había entrado «caliente» por sus respuestas, lo de arriba no cambia nada: la llamada lo confirma y ahí sí se
+  // le avisa a Meta (sale una sola vez por lead).
+  if (temperatura === "caliente" && d.sin_contacto !== true && candidato && !candidato.convertido) {
+    await enviarEventoDeLead(empresaId, candidatoId, "LeadCaliente");
   }
 
   // Si Manuela habló con la persona, eso es el primer contacto (decisión de Diego, 2026-11-09): el lead deja de estar
@@ -228,7 +237,7 @@ async function procesarResultado(empresaId: string, usuario: Usuario, d: Datos, 
 
   const cita = d.cita_agendada === true ? fechaCita(d.fecha_hora_cita) : null;
   if (cita) {
-    await guardarActividad(
+    const nueva = await guardarActividad(
       "eventos",
       `cita:${callId}`,
       {
@@ -241,6 +250,12 @@ async function procesarResultado(empresaId: string, usuario: Usuario, d: Datos, 
       },
       usuario,
     );
+    // Con cita, el lead queda calificado. Solo la primera vez que llega la cita y si nadie había decidido ya: lo que
+    // marcó una persona no se pisa.
+    const actual = nueva && candidato && !candidato.convertido ? await repo.obtener("candidatos", candidatoId) : null;
+    if (actual && POR_DECIDIR.includes(String(actual.estado ?? "nuevo"))) {
+      await aplicarDecision(candidatoId, "si", { nota: "Calificado automáticamente: Manuela agendó una cita." }, usuario.id);
+    }
   } else if (texto(d.fecha_de_seguimiento, 120)) {
     await guardarActividad(
       "tareas",
@@ -310,7 +325,7 @@ async function avisarAdmins(empresaId: string, titulo: string, cuerpo: string, e
 }
 
 /** El lead de una empresa prospecto: lo encuentra por su teléfono (de Camila o de una demo pedida) o lo crea. */
-async function asegurarProspecto(empresaId: string, usuario: Usuario, digitos: string, valores: Datos): Promise<{ id: string; nuevo: boolean }> {
+async function asegurarProspecto(empresaId: string, usuario: Usuario, digitos: string, valores: Datos, toque?: DatosToque): Promise<{ id: string; nuevo: boolean }> {
   const db = await bd();
   const existente = await candidatoDe(empresaId, digitos);
   if (existente) return { id: existente, nuevo: false };
@@ -325,7 +340,7 @@ async function asegurarProspecto(empresaId: string, usuario: Usuario, digitos: s
     id = ya.id;
   }
   await db.insert(leadsMachea).values({ empresaId, telefonoDigitos: digitos, candidatoId: id }).onConflictDoNothing();
-  await registrarToque(empresaId, id, { entrada: "machea", canal: claveDeOrigen(valores.origen) });
+  await registrarToque(empresaId, id, toque ?? { entrada: "machea", canal: claveDeOrigen(valores.origen) });
   if (asesor) await avisar(asesor.usuarioId, "Nuevo lead para ti", String(valores.compania ?? valores.nombre ?? "Un interesado"), `/ventas/o/candidatos/${id}`);
   return { id: (await candidatoDe(empresaId, digitos)) ?? id, nuevo: true };
 }
@@ -336,15 +351,21 @@ function digitosDe(d: Datos): string {
   return v.replace(/\D/g, "").slice(-10);
 }
 
-/** Lo que manda la portada (landing.js): el sitio de donde venía va como `ref`, solo el dominio, y la página puede venir sin él. */
-function atribucionDeDemo(v: unknown) {
-  const o = (v && typeof v === "object" ? v : {}) as Datos;
+/**
+ * De qué anuncio vino la demo. La portada siempre manda `origen` (utm y el sitio de donde venía, como `ref`, solo el dominio); si el
+ * script de la visita alcanzó a cargar, además `atribucion` (meta/sitio.ts), que es más completa y dice si aceptó el píxel.
+ */
+function atribucionDeDemo(origen: unknown, visita: unknown) {
+  const o = (origen && typeof origen === "object" ? origen : {}) as Datos;
   const pagina = texto(o.pagina, 300);
-  return limpiarAtribucion({ ...o, pagina: pagina?.startsWith("/") ? `https://www.machea.co${pagina}` : pagina, referente: texto(o.ref, 200) ? `https://${texto(o.ref, 200)}` : undefined });
+  const basica = limpiarAtribucion({ ...o, pagina: pagina?.startsWith("/") ? `https://www.machea.co${pagina}` : pagina, referente: texto(o.ref, 200) ? `https://${texto(o.ref, 200)}` : undefined });
+  // Sin un «sí» al aviso, no: a Meta no se le cuenta nada de esa persona.
+  const a = { ...basica, ...limpiarAtribucion(visita) };
+  return { ...a, acepta_pixel: a.acepta_pixel === "si" ? "si" : "no" };
 }
 
 /** Alguien pidió una demo en la web: es un lead caliente, con lo que contestó. */
-async function procesarDemo(empresaId: string, usuario: Usuario, d: Datos) {
+async function procesarDemo(empresaId: string, usuario: Usuario, d: Datos, llegada?: Date | null) {
   const digitos = digitosDe(d);
   const nombreCompleto = aTexto(d.nombre, 120) ?? "Interesado en una demo";
   const { nombre, apellidos } = partirNombre(nombreCompleto);
@@ -358,6 +379,8 @@ async function procesarDemo(empresaId: string, usuario: Usuario, d: Datos) {
     ["crm", "Qué usa hoy", d.crm],
     ["sitio", "Sitio web", d.sitio],
   ]);
+  const atribucion = atribucionDeDemo(d.origen, d.atribucion);
+  const toque: DatosToque = { entrada: "demo", atribucion, ...(llegada ? { cuando: llegada } : {}) };
   const { id, nuevo } = await asegurarProspecto(empresaId, usuario, digitos, {
     nombre,
     apellidos,
@@ -370,20 +393,21 @@ async function procesarDemo(empresaId: string, usuario: Usuario, d: Datos) {
     interes: aTexto(d.problema, 200),
     descripcion: `Pidió una demo en la web${empresa ? ` para ${empresa}` : ""}.`,
     respuestas,
-  });
+  }, toque);
   if (!nuevo) {
+    // La bandeja puede repetir la fila: la misma solicitud no es otra llegada.
+    const db = await bd();
+    const [ya] = await db
+      .select({ id: toquesLead.id })
+      .from(toquesLead)
+      .where(and(eq(toquesLead.empresaId, empresaId), eq(toquesLead.candidatoId, id), eq(toquesLead.entrada, "demo"), ...(llegada ? [eq(toquesLead.creadoEn, llegada)] : [])))
+      .limit(1);
+    if (!ya) await registrarToque(empresaId, id, toque);
     // Ya era un lead (por Camila): se marca caliente y se anota que pidió la demo.
     await repo.actualizar("candidatos", id, { valoracion: "caliente", respuestas }, usuario.id);
   }
-  // De qué anuncio de Machea vino. La fila puede procesarse otra vez si algo falla: la llegada se anota una sola.
-  const db = await bd();
-  const [ya] = await db.select({ id: toquesLead.id }).from(toquesLead).where(and(eq(toquesLead.empresaId, empresaId), eq(toquesLead.candidatoId, id), eq(toquesLead.entrada, "demo"))).limit(1);
-  if (!ya) {
-    const atribucion = atribucionDeDemo(d.origen);
-    await registrarToque(empresaId, id, { entrada: "demo", atribucion });
-    await guardarAtribucion(empresaId, id, atribucion);
-  }
-  await enviarEventoDeLead(empresaId, id, "Lead");
+  await guardarAtribucion(empresaId, id, atribucion);
+  await enviarEventoDeLead(empresaId, id, "Lead", { momento: llegada });
   await guardarActividad(
     "tareas",
     `demo:${digitos}`,
@@ -544,7 +568,7 @@ async function procesarCitaCamila(empresaId: string, usuario: Usuario, d: Datos,
 async function procesarFila(empresaId: string, usuario: Usuario, origen: string, origenId: string, d: Datos, llegada?: Date | null) {
   if (origen === "resultado") return procesarResultado(empresaId, usuario, d, origenId, llegada);
   // Lo que sale de la base de Machea para su propia empresa (la fuente `interna`): demos pedidas, prospectos y llamadas de Camila.
-  if (origen === "demo") return procesarDemo(empresaId, usuario, d);
+  if (origen === "demo") return procesarDemo(empresaId, usuario, d, llegada);
   if (origen === "prospecto") return procesarProspecto(empresaId, usuario, d);
   if (origen === "llamada_captacion") return procesarLlamadaCamila(empresaId, usuario, d, origenId);
   if (origen === "cita") return procesarCitaCamila(empresaId, usuario, d, origenId);

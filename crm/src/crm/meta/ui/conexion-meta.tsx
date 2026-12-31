@@ -146,8 +146,9 @@ export function ConexionMeta({
             <a href="https://business.facebook.com/events_manager2" target="_blank" rel="noreferrer" className="font-medium text-slate-800 underline underline-offset-2">
               Administrador de eventos
             </a>{" "}
-            de Meta y copia el ID de tu píxel. Si no tienes, créalo en «Conectar orígenes de datos», «Web».
+            de Meta y copia el ID de tu píxel. Si no tienes, créalo en «Conectar orígenes de datos», «Web», dentro del portafolio de tu empresa.
           </li>
+          <li>Desmarca los eventos automáticos y no instales el código de Meta: de eso se encarga Machea.</li>
           <li>En ese píxel: Configuración, API de conversiones, «Generar token de acceso». Se muestra una sola vez.</li>
           <li>En «Probar eventos» copia el código que empieza por TEST. Sirve para probar sin ensuciar tus datos.</li>
         </ol>

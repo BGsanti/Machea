@@ -16,6 +16,35 @@ export function estadoTras(decision: Decision, actual: string): string {
   return actual === "nuevo" ? "contactado" : actual;
 }
 
+export type Temperatura = "caliente" | "tibio" | "frio";
+
+const PRONTO = "Lo antes posible";
+const ESTE_ANO = "En 3 a 6 meses";
+const LEJOS = "En más de un año";
+const MIRANDO = "Solo estoy mirando";
+const CUOTA_LISTA = "Sí, completa";
+const CUOTA_A_MEDIAS = "Parcialmente";
+const SIN_CUOTA = "Todavía no";
+
+/**
+ * Temperatura con la que entra un lead, según para cuándo quiere comprar y si tiene la cuota inicial (las opciones de
+ * «para_cuando» y «cuota_inicial» en formularios/plantillas.ts). Es una primera lectura para saber a quién llamar antes:
+ * la llamada de Manuela o el asesor la corrigen. Null si no contestó ninguna o la empresa cambió las opciones.
+ */
+export function temperaturaPorRespuestas(respuestas: readonly { clave: string; valor: string }[]): { valor: Temperatura; razones: string[] } | null {
+  const de = (clave: string, opciones: string[]) => {
+    const v = respuestas.find((r) => r.clave === clave)?.valor;
+    return v && opciones.includes(v) ? v : null;
+  };
+  const cuando = de("para_cuando", [PRONTO, ESTE_ANO, LEJOS, MIRANDO]);
+  const cuota = de("cuota_inicial", [CUOTA_LISTA, CUOTA_A_MEDIAS, SIN_CUOTA]);
+  if (!cuando && !cuota) return null;
+  const frio = cuando === MIRANDO || (cuando === LEJOS && cuota === SIN_CUOTA);
+  const caliente = (cuando === PRONTO && (cuota === CUOTA_LISTA || cuota === CUOTA_A_MEDIAS)) || (cuando === ESTE_ANO && cuota === CUOTA_LISTA);
+  const razones = [cuando ? `para cuándo: ${cuando}` : null, cuota ? `cuota inicial: ${cuota}` : null].filter((x) => x !== null);
+  return { valor: frio ? "frio" : caliente ? "caliente" : "tibio", razones };
+}
+
 /** Estados en los que todavía hay que decidir. */
 export const POR_DECIDIR: readonly string[] = ["nuevo", "contactado", "en_seguimiento"];
 

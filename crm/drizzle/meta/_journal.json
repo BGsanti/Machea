@@ -134,6 +134,13 @@
       "when": 1798735625956,
       "tag": "0018_eventos_meta",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1798739143649,
+      "tag": "0019_automatizaciones_y_pauta",
+      "breakpoints": true
     }
   ]
 }

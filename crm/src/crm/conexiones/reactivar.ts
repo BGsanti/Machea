@@ -1,6 +1,7 @@
 import { and, asc, eq, inArray, sql, type SQL } from "drizzle-orm";
 import { bd } from "@/db/cliente";
 import { candidatos, tareas, usuarios } from "@/db/esquema";
+import { DIAS_SIN_CONTACTO } from "../automatizaciones/ajustes";
 import { fechaLocal, sumarDias, ZONA_HORARIA } from "../fechas";
 import { avisar, enElReparto } from "../servidor/reparto";
 import { diasParaLlamar } from "./habiles";
@@ -10,7 +11,7 @@ import { diasParaLlamar } from "./habiles";
  * los asesores, repartidas en días en que la ley deja llamar. Aquí NADIE llama solo: una llamada automática a una base vieja
  * exige el visto bueno legal (autorización probada, RNE y Ley 2300).
  */
-export const INACTIVOS = [30, 90, 180, 365] as const;
+export const INACTIVOS = DIAS_SIN_CONTACTO;
 export const MAX_REACTIVAR = 500;
 export const TEXTO_REACTIVAR = "Estas personas autorizaron a mi empresa a contactarlas y ninguna ha pedido que no la llamen.";
 
@@ -92,6 +93,8 @@ export interface PlanReactivar extends FiltroReactivar {
   cuantos: number;
   porDia: number;
   autoriza: boolean;
+  /** Cuándo se declaró la autorización, si no fue ahora (la reactivación automática la declara al encenderla). */
+  autorizadoEl?: string;
 }
 
 /** Desde cuándo: hoy si todavía alcanza el día para llamar; si no, mañana. */
@@ -115,7 +118,7 @@ export async function reactivar(empresaId: string, quien: { id: string; nombre: 
   const carga = new Map(equipo.map((id) => [id, 0]));
   const menosCargado = () => equipo.reduce((a, b) => (carga.get(b)! < carga.get(a)! ? b : a));
   const dias = diasParaLlamar(primerDia(ahora), Math.ceil(filas.length / porDia) + 1);
-  const declarado = `Autorización declarada por ${quien.nombre} el ${fechaLocal(ahora)}.`;
+  const declarado = `Autorización declarada por ${quien.nombre} el ${p.autorizadoEl ?? fechaLocal(ahora)}.`;
 
   const filasTareas: (typeof tareas.$inferInsert)[] = [];
   const cambios = new Map<string, string[]>();
