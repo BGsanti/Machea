@@ -7,12 +7,17 @@ import { definir, type Grupo, type HerramientaMachi } from "../nucleo";
 import type { Enlace, Propuesta } from "../tipos";
 import { AGENDA, AGENDAR } from "./agenda";
 import { AGENTES } from "./agentes";
+import { AUTOMATIZACIONES } from "./automatizaciones";
 import { CANALES } from "./canales";
 import { CONEXIONES, CUENTA } from "./cuenta";
 import { EQUIPO } from "./equipo";
 import { FORMULARIOS } from "./formularios";
 import { CREAR_TAREA, LEADS, TARJETAS } from "./leads";
+import { LLAMADAS } from "./llamadas";
 import { PROSPECCION } from "./prospeccion";
+import { PROYECTOS } from "./proyectos";
+import { REPORTES } from "./reportes";
+import { VENTANA } from "./ventana";
 
 /**
  * Todo lo que Machi puede hacer. Cada acción pasa por los mismos permisos de las pantallas y lo que cambia algo espera a que la
@@ -40,7 +45,7 @@ const AYUDAR = definir({
   },
 });
 
-const TODAS: HerramientaMachi[] = [...DE_CLAUDE, CREAR_TAREA, AGENDAR, AYUDAR, ...LEADS, ...AGENDA, ...EQUIPO, ...FORMULARIOS, ...CANALES, ...CONEXIONES, ...CUENTA, ...PROSPECCION, ...AGENTES];
+const TODAS: HerramientaMachi[] = [...DE_CLAUDE, CREAR_TAREA, AGENDAR, AYUDAR, ...LEADS, ...AGENDA, ...EQUIPO, ...FORMULARIOS, ...CANALES, ...CONEXIONES, ...CUENTA, ...PROSPECCION, ...AGENTES, ...VENTANA, ...LLAMADAS, ...REPORTES, ...AUTOMATIZACIONES, ...PROYECTOS];
 
 /** Las que le tocan a esta persona por su rol y a su empresa por su tipo. */
 export const herramientasDeMachi = (u: Usuario, perfil?: string) => TODAS.filter((h) => (!h.escribe || puede(u.rol, "escribir")) && (!h.permiso || puede(u.rol, h.permiso)) && (!h.soloMachea || perfil === "machea"));

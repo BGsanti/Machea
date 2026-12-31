@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 import { avisar } from "@/ui/avisos";
 import { enlaceRegistro } from "../../apps";
+import { enMarco } from "../../machi/ui/marco";
 import { novedadesDeLeads } from "../../servidor/vivo";
 
 const CADA_MS = 30_000;
@@ -15,6 +16,7 @@ export function AvisosEnVivo() {
   const desde = useRef<number>(Date.now());
 
   useEffect(() => {
+    if (enMarco()) return;
     let vivo = true;
     const preguntar = async () => {
       if (document.visibilityState !== "visible") return;

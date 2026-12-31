@@ -46,7 +46,7 @@ async function cargar() {
 let m: Awaited<ReturnType<typeof cargar>>;
 type U = typeof DUENA;
 const como = <T>(u: U, fn: () => Promise<T>) => m.conEmpresa(u.empresaId, fn, u);
-const tabla = async (t: "candidatos" | "tareas" | "formularios" | "consumosCredito" | "mcpAcciones" | "eventos" | "canales" | "usuarios" | "invitaciones" | "configuracion" | "gastosCanal") => (await m.bd()).select().from(m.e[t]);
+const tabla = async (t: "candidatos" | "tareas" | "formularios" | "consumosCredito" | "mcpAcciones" | "eventos" | "canales" | "usuarios" | "invitaciones" | "configuracion" | "gastosCanal" | "proyectos") => (await m.bd()).select().from(m.e[t]);
 
 /** El modelo de mentiras: cada pregunta gasta un renglón del guion. */
 type Turno = { texto?: string; usa?: [string, unknown][]; estado?: number };
@@ -426,4 +426,144 @@ test("Prospección en Machea: busca, agrega, anota y reparte empresas", async ()
   guion = [{ usa: [["buscar_empresas", { texto: "norte" }]] }, { texto: "[X1]" }];
   assert.equal((await conIA(OTRA, "busca la empresa")).texto, "[X1]");
   assert.ok(!enviado().includes("norte.example"));
+});
+
+// ---------------------------------------------------------------------------
+// Fase 3: llamadas, reportes, flujos, proyectos y la ventana
+// ---------------------------------------------------------------------------
+
+const vistaDe = async (u: U, herramienta: string, args: object, boveda = bovedaVacia()) => {
+  pedidos = [];
+  guion = [{ usa: [[herramienta, args]] }, { texto: "Aquí está." }];
+  await (await m.bd()).delete(m.e.consumosCredito);
+  return (await conIA(u, "muéstrame eso", { boveda })).vista;
+};
+const atajo = (u: U, id: string) => como(u, () => enNext(() => m.atajos.responderAtajo(id as never, u, bovedaVacia())));
+
+test("la lista de llamadas trae los teléfonos a la pantalla y no a la IA, y respeta a quien dijo que no", async () => {
+  const uno = await como(DUENA, () => m.repo.crear("candidatos", { nombre: "Nueva", apellidos: "Porllamar", telefono: "3014445566", estado: "nuevo", origen: "otro" }, DUENA.id));
+  const no = await como(DUENA, () => m.repo.crear("candidatos", { nombre: "Pidió", apellidos: "Quenó", telefono: "3017778899", estado: "nuevo", origen: "otro" }, DUENA.id));
+  await (await m.bd()).update(m.e.candidatos).set({ noContactar: true }).where(m.o.eq(m.e.candidatos.id, no));
+  const v = await vistaDe(DUENA, "lista_de_llamadas", { quienes: "nuevos" });
+  assert.ok(v?.tipo === "llamadas" && v.gente.some((x) => x.id === uno && x.telefono === "3014445566"));
+  assert.ok(!v.gente.some((x) => x.id === no));
+  assert.ok(!enviado().includes("3014445566"));
+  const b = { ...bovedaVacia(), leads: { L1: { id: no, nombre: "Pidió Quenó" } } };
+  assert.equal(await vistaDe(DUENA, "marcar_numero", { lead_id: "[L1]" }, b), undefined);
+  assert.equal(await vistaDe(DUENA, "redactar_mensaje", { lead_id: "[L1]", texto: "Hola" }, b), undefined);
+  // El mismo atajo, sin IA; y otra empresa no ve a nadie de esta.
+  const r = await atajo(DUENA, "nuevos");
+  assert.ok(r.vista?.tipo === "llamadas" && r.vista.gente.some((x) => x.id === uno));
+  assert.ok(!JSON.stringify(await atajo(OTRA, "nuevos")).includes("3014445566"));
+  // Ya llamado, sale de la lista.
+  const c = await hacer(DUENA, "anotar_llamada", { lead_id: "[L1]", resultado: "no_contesto" }, { ...bovedaVacia(), leads: { L1: { id: uno, nombre: "Nueva Porllamar" } } });
+  assert.ok(c.c?.ok, c.c?.mensaje ?? "no la propuso");
+  assert.ok(!JSON.stringify((await atajo(DUENA, "nuevos")).vista ?? {}).includes(uno));
+});
+
+test("llamar a un número suelto: queda el botón, y el número no sale a la IA", async () => {
+  pedidos = [];
+  guion = [{ usa: [["marcar_numero", { numero: "[T1]" }]] }, { texto: "Toca «Llamar»." }];
+  const r = await conIA(DUENA, "Quiero llamar al 310 555 7788");
+  assert.ok(r.vista?.tipo === "llamadas" && r.vista.gente[0]?.telefono === "310 555 7788" && r.vista.gente[0].id === null);
+  assert.ok(!enviado().includes("555 7788"));
+});
+
+test("un asesor solo tiene en su fila a sus leads", async () => {
+  const r = await atajo(ASESOR, "nuevos");
+  const suyos = new Set((await tabla("candidatos")).filter((x) => (x as { propietarioId: string }).propietarioId === "u-as").map((x) => (x as { id: string }).id));
+  if (r.vista?.tipo === "llamadas") assert.ok(r.vista.gente.every((x) => suyos.has(x.id!)));
+});
+
+test("el reporte de la semana sale con un botón y compara; el del asesor es solo suyo", async () => {
+  const d = await atajo(DUENA, "semana");
+  assert.ok(d.vista?.tipo === "reporte" && d.vista.cifras[0]?.antes && d.vista.graficas.length > 0 && d.vista.tabla);
+  const a = await atajo(ASESOR, "semana");
+  assert.ok(a.vista?.tipo === "reporte" && !a.vista.tabla && a.vista.titulo === "Tu semana");
+  const g = await vistaDe(DUENA, "grafica", { de: "leads", por: "estado", grafico: "anillo" });
+  assert.ok(g?.tipo === "reporte" && g.graficas[0]!.datos.length > 0);
+  assert.equal(await vistaDe(DUENA, "grafica", { de: "citas", por: "canal" }), undefined);
+  const s = await hacer(DUENA, "guardar_grafica", { de: "leads", por: "origen", nombre: "Orígenes" });
+  assert.ok(s.c?.ok, s.c?.mensaje ?? "no la propuso");
+  assert.ok((await vistaDe(DUENA, "ver_informes", { informe: "orígenes" }))?.tipo === "reporte");
+});
+
+test("flujos: el botón propone los que sirven, al confirmar funcionan de verdad y se apagan", async () => {
+  const r = await atajo(DUENA, "flujo");
+  assert.equal(r.propuestas?.length, 3);
+  assert.ok(r.propuestas.every((p) => p.vista?.tipo === "flujo"));
+  const c = await confirmar(DUENA, r.propuestas[0]);
+  assert.ok(c.ok, c.mensaje);
+  assert.equal((await atajo(DUENA, "flujo")).propuestas?.length, 2, "el que ya está no se repite");
+  const deLead = async (id: string) => (await tabla("tareas")).filter((t) => (t as { quienId: string }).quienId === id);
+  const uno = await como(DUENA, () => m.repo.crear("candidatos", { nombre: "Con", apellidos: "Flujo", telefono: "3012223344", estado: "nuevo", origen: "otro" }, DUENA.id));
+  assert.equal((await deLead(uno)).length, 1);
+  assert.ok((await hacer(DUENA, "prender_automatizacion", { flujo: "Llamar a cada lead nuevo", encendido: false })).c?.ok);
+  const dos = await como(DUENA, () => m.repo.crear("candidatos", { nombre: "Sin", apellidos: "Flujo", telefono: "3012223355", estado: "nuevo", origen: "otro" }, DUENA.id));
+  assert.equal((await deLead(dos)).length, 0);
+  assert.equal((await hacer(DUENA, "crear_automatizacion", { nombre: "Malo", cuando: "llega_un_lead", entonces: [{ haz: "cambiar_estado", valor: "inventado" }] })).p, undefined);
+  assert.equal((await hacer(DUENA, "eliminar_automatizacion", { flujo: "Llamar a cada lead nuevo" })).p?.peligro, true);
+  assert.equal((await atajo(ASESOR, "flujo")).propuestas, undefined);
+});
+
+test("empezar de cero mira lo que falta de verdad", async () => {
+  const antes = await atajo(DUENA, "empezar");
+  assert.ok(antes.vista?.tipo === "pasos" && antes.vista.pasos.some((p) => p.hecho) && antes.vista.pasos.some((p) => !p.hecho));
+  const asesor = await atajo(ASESOR, "empezar");
+  assert.ok(asesor.vista?.tipo === "pasos" && !asesor.vista.pasos.some((p) => p.pantalla === "equipo" || p.pantalla === "marca"));
+});
+
+test("proyectos: se crean y se cambian", async () => {
+  const db = await m.bd();
+  await db.update(m.e.configuracion).set({ perfil: "constructora" }).where(m.o.eq(m.e.configuracion.empresaId, A));
+  const p = await hacer(DUENA, "crear_proyecto", { nombre: "Torres del Parque", ciudad: "Bogotá", precioDesde: 280_000_000 });
+  assert.ok(p.c?.ok, p.c?.mensaje ?? "no la propuso");
+  const x = await hacer(DUENA, "cambiar_proyecto", { proyecto: "torres", unidadesDisponibles: 12, precioDesde: 295_000_000 });
+  assert.ok(x.c?.ok, x.c?.mensaje ?? "no la propuso");
+  const f = (await tabla("proyectos")).find((y) => (y as { nombre: string }).nombre === "Torres del Parque") as unknown as { unidadesDisponibles: number; precioDesde: string };
+  assert.deepEqual([Number(f.unidadesDisponibles), Number(f.precioDesde)], [12, 295_000_000]);
+});
+
+test("pasar a cliente saca al lead y crea el contacto", async () => {
+  const uno = await como(DUENA, () => m.repo.crear("candidatos", { nombre: "Ya", apellidos: "Compró", telefono: "3018889900", estado: "contactado", origen: "otro" }, DUENA.id));
+  const r = await hacer(DUENA, "pasar_a_cliente", { lead_id: "[L1]", oportunidad: "Apto 302" }, { ...bovedaVacia(), leads: { L1: { id: uno, nombre: "Ya Compró" } } });
+  assert.ok(r.c?.ok, r.c?.mensaje ?? "no la propuso");
+  assert.equal((await fila("candidatos", uno)).convertido, true);
+});
+
+test("la ventana abre pantallas del CRM según el rol, y Machi no toca lo que guarda", async () => {
+  const v = await vistaDe(DUENA, "abrir_pantalla", { pantalla: "nuevo_lead", nombre: "Ana Pérez" });
+  assert.deepEqual(v, { tipo: "pantalla", pantalla: "nuevo_lead", ruta: "/ventas/o/candidatos?nuevo=1", llenar: { nombre: "Ana Pérez" } });
+  assert.equal(await vistaDe(ASESOR, "abrir_pantalla", { pantalla: "equipo" }), undefined);
+  assert.equal(await vistaDe(DUENA, "abrir_pantalla", { pantalla: "prospeccion" }), undefined, "es solo de Machea");
+  assert.equal((await atajo(ASESOR, "abrir:equipo")).vista, undefined);
+  assert.equal(m.atajos.esAtajo("abrir:lead"), false, "sin decir cuál no se abre");
+  const { PANTALLAS } = await import("./pantallas");
+  for (const [id, p] of Object.entries(PANTALLAS) as [string, import("./pantallas").Pantalla][]) {
+    assert.match(p.ruta, /^\/[a-z]/, id);
+    if (/[?]nuevo=|[?]importar=/.test(p.ruta)) assert.ok(p.emergente, `${id}: solo se escribe en el formulario que se abre`);
+    for (const s of p.pasos) if (s.toca) assert.ok(s.senala?.every((x) => !/guard|public|elimin|borr|crear|import|envi|confirm/i.test(x)), `${id}: ${s.senala}`);
+  }
+});
+
+test("cada botón de una charla nueva hace algo", async () => {
+  const { acciones, sugerencias } = await import("./ui/sugerencias");
+  for (const u of [DUENA, ASESOR, { ...DUENA, rol: "lectura" }])
+    for (const x of [...acciones(u.rol, false), ...sugerencias(u.rol, false, false)]) {
+      assert.ok(m.atajos.esAtajo(x.atajo), `${u.rol}: ${x.texto}`);
+      assert.ok((await atajo(u, x.atajo!)).texto, x.texto);
+    }
+});
+
+test("ninguna pregunta de todos los días pasa el tope por minuto de la IA", async () => {
+  const pesos: [number, string][] = [];
+  for (const q of ["Quiero empezar de 0, ¿qué tengo que hacer?", "Necesito llamar a un número, ¿puedo desde aquí?", "Quiero llamar a todos los contactos nuevos que no he llamado", "Dame el reporte semanal de mis leads", "Crea un flujo para mis clientes", "Agéndame una visita con Laura mañana y escríbele un WhatsApp", "Cámbiale el precio al proyecto Torres y publica el formulario"]) {
+    await (await m.bd()).delete(m.e.consumosCredito);
+    pedidos = [];
+    guion = [{ texto: "Listo" }];
+    await conIA(DUENA, q);
+    pesos.push([JSON.stringify(pedidos[0]).length, q]);
+  }
+  if (process.env.MEDIR) console.log(pesos);
+  assert.ok(pesos.every(([n]) => n < 25_000), JSON.stringify(pesos));
 });

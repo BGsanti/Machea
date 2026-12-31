@@ -3,6 +3,7 @@
 import clsx from "clsx";
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { enMarco } from "../../machi/ui/marco";
 import { createPortal } from "react-dom";
 import { enlacePermitido } from "@/auth/permisos";
 import { Icono } from "@/ui/icono";
@@ -124,7 +125,7 @@ export function RecorridoGuiado({ rol, nombre, usuarioId, enPrueba }: { rol: str
       // idem
     }
     // Solo en Inicio: en medio de otra pantalla interrumpía lo que la persona estaba haciendo.
-    const t = visto || !enInicio ? undefined : setTimeout(abrir, 1100);
+    const t = visto || !enInicio || enMarco() ? undefined : setTimeout(abrir, 1100);
     window.addEventListener(EVENTO_RECORRIDO, abrir);
     return () => {
       clearTimeout(t);

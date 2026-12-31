@@ -19,7 +19,8 @@ const politica = [
   "img-src 'self' data: blob:",
   "font-src 'self' data:",
   "connect-src 'self'",
-  "frame-ancestors 'none'",
+  // Solo el propio CRM: Machi abre sus pantallas en una ventana al lado de la charla. Ningún otro sitio puede incrustarlas.
+  "frame-ancestors 'self'",
   "base-uri 'none'",
   "form-action 'self'",
   "object-src 'none'",
@@ -28,7 +29,7 @@ const politica = [
 
 // Las páginas públicas de los formularios (/f/*): se pueden incrustar en el sitio de cada empresa (frame-ancestors) y
 // mostrar su logo desde cualquier https (img-src). Nada más se relaja: siguen sin poder cargar scripts de otros sitios.
-const politicaFormularios = politica.replace("img-src 'self' data: blob:", "img-src 'self' data: blob: https:").replace("frame-ancestors 'none'", "frame-ancestors *");
+const politicaFormularios = politica.replace("img-src 'self' data: blob:", "img-src 'self' data: blob: https:").replace("frame-ancestors 'self'", "frame-ancestors *");
 
 // El catálogo (/c/*), las páginas de proyecto (/p/*) y la pantalla de Marca muestran la tipografía de la empresa, que sale
 // de Google Fonts (solo de la lista de src/crm/catalogo/tipografias.ts): se abre para sus estilos y sus archivos de fuente.
@@ -74,15 +75,15 @@ const config: NextConfig = {
       // la tipografía de la empresa y tienen su propia regla abajo): sin poder incrustarse en otros sitios.
       {
         source: "/:ruta((?!f/|c/|p/|formularios/marca).*)",
-        headers: produccion ? [...comunes, { key: "X-Frame-Options", value: "DENY" }, { key: "Content-Security-Policy", value: politica }] : comunes,
+        headers: produccion ? [...comunes, { key: "X-Frame-Options", value: "SAMEORIGIN" }, { key: "Content-Security-Policy", value: politica }] : comunes,
       },
       {
         source: "/:ruta(c/.*|p/.*)",
-        headers: produccion ? [...comunes, { key: "X-Frame-Options", value: "DENY" }, { key: "Content-Security-Policy", value: conPixel(politicaConFuentes) }] : comunes,
+        headers: produccion ? [...comunes, { key: "X-Frame-Options", value: "SAMEORIGIN" }, { key: "Content-Security-Policy", value: conPixel(politicaConFuentes) }] : comunes,
       },
       {
         source: "/formularios/marca",
-        headers: produccion ? [...comunes, { key: "X-Frame-Options", value: "DENY" }, { key: "Content-Security-Policy", value: politicaConFuentes }] : comunes,
+        headers: produccion ? [...comunes, { key: "X-Frame-Options", value: "SAMEORIGIN" }, { key: "Content-Security-Policy", value: politicaConFuentes }] : comunes,
       },
       {
         source: "/f/:slug",

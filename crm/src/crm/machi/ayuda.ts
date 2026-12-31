@@ -113,10 +113,33 @@ export const AYUDA = {
     texto: "Con el buscador de arriba (Ctrl o ⌘ + K) llegas a cualquier lead o pantalla. Con «?» ves todos los atajos y con Ctrl o ⌘ + J me abres a mí.",
     claves: ["buscar", "buscador", "encontrar", "atajo", "atajos"],
   },
+  empezar: {
+    titulo: "¿Por dónde empiezo?",
+    texto: "Toca «Empezar de cero» en una charla nueva: miro qué te falta (marca, formulario, tu lista de gente, equipo) y lo hacemos paso a paso, en orden.",
+    claves: ["empezar", "comenzar", "primero", "cero", "inicio"],
+  },
+  llamar: {
+    titulo: "¿Cómo llamo a mis leads?",
+    texto: "Toca «Llamar a los leads nuevos» en una charla nueva. Te los pongo en fila con su botón para llamar y para WhatsApp. Al colgar me dices cómo te fue y yo lo anoto. Desde el celular marca directo; desde el computador se abre el programa con el que llames.",
+    claves: ["llamar", "llamo", "llamadas", "telefono", "marcar"],
+  },
+  flujos: {
+    titulo: "¿Qué es un flujo?",
+    texto: "Algo que el CRM hace solo cuando pasa algo. Por ejemplo: cuando llega un lead, le deja al asesor la tarea de llamarlo ese día. No le escribe ni llama al lead. Los ves en Automatización.",
+    enlace: { texto: "Ver las automatizaciones", href: "/automatizacion/o/flujos" },
+    permiso: "automatizar",
+    claves: ["flujo", "flujos", "automatico", "automatizacion", "automatizar"],
+  },
+  reportes: {
+    titulo: "¿Dónde veo mis números?",
+    texto: "Toca «Reporte de la semana» en una charla nueva: leads, citas, demora en llamar, canales y asesores, comparado con la semana anterior. Tus informes guardados están en Análisis.",
+    enlace: { texto: "Ir a Análisis", href: "/ventas/p/analisis" },
+    claves: ["reporte", "reportes", "informe", "informes", "numeros", "graficas"],
+  },
   agentes: {
     titulo: "¿Puedes crear o cambiar mis agentes de voz?",
     texto: "Los agentes que llaman y escriben los arma y los ajusta el equipo de Machea. Yo te dejo el encargo listo: dime para qué es, a quién le habla y qué tiene que averiguar, y lo mandas a equipo@machea.co.",
-    claves: ["agente", "agentes", "voz", "guion", "llamada", "automatizacion", "automatizar"],
+    claves: ["agente", "agentes", "voz", "guion"],
   },
 } satisfies Record<string, TemaAyuda>;
 

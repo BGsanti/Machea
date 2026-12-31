@@ -26,6 +26,7 @@ import { Cabecera } from "@/crm/ui/shell/cabecera";
 import { RecorridoGuiado } from "@/crm/ui/shell/recorrido";
 import { iaEncendida } from "@/crm/machi/ia";
 import { ProveedorMachi } from "@/crm/machi/ui/contexto";
+import { Marco } from "@/crm/machi/ui/marco";
 import { PanelMachi } from "@/crm/machi/ui/panel";
 
 export default async function LayoutCrm({ children }: { children: React.ReactNode }) {
@@ -59,25 +60,28 @@ export default async function LayoutCrm({ children }: { children: React.ReactNod
     <ProveedorCalificar deEmpresas={config.perfil === "machea"} puede={puede(usuario.rol, "escribir")} reparte={puede(usuario.rol, "repartir")}>
     <ProveedorMachi usuarioId={usuario.id} nombre={usuario.nombre} rol={usuario.rol} conIa={iaEncendida()}>
     <div className="flex h-dvh overflow-hidden">
-      <BarraApps
-        empresa={config.nombreEmpresa}
-        perfil={config.perfil}
-        rol={usuario.rol}
-        pie={
-          medidor || creditos || prueba?.enPrueba ? (
-            <div className="space-y-2">
-              {prueba?.enPrueba ? (
-                <div data-recorrido="prueba">
-                  <TarjetaPrueba estado={prueba} />
-                </div>
-              ) : null}
-              {creditos ? <TarjetaCreditos saldo={creditos.saldo} /> : null}
-              {medidor ? <TarjetaMedidor m={medidor} /> : null}
-            </div>
-          ) : null
-        }
-        cuenta={<CuentaMenu usuario={{ nombre: usuario.nombre, email: usuario.email, rol: usuario.rol }} urlMachea={enMachea ? urlMachea() : undefined} />}
-      />
+      <Marco />
+      <div data-cromo className="contents">
+        <BarraApps
+          empresa={config.nombreEmpresa}
+          perfil={config.perfil}
+          rol={usuario.rol}
+          pie={
+            medidor || creditos || prueba?.enPrueba ? (
+              <div className="space-y-2">
+                {prueba?.enPrueba ? (
+                  <div data-recorrido="prueba">
+                    <TarjetaPrueba estado={prueba} />
+                  </div>
+                ) : null}
+                {creditos ? <TarjetaCreditos saldo={creditos.saldo} /> : null}
+                {medidor ? <TarjetaMedidor m={medidor} /> : null}
+              </div>
+            ) : null
+          }
+          cuenta={<CuentaMenu usuario={{ nombre: usuario.nombre, email: usuario.email, rol: usuario.rol }} urlMachea={enMachea ? urlMachea() : undefined} />}
+        />
+      </div>
       <Suspense fallback={null}>
         <BarraProgreso />
       </Suspense>
@@ -85,14 +89,20 @@ export default async function LayoutCrm({ children }: { children: React.ReactNod
       <PaletaComandos rol={usuario.rol} />
       <RecorridoGuiado rol={usuario.rol} nombre={usuario.nombre} usuarioId={usuario.id} enPrueba={Boolean(prueba?.enPrueba)} />
       <div className="flex min-w-0 flex-1 flex-col">
-        <Cabecera perfil={config.perfil} notificaciones={notificaciones.lista} sinLeer={notificaciones.sinLeer} />
+        <div data-cromo className="contents">
+          <Cabecera perfil={config.perfil} notificaciones={notificaciones.lista} sinLeer={notificaciones.sinLeer} />
+        </div>
         <div className="flex min-h-0 flex-1 flex-col">{children}</div>
-        <BarraUtilidades
-          tareas={tareas.map((t) => ({ id: t.id, asunto: t.asunto, fechaVencimiento: t.fechaVencimiento, prioridad: t.prioridad }))}
-        />
-        <BarraMovil perfil={config.perfil} rol={usuario.rol} cuenta={<CuentaMenu conNombre usuario={{ nombre: usuario.nombre, email: usuario.email, rol: usuario.rol }} urlMachea={enMachea ? urlMachea() : undefined} />} />
+        <div data-cromo className="contents">
+          <BarraUtilidades
+            tareas={tareas.map((t) => ({ id: t.id, asunto: t.asunto, fechaVencimiento: t.fechaVencimiento, prioridad: t.prioridad }))}
+          />
+          <BarraMovil perfil={config.perfil} rol={usuario.rol} cuenta={<CuentaMenu conNombre usuario={{ nombre: usuario.nombre, email: usuario.email, rol: usuario.rol }} urlMachea={enMachea ? urlMachea() : undefined} />} />
+        </div>
       </div>
-      <PanelMachi />
+      <div data-cromo className="contents">
+        <PanelMachi />
+      </div>
     </div>
     </ProveedorMachi>
     </ProveedorCalificar>

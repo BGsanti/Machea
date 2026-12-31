@@ -578,6 +578,11 @@ html[data-tema="oscuro"] .border-slate-200 {
 .carga-logo .trazo:nth-of-type(2) { animation-delay: 150ms; }
 .carga-logo .trazo:nth-of-type(3) { animation-delay: 300ms; }
 
+/* Dentro de la ventana de Machi, el CRM va sin sus barras (src/crm/machi/ui/marco.tsx). */
+html[data-marco] [data-cromo] {
+  display: none !important;
+}
+
 /* Papel: lo que se firma y se imprime es siempre blanco con tinta oscura, también en el tema oscuro (src/crm/contrato). */
 .papel {
   color-scheme: light;
