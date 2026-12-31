@@ -29,6 +29,14 @@ Si necesitas cambiarla, respóndeme por aquí.
 Hola {{nombre}}, soy Camila, la asistente virtual de Machea. Pediste una demostración para {{empresa}} y todavía no tiene hora. Dura 20 minutos. ¿Qué día y a qué hora te queda bien?
 ```
 
+### `machea_reactivacion` (categoría *Marketing*)
+
+Para leads fríos a los que Camila no alcanzó a llamar. Variables: `nombre`, `empresa`.
+
+```
+Hola {{nombre}} 👋 Soy Camila, la asistente virtual de Machea. Te llamé para retomar lo de {{empresa}} y no logré hablar contigo 📞 ¿Quieres ver en 20 minutos cómo contactar a tus leads en segundos? Respóndeme con el día y la hora que te sirvan. Si prefieres que no te escribamos, responde BAJA.
+```
+
 ### `machea_demo_recordatorio_fecha`
 
 ```

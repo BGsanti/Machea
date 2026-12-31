@@ -212,6 +212,8 @@ programados.EJECUTORES["whatsapp"] = _enviar_programado
 #   machea_demo_confirmada        quedó la demo con día y hora exactos                 UTILIDAD
 #   machea_demo_pendiente         pidió la demo y no quedó agendada (no contestó,      UTILIDAD
 #                                 colgó, o quedó solo una franja)
+#   machea_reactivacion           lead frío del CRM al que Camila no alcanzó a llamar       MARKETING
+#                                 (solo si en el CRM se marcó «escribirle por WhatsApp»)
 #   machea_captacion_inicial      lista fría (no pidió nada). APAGADA: exige visto     MARKETING
 #                                 bueno de Diego (Ley 2300 y datos) y CAPTACION_WHATSAPP_FRIO=true
 #
@@ -230,6 +232,7 @@ from datetime import datetime
 B2B_DEMO_CONFIRMADA = "machea_demo_confirmada"
 B2B_DEMO_PENDIENTE = "machea_demo_pendiente"
 B2B_CAPTACION_INICIAL = "machea_captacion_inicial"
+B2B_REACTIVACION = "machea_reactivacion"                          # lead frío al que la llamada no alcanzó
 B2B_RECORDATORIO_FECHA = "machea_demo_recordatorio_fecha"      # «tu demostración es el martes 24 a las 4:00 p. m.»
 B2B_RECORDATORIO_HOY = "machea_demo_recordatorio"              # «hoy a las 4:00 p. m. es tu demostración»
 
@@ -253,12 +256,23 @@ def fecha_y_hora(inicio_iso: Optional[str]) -> tuple:
             f"{d.hour % 12 or 12}:{d.minute:02d} {'a. m.' if d.hour < 12 else 'p. m.'}")
 
 
-def plantilla_b2b(p: Dict[str, Any], datos: Dict[str, Any], *, demo: bool, no_contactar: bool, inicio_iso: Optional[str]) -> Optional[str]:
+def plantilla_b2b(p: Dict[str, Any], datos: Dict[str, Any], *, demo: bool, no_contactar: bool, inicio_iso: Optional[str],
+                  sin_contacto: bool = False) -> Optional[str]:
     """Qué plantilla corresponde (o None si no hay que escribir). No mira horarios ni topes: eso es de preparar_b2b."""
     if no_contactar or p.get("estado") in _ESTADOS_BLOQUEADOS:
         return None
     if str(datos.get("motivo_no_demo") or "").lower() in _NO_ESCRIBIR or str(datos.get("interes") or "").lower() == "bajo":
         return None
+    reactivacion = (p.get("calificacion") or {}).get("reactivacion")
+    if reactivacion:
+        # La regla de las secuencias: a quien la llamada no alcanzó, desde el intento que se eligió; a quien sí habló, no
+        # (salvo para confirmarle la demo que acaba de agendar). Sin elegirlo en el CRM, no se escribe.
+        desde = reactivacion.get("whatsapp_tras_intento")
+        if not desde:
+            return None
+        if demo:
+            return B2B_DEMO_CONFIRMADA if fecha_y_hora(inicio_iso)[0] else None
+        return B2B_REACTIVACION if sin_contacto and int(p.get("intentos") or 0) >= int(desde) else None
     if p.get("origen") != "demo_web":
         return B2B_CAPTACION_INICIAL if os.environ.get("CAPTACION_WHATSAPP_FRIO", "").lower() == "true" and not demo else None
     if demo and fecha_y_hora(inicio_iso)[0]:
@@ -267,9 +281,9 @@ def plantilla_b2b(p: Dict[str, Any], datos: Dict[str, Any], *, demo: bool, no_co
 
 
 def preparar_b2b(p: Dict[str, Any], telefono_e164: str, call_id: str, datos: Dict[str, Any], *, demo: bool, no_contactar: bool,
-                 inicio_iso: Optional[str], resumen: str = "") -> Optional[Dict[str, Any]]:
+                 inicio_iso: Optional[str], resumen: str = "", sin_contacto: bool = False) -> Optional[Dict[str, Any]]:
     """El pedido para el flow de WhatsApp de Camila, o None si no se debe escribir (o ya se escribió)."""
-    plantilla = plantilla_b2b(p, datos, demo=demo, no_contactar=no_contactar, inicio_iso=inicio_iso)
+    plantilla = plantilla_b2b(p, datos, demo=demo, no_contactar=no_contactar, inicio_iso=inicio_iso, sin_contacto=sin_contacto)
     if not plantilla:
         return None
     if exclusiones.excluido(telefono_e164):          # pidió no ser contactado (Manuela, Camila o WhatsApp): nunca se escribe

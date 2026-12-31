@@ -6,6 +6,7 @@ import { ZONA_HORARIA } from "../fechas";
 import { urlApi } from "../servidor/agentes";
 import { avisar } from "../servidor/reparto";
 import { diaDeCorrer, leerAjustes, type Automatizaciones } from "./ajustes";
+import { esDeMachea, reactivarConCamila } from "./camila-llama";
 import { avanceDocumentos, leerDocumentos } from "./documentos";
 
 export interface Pendientes {
@@ -133,17 +134,20 @@ export async function reactivarSolo(empresaId: string, ajustes: Automatizaciones
 }
 
 /** Lo diario de una empresa, ahora. `dia` es el de Colombia. */
-export async function correrEmpresa(empresaId: string, dia: string, ahora: Date, llamar: typeof fetch = fetch): Promise<{ tareas: number; resumenes: number }> {
+export async function correrEmpresa(empresaId: string, dia: string, ahora: Date, llamar: typeof fetch = fetch): Promise<{ tareas: number; resumenes: number; camila: number; aviso?: string }> {
   const db = await bd();
   const [config] = await db
     .select({ automatizaciones: configuracion.automatizaciones, nombre: configuracion.nombreEmpresa })
     .from(configuracion)
     .where(eq(configuracion.empresaId, empresaId));
-  if (!config) return { tareas: 0, resumenes: 0 };
+  if (!config) return { tareas: 0, resumenes: 0, camila: 0 };
   const ajustes = leerAjustes(config.automatizaciones);
-  const tareas = await reactivarSolo(empresaId, ajustes, ahora);
+  // Con «que Camila los llame» no quedan tareas para el equipo: si no, a la misma persona la llamarían dos veces.
+  const conCamila = ajustes.reactivar.camila === true && (await esDeMachea(empresaId));
+  const camila = conCamila ? await reactivarConCamila(empresaId, ajustes, dia, ahora) : { enCola: 0 };
+  const tareas = conCamila ? 0 : await reactivarSolo(empresaId, ajustes, ahora);
   const resumenes = ajustes.resumen.activo ? await enviarResumen(empresaId, dia, ajustes, config.nombre, llamar) : 0;
-  return { tareas, resumenes };
+  return { tareas, resumenes, camila: camila.enCola, ...("aviso" in camila && camila.aviso ? { aviso: camila.aviso } : {}) };
 }
 
 /**

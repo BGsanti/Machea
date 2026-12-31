@@ -138,6 +138,59 @@ def lista_fria_activa() -> bool:
 
 
 # ---------------------------------------------------------------------------
+# Reactivación: leads fríos que el CRM de Machea pasa a la cola (POST /api/servicio/reactivar)
+# ---------------------------------------------------------------------------
+
+REACTIVAR_ESPERA = timedelta(days=30)         # a quien se llamó hace menos, no se le insiste
+
+
+def reactivacion_activa() -> bool:
+    """Freno propio: sin CAPTACION_REACTIVAR=true no entra ni se llama a nadie por reactivación. Es aparte de la lista
+    fría y de las demos, así encender una cosa no enciende las otras."""
+    return os.environ.get("CAPTACION_REACTIVAR", "").strip().lower() == "true"
+
+
+def es_reactivacion(p: Dict[str, Any]) -> bool:
+    return bool((p.get("calificacion") or {}).get("reactivacion"))
+
+
+def reactivar_en_cola(datos: Dict[str, Any], autorizacion: Dict[str, str]) -> str:
+    """Pone en la cola a un lead frío y dice cómo quedó: en_cola, excluido, ya_hablo, reciente o invalido. No llama:
+    llama `procesar_cola`, con el horario, los topes y los intentos de siempre."""
+    tel = e164_co_lista(datos.get("telefono"), datos.get("ciudad"))
+    if not tel:
+        return "invalido"
+    if exclusiones.excluido(tel):
+        return "excluido"
+    a = almacen()
+    digitos = _digitos(tel)
+    p = a.por_telefono(digitos)
+    marca = {"reactivacion": {**autorizacion, "pedido_en": _ahora_iso()}}
+    turno = proxima_ventana().isoformat()
+    if p is None:
+        tipo = (datos.get("tipo_empresa") or "").strip().lower()
+        fila = {"empresa": str(datos.get("empresa") or "").strip()[:200].ljust(2, "."), "telefono": digitos,
+                "tipo_empresa": tipo if tipo in TIPOS_EMPRESA else None, "ciudad": datos.get("ciudad"),
+                "contacto_nombre": datos.get("nombre"), "correo": datos.get("correo"),
+                "origen": "demo_web" if datos.get("pidio_demo") else "manual",
+                "estado": "en_cola", "proximo_intento": turno, "calificacion": marca}
+        a.crear_o_traer({k: v for k, v in fila.items() if v not in (None, "")})
+        return "en_cola"
+    if p["estado"] in ("no_contactar", "numero_invalido"):
+        return "excluido"
+    if p["estado"] in ("no_interesado", "demo_agendada"):
+        return "ya_hablo"
+    if p["estado"] in ("llamando", "en_cola"):
+        return "en_cola"
+    ultimo = _fecha(p.get("ultimo_intento"))
+    if ultimo and datetime.now(TZ) - ultimo < REACTIVAR_ESPERA:
+        return "reciente"
+    a.actualizar(p["id"], estado="en_cola", intentos=0, proximo_intento=turno,
+                 calificacion={**(p.get("calificacion") or {}), **marca})
+    return "en_cola"
+
+
+# ---------------------------------------------------------------------------
 # Calificación (propia, no depende de la etiqueta del modelo)
 # ---------------------------------------------------------------------------
 
@@ -378,7 +431,8 @@ def llamar_prospecto(p: Dict[str, Any], *, ip: str = "", publico: bool = False) 
     if exclusiones.excluido(tel):                            # lo pidió en otra llamada (Manuela o Camila): no se marca
         a.actualizar(p["id"], estado="no_contactar")
         return {"status": "bloqueado", "detalle": "El número está en la lista de exclusión."}
-    if p.get("intentos", 0) >= MAX_INTENTOS and p.get("origen") != "demo_web":
+    # Quien pide la demo en la web puede volver a pedirla; una reactivación la decide Machea y respeta el máximo.
+    if p.get("intentos", 0) >= MAX_INTENTOS and (p.get("origen") != "demo_web" or es_reactivacion(p)):
         return {"status": "agotado", "detalle": f"Ya se intentó {MAX_INTENTOS} veces."}
     ok, motivo = ventana_permitida()
     if not ok:
@@ -565,10 +619,14 @@ def procesar_resultado(body: Dict[str, Any]) -> Dict[str, Any]:
                                  "texto_acordado": str(datos.get("fecha_seguimiento") or "")[:160] or None, "canal": "llamada",
                                  "estado": "confirmada" if _inicio_cita(datos.get("fecha_hora_seguimiento")) else "propuesta",
                                  "origen": "agente_camila"})
+    # Terminada la reactivación (ya no queda llamada pendiente), deja de serlo: si el equipo lo vuelve a encolar por
+    # otro camino, valen los interruptores de ese camino.
+    if cambios.get("estado") not in (None, "en_cola") and "reactivacion" in calif:
+        cambios["calificacion"] = {k: v for k, v in calif.items() if k != "reactivacion"}
     a.actualizar(p["id"], **cambios)
     metricas.registrar("captacion_resultado", f"Camila: {cambios.get('estado', 'resultado')} ({letra}) · {enmascarar_telefono(p['telefono'])}", "ok")
     _whatsapp_tras_llamada(a, p, cambios, str(llamada.get("call_id") or llamada.get("id") or ""), datos, demo=demo, no_contactar=no_contactar,
-                           sin_contacto=sin_contacto)
+                           sin_contacto=sin_contacto, reactivacion=calif.get("reactivacion"))
     return {"status": "ok", "prospecto_id": p["id"], "estado": cambios.get("estado"), "score": cambios.get("score"), "cita": bool(cita)}
 
 
@@ -585,7 +643,8 @@ def _marcar_whatsapp(a: Any, p: Dict[str, Any], calif: Dict[str, Any], pedido: D
 
 
 def _whatsapp_tras_llamada(a: Any, p: Dict[str, Any], cambios: Dict[str, Any], call_id: str, datos: Dict[str, Any], *,
-                           demo: bool, no_contactar: bool, sin_contacto: bool = False) -> None:
+                           demo: bool, no_contactar: bool, sin_contacto: bool = False,
+                           reactivacion: Optional[Dict[str, Any]] = None) -> None:
     """Cuando Camila cuelga: escribe por WhatsApp a quien pidió la demo (ver api/seguimiento.py) y, si quedó la cita,
     deja programados los recordatorios. Nunca rompe el webhook."""
     if not seguimiento.b2b_activo():
@@ -603,8 +662,12 @@ def _whatsapp_tras_llamada(a: Any, p: Dict[str, Any], cambios: Dict[str, Any], c
             pw["calificacion"] = calif
             a.actualizar(p["id"], calificacion=calif)
         resumen = datos.get("resumen_llamada") or ""
-        pedido = seguimiento.preparar_b2b(pw, _e164_de_fila(pw), call_id, datos, demo=demo, no_contactar=no_contactar, inicio_iso=inicio,
-                                          resumen=resumen)
+        if reactivacion and sin_contacto and pw.get("estado") == "contactado":
+            return                                  # el equipo la sacó de la cola mientras sonaba: no se le escribe
+        # La marca de reactivación ya salió de `calif` si no queda llamada pendiente; aquí solo se usa para decidir.
+        decidir = {**pw, "calificacion": {**calif, "reactivacion": reactivacion}} if reactivacion else pw
+        pedido = seguimiento.preparar_b2b(decidir, _e164_de_fila(pw), call_id, datos, demo=demo, no_contactar=no_contactar,
+                                          inicio_iso=inicio, resumen=resumen, sin_contacto=sin_contacto)
         if not pedido:
             return
         if ventana_permitida()[0]:
@@ -795,8 +858,14 @@ def procesar_cola(maximo: int = 3) -> Dict[str, Any]:
             liberados += 1
     demos = os.environ.get("CAPTACION_LLAMAR_DEMOS", "").lower() == "true"
     fria = lista_fria_activa()
+    reactivar = reactivacion_activa()
+
+    def encendida(p: Dict[str, Any]) -> bool:
+        if es_reactivacion(p):
+            return reactivar
+        return demos if p.get("origen") == "demo_web" else fria
     turno = [p for est in ("en_cola", "nuevo") for p in a.listar(est, 500)
-             if (demos if p.get("origen") == "demo_web" else fria) and (not p.get("proximo_intento") or (_fecha(p["proximo_intento"]) or ahora) <= ahora)]
+             if encendida(p) and (not p.get("proximo_intento") or (_fecha(p["proximo_intento"]) or ahora) <= ahora)]
     turno.sort(key=lambda p: (p.get("origen") != "demo_web", p.get("creado_en", "")))   # primero quien pidió la demo, luego los más antiguos
     llamados, errores, detalle = 0, 0, []
     for p in turno:
@@ -854,7 +923,7 @@ def citas(_s=Depends(exigir_acceso)):
 
 @router.get("/api/captacion/resumen")
 def resumen(_s=Depends(exigir_acceso)):
-    return {**almacen().resumen(), "almacen": almacen().nombre, "lista_fria_activa": lista_fria_activa(), "llamadas_demo_activas": os.environ.get("CAPTACION_LLAMAR_DEMOS", "").lower() == "true",
+    return {**almacen().resumen(), "almacen": almacen().nombre, "lista_fria_activa": lista_fria_activa(), "reactivacion_activa": reactivacion_activa(), "llamadas_demo_activas": os.environ.get("CAPTACION_LLAMAR_DEMOS", "").lower() == "true",
             "dentro_de_horario": ventana_permitida()[0]}
 
 

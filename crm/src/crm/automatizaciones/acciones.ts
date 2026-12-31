@@ -10,6 +10,7 @@ import type { EstadoAccion } from "../servidor/acciones";
 import { textoDeError } from "../servidor/errores";
 import * as repo from "../servidor/repositorio";
 import { leerAjustes } from "./ajustes";
+import { esDeMachea } from "./camila-llama";
 import { correrEmpresa } from "./diario";
 import { leerDocumentos, type DocumentosLead } from "./documentos";
 
@@ -22,7 +23,10 @@ export async function guardarAutomatizaciones(datos: FormData): Promise<EstadoAc
     const marcado = (k: string) => datos.get(k) === "on";
     const reactivar = marcado("reactivar");
     // Quién declaró la autorización y cuándo se conserva mientras siga encendida: es la prueba de la decisión.
-    const yaAutorizada = antes.reactivar.activo;
+    const camila = reactivar && marcado("reactivarCamila") && (await esDeMachea(u.empresaId));
+    const whatsapp = camila && marcado("reactivarWhatsapp");
+    // Que un asistente virtual llame (o escriba) solo es otra cosa que dejar tareas: al encenderlo se declara de nuevo.
+    const yaAutorizada = antes.reactivar.activo && (!camila || antes.reactivar.camila === true) && (!whatsapp || Boolean(antes.reactivar.whatsapp));
     if (reactivar && !yaAutorizada && !marcado("autoriza")) {
       return { ok: false, mensaje: "Para reactivar leads solos, confirma primero que esas personas autorizaron el contacto." };
     }
@@ -34,6 +38,8 @@ export async function guardarAutomatizaciones(datos: FormData): Promise<EstadoAc
         porDia: datos.get("reactivarPorDia"),
         autorizadoPor: reactivar ? (yaAutorizada ? antes.reactivar.autorizadoPor : u.id) : undefined,
         autorizadoEn: reactivar ? (yaAutorizada ? antes.reactivar.autorizadoEn : fechaLocal()) : undefined,
+        camila,
+        whatsapp: whatsapp ? datos.get("reactivarWhatsappIntento") : undefined,
       },
       resumen: { activo: marcado("resumen"), correo: marcado("resumenCorreo") },
       ultimoDia: antes.ultimoDia,
@@ -56,9 +62,11 @@ export async function probarAutomatizaciones(): Promise<EstadoAccion> {
     const r = await correrEmpresa(u.empresaId, fechaLocal(), new Date());
     revalidatePath("/", "layout");
     const partes = [
+      r.camila ? `${r.camila} ${r.camila === 1 ? "lead pasó" : "leads pasaron"} a la cola de Camila` : null,
       r.tareas ? `${r.tareas} ${r.tareas === 1 ? "llamada de reactivación creada" : "llamadas de reactivación creadas"}` : null,
       r.resumenes ? `resumen enviado a ${r.resumenes} ${r.resumenes === 1 ? "persona" : "personas"} (míralo en la campana)` : null,
     ].filter(Boolean);
+    if (r.aviso) return { ok: false, mensaje: r.aviso };
     return { ok: true, mensaje: partes.length ? `Listo: ${partes.join(" y ")}.` : "Corrió bien, pero hoy no hay nada pendiente ni leads fríos." };
   } catch (e) {
     return { ok: false, mensaje: textoDeError(e) };
