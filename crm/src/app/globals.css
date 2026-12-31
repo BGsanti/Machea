@@ -1,9 +1,8 @@
 @import "tailwindcss";
 
 @theme {
-  /* La tipografía de la landing: Jakarta en la interfaz y Newsreader (serif) en los títulos. La carga app/layout.tsx. */
+  /* Una sola letra en todo el CRM, la del logo: Plus Jakarta Sans. La carga app/layout.tsx. */
   --font-sans: var(--fuente-jakarta), "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-serif: var(--fuente-newsreader), "Iowan Old Style", Georgia, serif;
 
   /* Acento: el coral de Machea (#ff6259). 700 y 800 son los que llevan texto/botones: contraste suficiente sobre blanco. */
   --color-marca-50: #fff4f2;
@@ -14,26 +13,26 @@
   --color-marca-700: #d63a30;
   --color-marca-800: #a82a22;
 
-  /* Barra lateral: la «noche» de la landing. */
-  --color-riel: #111c26;
-  --color-riel-claro: #1a2834;
+  /* Barra lateral: negra en los dos temas. */
+  --color-riel: #0a0a0b;
+  --color-riel-claro: #1b1b1d;
   /* Texto sobre la barra lateral: igual en claro y en oscuro (la barra es oscura en los dos). */
-  --color-riel-texto: #e4e8e5;
-  --color-riel-suave: #a9b4bc;
+  --color-riel-texto: #d6d6d9;
+  --color-riel-suave: #9b9ba3;
 
-  /* Neutros cálidos de la landing (crema, marfil, piedra) y texto en tinta azulada: reemplazan la escala slate de
+  /* Neutros cálidos de la landing (crema, marfil, piedra) y texto en tinta negra, sin azul: reemplazan la escala slate de
      Tailwind en todo el CRM, así que cada pantalla toma la misma identidad sin tocarla. */
   --color-slate-50: #faf8f4;
   --color-slate-100: #f6f3ee;
   --color-slate-200: #e7e3dc;
   --color-slate-300: #d6d0c5;
-  --color-slate-400: #8a949c;
-  --color-slate-500: #66707a;
-  --color-slate-600: #56636e;
-  --color-slate-700: #3a4753;
-  --color-slate-800: #1e2b36;
-  --color-slate-900: #16212b;
-  --color-slate-950: #111c26;
+  --color-slate-400: #73716d;
+  --color-slate-500: #65635f;
+  --color-slate-600: #575551;
+  --color-slate-700: #3b3a37;
+  --color-slate-800: #1d1c1b;
+  --color-slate-900: #131312;
+  --color-slate-950: #0a0a0a;
 
   /* El verde «cerro» de la landing para lo que salió bien (reemplaza el esmeralda de Tailwind). */
   --color-emerald-50: #eef3ed;
@@ -59,8 +58,8 @@
   --radius-lg: 0.8125rem;
   --radius-xl: 1.0625rem;
   --radius-2xl: 1.4rem;
-  --shadow-sm: 0 1px 1px rgb(30 43 54 / 0.05), 0 4px 12px -6px rgb(30 43 54 / 0.1);
-  --shadow-md: 0 2px 4px rgb(30 43 54 / 0.05), 0 14px 28px -14px rgb(30 43 54 / 0.2);
+  --shadow-sm: 0 1px 2px rgb(20 18 16 / 0.05);
+  --shadow-md: 0 1px 2px rgb(20 18 16 / 0.05), 0 10px 24px -12px rgb(20 18 16 / 0.18);
 
   /* Movimiento: corto (120-250 ms) y con una sola curva de salida, como el resto del panel. */
   --ease-salida: cubic-bezier(0, 0, 0.2, 1);
@@ -193,22 +192,19 @@ body {
 }
 
 body {
-  background:
-    radial-gradient(900px 420px at 100% -10%, rgb(255 98 89 / 0.07), transparent 60%),
-    radial-gradient(800px 400px at 0% 110%, rgb(110 139 116 / 0.09), transparent 60%),
-    var(--fondo-pagina);
-  background-attachment: fixed;
+  background: var(--fondo-pagina);
   color: var(--texto-base);
   letter-spacing: -0.005em;
 }
 h1, h2, h3 {
   letter-spacing: -0.02em;
 }
-/* Los títulos de página, en el serif de la landing. */
 h1 {
-  font-family: var(--font-serif);
-  font-weight: 500;
-  letter-spacing: -0.015em;
+  letter-spacing: -0.03em;
+}
+/* Las cifras de una tabla quedan una debajo de otra. */
+table {
+  font-variant-numeric: tabular-nums;
 }
 /* Íconos: trazo más fino y limpio. */
 svg.lucide {
@@ -218,14 +214,59 @@ svg.lucide {
   background: rgb(255 98 89 / 0.25);
 }
 
-/* Barra de desplazamiento discreta en paneles */
-.desplazable::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+/* Barras de desplazamiento discretas, en toda la pantalla. */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-slate-300) transparent;
 }
-.desplazable::-webkit-scrollbar-thumb {
-  background: var(--color-slate-300);
-  border-radius: 4px;
+
+/* La opción elegida de un grupo de pestañas: siempre un punto más clara que lo que la rodea. */
+.segmento {
+  background-color: var(--segmento);
+  color: var(--color-slate-900);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.14);
+}
+
+/* Casillas y listas propias: las del navegador cambian en cada equipo. La de un formulario público usa el color de su empresa. */
+@layer base {
+  input[type="checkbox"]:not([style*="accent-color"]) {
+    appearance: none;
+    width: 1rem;
+    height: 1rem;
+    flex-shrink: 0;
+    border: 1.5px solid var(--color-slate-300);
+    border-radius: 0.3125rem;
+    background: var(--superficie) center / 0.75rem no-repeat;
+    cursor: pointer;
+    transition: background-color 120ms var(--ease-salida), border-color 120ms var(--ease-salida);
+  }
+  input[type="checkbox"]:not([style*="accent-color"]):hover {
+    border-color: var(--color-slate-400);
+  }
+  input[type="checkbox"]:not([style*="accent-color"]):checked {
+    border-color: var(--color-marca-700);
+    background-color: var(--color-marca-700);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%23fff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m2.5 6.2 2.3 2.3 4.7-5'/%3E%3C/svg%3E");
+  }
+  html[data-tema="oscuro"] input[type="checkbox"]:not([style*="accent-color"]):checked {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%23190605' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m2.5 6.2 2.3 2.3 4.7-5'/%3E%3C/svg%3E");
+  }
+  input[type="checkbox"]:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+}
+input[type="checkbox"]:focus-visible {
+  outline: 2px solid var(--color-marca-500);
+  outline-offset: 2px;
+}
+select:not([multiple], [size]) {
+  appearance: none;
+  padding-right: 2.125rem;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%2388888f' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E");
+  background-position: right 0.625rem center;
+  background-repeat: no-repeat;
+  background-size: 1rem;
 }
 
 /* Pestañas que se deslizan con el dedo: sin barra gris debajo, que parecía parte del diseño. */
@@ -276,16 +317,19 @@ svg.lucide {
 }
 
 /* ---------------------------------------------------------------------------------------------------------------
-   Temas. Claro (el de siempre) y oscuro: el mismo azul marino y el mismo coral de Machea, no un gris genérico.
+   Temas. Claro y oscuro: negro y grises neutros, sin azul; el coral de Machea es el único color de marca.
    Todo el CRM usa la escala slate y los colores de Tailwind, que son variables: el tema oscuro solo las redefine.
    El interruptor está en el menú de la cuenta (barra lateral) y se guarda en el navegador (src/ui/tema.ts).
    --------------------------------------------------------------------------------------------------------------- */
 :root {
   color-scheme: light;
   --fondo-pagina: #fbfaf7;
-  --texto-base: #1e2b36;
+  --fondo-barra: #ffffff;
+  --fondo-lateral: #faf8f4;
+  --segmento: #ffffff;
+  --texto-base: #1d1c1b;
   --superficie: #ffffff;
-  --serie-marino: #1e2b36;
+  --serie-marino: #3b3a37;
   /* Las dos series de una gráfica: separables con daltonismo y con contraste sobre la superficie de cada tema. */
   --serie-1: #e0483f;
   --serie-2: #0f8f74;
@@ -295,36 +339,40 @@ svg.lucide {
 
 html[data-tema="oscuro"] {
   color-scheme: dark;
-  --fondo-pagina: #0e1720;
-  --texto-base: #eef0ec;
-  --superficie: #17232e;
-  --serie-marino: #a9b4bc;
+  /* Tres alturas: barra lateral (la más negra), página y tarjeta. Cada una se separa con un borde fino, no con sombra. */
+  --fondo-pagina: #0c0c0d;
+  --fondo-barra: #0c0c0d;
+  --fondo-lateral: #0c0c0d;
+  --segmento: #35353a;
+  --texto-base: #ededef;
+  --superficie: #151516;
+  --serie-marino: #a1a1a9;
   --serie-1: #f0594f;
   --serie-2: #1fa083;
-  --rejilla: #243341;
-  --realce: #1c2a36;
+  --rejilla: #27272a;
+  --realce: #1e1e20;
 
   /* Barra lateral, un punto más oscura que la página. */
-  --color-riel: #0a1119;
-  --color-riel-claro: #16222d;
+  --color-riel: #060607;
+  --color-riel-claro: #1b1b1d;
 
-  /* Neutros: del más claro (50) al más oscuro (950) del claro, invertidos y con el tinte de la «noche» de la landing. */
-  --color-slate-50: #121d27;
-  --color-slate-100: #1a2733;
-  --color-slate-200: #26364a;
-  --color-slate-300: #34465a;
-  --color-slate-400: #7b8995;
-  --color-slate-500: #a1adb7;
-  --color-slate-600: #b6c0c8;
-  --color-slate-700: #d0d7dc;
-  --color-slate-800: #eef0ec;
-  --color-slate-900: #f6f7f4;
+  /* Neutros: del más claro (50) al más oscuro (950) del claro, invertidos y sin tinte. */
+  --color-slate-50: #1b1b1d;
+  --color-slate-100: #212123;
+  --color-slate-200: #2d2d30;
+  --color-slate-300: #3e3e42;
+  --color-slate-400: #8c8c94;
+  --color-slate-500: #a1a1a9;
+  --color-slate-600: #b9b9c0;
+  --color-slate-700: #d3d3d8;
+  --color-slate-800: #ededef;
+  --color-slate-900: #f7f7f8;
   --color-slate-950: #ffffff;
 
   /* Coral: los fondos suaves pasan a tintes oscuros y los textos se aclaran para leerse sobre oscuro. */
-  --color-marca-50: #35242b;
-  --color-marca-100: #46282f;
-  --color-marca-200: #653339;
+  --color-marca-50: #2a1817;
+  --color-marca-100: #3a1f1d;
+  --color-marca-200: #5e2f2b;
   --color-marca-500: #ff6259;
   --color-marca-600: #ff6259;
   --color-marca-700: #ff6259;
@@ -338,36 +386,36 @@ html[data-tema="oscuro"] {
   --color-si-texto: #86e5b3;
 
   /* Colores de estado: fondos translúcidos oscuros y textos claros. */
-  --color-emerald-50: #16291f;
-  --color-emerald-100: #1c3426;
-  --color-emerald-200: #28483a;
+  --color-emerald-50: #17211a;
+  --color-emerald-100: #1d2b21;
+  --color-emerald-200: #2c4233;
   --color-emerald-500: #8fb39a;
   --color-emerald-600: #8fb39a;
   --color-emerald-700: #a9c9b3;
   --color-emerald-800: #c2dcca;
   --color-emerald-900: #d9ebde;
-  --color-rose-50: #3a2028;
-  --color-rose-100: #4a2530;
-  --color-rose-200: #6b2f3d;
+  --color-rose-50: #2b161a;
+  --color-rose-100: #3b1c22;
+  --color-rose-200: #5f2a35;
   --color-rose-500: #fb7185;
   --color-rose-600: #fb7185;
   --color-rose-700: #fd95a3;
   --color-rose-800: #fdb4be;
   --color-rose-900: #fecdd3;
   --color-rose-400: #fb7185;
-  --color-amber-50: #3a2f17;
-  --color-amber-100: #4a3a16;
+  --color-amber-50: #29210f;
+  --color-amber-100: #392d11;
   --color-amber-500: #fbbf24;
   --color-amber-700: #fcd34d;
   --color-amber-800: #fde08a;
   --color-amber-900: #fef0b8;
-  --color-sky-50: #14283a;
-  --color-sky-100: #183349;
+  --color-sky-50: #11212b;
+  --color-sky-100: #152c3a;
   --color-sky-500: #38bdf8;
   --color-sky-600: #38bdf8;
   --color-sky-700: #7dd3fc;
   --color-sky-800: #a5e1fd;
-  --color-violet-100: #2e2750;
+  --color-violet-100: #272140;
   --color-violet-500: #a78bfa;
   --color-violet-600: #a78bfa;
   --color-violet-700: #c4b5fd;
@@ -386,8 +434,8 @@ html[data-tema="oscuro"] {
   --color-pink-200: #5c2f4f;
   --color-pink-800: #f9a8d4;
   --color-pink-950: #fce7f3;
-  --color-indigo-50: #1f2142;
-  --color-indigo-200: #3b3f7a;
+  --color-indigo-50: #1b1c33;
+  --color-indigo-200: #35386a;
   --color-indigo-700: #a5b4fc;
   --color-orange-50: #3a2616;
   --color-orange-100: #4a2f17;
@@ -406,16 +454,16 @@ html[data-tema="oscuro"] .focus\:bg-white:focus,
 html[data-tema="oscuro"] .hover\:bg-white:hover {
   background-color: var(--superficie);
 }
-/* Botones de acento: en oscuro el coral es claro y lleva texto azul marino (más contraste que blanco). */
+/* Botones de acento: en oscuro el coral es claro y lleva texto casi negro (más contraste que blanco). */
 html[data-tema="oscuro"] .bg-marca-700,
 html[data-tema="oscuro"] .bg-marca-600 {
-  color: #141a23;
+  color: #190605;
 }
-/* Botones y avatares de color claro en oscuro: texto azul marino (blanco sobre coral o rosa claro no llega a 3:1). */
+/* Botones y avatares de color claro en oscuro: texto casi negro (blanco sobre coral o rosa claro no llega a 3:1). */
 html[data-tema="oscuro"] .bg-rose-600,
 html[data-tema="oscuro"] .bg-rose-500,
 html[data-tema="oscuro"] .bg-marca-500 {
-  color: #141a23;
+  color: #190605;
 }
 html[data-tema="oscuro"] .hover\:bg-marca-800:hover {
   background-color: #ff8a83;
@@ -426,11 +474,11 @@ html[data-tema="oscuro"] .border-marca-700 {
 /* Los degradados claros de las páginas de bienvenida. */
 html[data-tema="oscuro"] .from-orange-50,
 html[data-tema="oscuro"] .from-indigo-50 {
-  --tw-gradient-from: #2a2234;
+  --tw-gradient-from: #1f1817;
 }
 html[data-tema="oscuro"] .to-amber-50,
 html[data-tema="oscuro"] .to-sky-50 {
-  --tw-gradient-to: #1f2c3a;
+  --tw-gradient-to: #161617;
 }
 /* Imágenes y logos con fondo claro no se invierten, pero la sombra sí se suaviza. */
 html[data-tema="oscuro"] .shadow-sm,
@@ -440,66 +488,54 @@ html[data-tema="oscuro"] .shadow-lg {
 }
 
 /* ---------------------------------------------------------------------------------------------------------------
-   Capa visual moderna (inspirada en Dapta, ClickUp y Vuun): tarjetas con profundidad suave, botón principal con degradado,
-   hover que se eleva y la barra lateral con brillo. Todo es solo estilo: no cambia ninguna pantalla ni dato.
+   Acabado: superficies planas con borde fino. Nada de degradados ni resplandores: el coral se guarda para lo que se toca.
    --------------------------------------------------------------------------------------------------------------- */
 html:not([data-tema="oscuro"]) .bg-white.border,
 html:not([data-tema="oscuro"]) .bg-white.rounded-xl,
 html:not([data-tema="oscuro"]) .bg-white.rounded-2xl {
   box-shadow: var(--shadow-sm);
 }
+/* En oscuro una sombra no se ve: la tarjeta se separa con su borde y un filo de luz arriba. */
+html[data-tema="oscuro"] .bg-white.shadow-sm {
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.03);
+}
+html[data-tema="oscuro"] .bg-white.shadow-xl,
+html[data-tema="oscuro"] .bg-white.shadow-2xl,
+html[data-tema="oscuro"] dialog.bg-white {
+  border-color: var(--color-slate-200);
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.5), 0 24px 60px -12px rgb(0 0 0 / 0.8);
+}
 .bg-white.border {
-  transition: box-shadow 200ms var(--ease-salida), border-color 200ms var(--ease-salida), transform 200ms var(--ease-salida);
+  transition: box-shadow 180ms var(--ease-salida), border-color 180ms var(--ease-salida), background-color 180ms var(--ease-salida);
 }
 a.bg-white.border:hover,
-button.bg-white.border:hover {
+button.bg-white.border:hover:not(:disabled) {
+  border-color: var(--color-slate-300);
+}
+html:not([data-tema="oscuro"]) a.bg-white.border:hover {
   box-shadow: var(--shadow-md);
-  transform: translateY(-1px);
 }
 
-/* Botón principal: degradado coral con luz arriba y sombra de color; sube un punto al pasar el cursor. */
+/* Botón principal: coral plano con un filo de luz. Al tocarlo cede un poco. */
 .bg-marca-700 {
-  background-image: linear-gradient(180deg, #de4439 0%, #c9352b 100%);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.28), 0 8px 18px -8px rgb(214 58 48 / 0.6);
-  transition: transform 150ms var(--ease-salida), box-shadow 150ms var(--ease-salida), filter 150ms var(--ease-salida);
-}
-.bg-marca-700:hover:not(:disabled) {
-  filter: brightness(1.06) saturate(1.05);
-  transform: translateY(-1px);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.16), 0 1px 2px rgb(0 0 0 / 0.2);
+  transition: background-color 150ms var(--ease-salida), transform 150ms var(--ease-salida), filter 150ms var(--ease-salida);
 }
 .bg-marca-700:active:not(:disabled) {
-  transform: translateY(0) scale(0.985);
-}
-html[data-tema="oscuro"] .bg-marca-700 {
-  background-image: linear-gradient(180deg, #ff7a72 0%, #ff5a51 100%);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.35), 0 8px 22px -8px rgb(255 98 89 / 0.55);
+  transform: scale(0.98);
 }
 
-/* Barra lateral: degradado profundo y un resplandor coral arriba. */
+/* Barra lateral: negro plano y un borde fino. */
 .bg-riel {
-  background:
-    radial-gradient(120% 50% at 0% 0%, rgb(255 98 89 / 0.2), transparent 60%),
-    linear-gradient(180deg, #1a2834 0%, #0f1a24 100%);
-  border-right: 1px solid rgb(255 255 255 / 0.05);
+  background: var(--color-riel);
+  border-right: 1px solid rgb(255 255 255 / 0.07);
 }
-html[data-tema="oscuro"] .bg-riel {
-  background:
-    radial-gradient(120% 50% at 0% 0%, rgb(255 98 89 / 0.14), transparent 60%),
-    linear-gradient(180deg, #111c26 0%, #080f16 100%);
-}
-/* Enlace activo de la barra: píldora con degradado y el ícono con luz. */
-.bg-riel a[aria-current="page"] {
-  background-image: linear-gradient(90deg, rgb(255 98 89 / 0.3), rgb(255 98 89 / 0.06));
-  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.08);
-}
-.bg-riel a[aria-current="page"] svg {
-  filter: drop-shadow(0 0 6px rgb(255 98 89 / 0.7));
-}
-.bg-riel a:not([aria-current="page"]):hover svg {
-  transform: scale(1.08);
+/* La pastilla de la sección abierta se desliza de una a otra (src/crm/ui/shell/barra-apps.tsx). */
+.pastilla-riel {
+  transition: transform 320ms var(--ease-expo), height 320ms var(--ease-expo), opacity 160ms var(--ease-salida);
 }
 .bg-riel a svg {
-  transition: transform 150ms var(--ease-salida), color 150ms var(--ease-salida);
+  transition: color 150ms var(--ease-salida);
 }
 
 /* Campos: foco con halo coral suave en lugar de un borde duro. */
@@ -507,12 +543,18 @@ input:not([type="checkbox"]):not([type="radio"]):focus-visible,
 select:focus-visible,
 textarea:focus-visible {
   outline: none;
-  box-shadow: 0 0 0 4px rgb(255 98 89 / 0.16);
+  box-shadow: 0 0 0 3px rgb(255 98 89 / 0.18);
   border-color: var(--color-marca-500);
 }
 
 html[data-tema="oscuro"] .border-slate-200 {
   border-color: var(--rejilla);
+}
+
+/* Un campo que ya vive dentro de una caja con su propio borde no dibuja otro halo. */
+input.bg-transparent.outline-none:focus-visible,
+textarea.bg-transparent.outline-none:focus-visible {
+  box-shadow: none;
 }
 
 /* Barra de progreso al cambiar de pestaña: avanza rápido y se frena cerca del final hasta que llega la página. */
@@ -530,24 +572,24 @@ html[data-tema="oscuro"] .border-slate-200 {
    aparecen en escalera y, si algo tarda, el logo de Machea se dibuja mientras carga.
    --------------------------------------------------------------------------------------------------------------- */
 @keyframes pagina-entra {
-  from { opacity: 0; transform: translateY(10px); }
+  from { opacity: 0; transform: translateY(6px); }
   to { opacity: 1; transform: none; }
 }
 .pagina-entra {
-  animation: pagina-entra 380ms var(--ease-expo) backwards;
+  animation: pagina-entra 280ms var(--ease-expo) backwards;
 }
 /* Los hijos directos entran uno tras otro (hasta 8). Se usa en las rejillas de tarjetas. */
 .escalera > * {
-  animation: pagina-entra 460ms var(--ease-expo) backwards;
+  animation: pagina-entra 340ms var(--ease-expo) backwards;
 }
-.escalera > *:nth-child(1) { animation-delay: 40ms; }
-.escalera > *:nth-child(2) { animation-delay: 90ms; }
-.escalera > *:nth-child(3) { animation-delay: 140ms; }
-.escalera > *:nth-child(4) { animation-delay: 190ms; }
-.escalera > *:nth-child(5) { animation-delay: 240ms; }
-.escalera > *:nth-child(6) { animation-delay: 290ms; }
-.escalera > *:nth-child(7) { animation-delay: 340ms; }
-.escalera > *:nth-child(8) { animation-delay: 390ms; }
+.escalera > *:nth-child(1) { animation-delay: 0ms; }
+.escalera > *:nth-child(2) { animation-delay: 30ms; }
+.escalera > *:nth-child(3) { animation-delay: 60ms; }
+.escalera > *:nth-child(4) { animation-delay: 90ms; }
+.escalera > *:nth-child(5) { animation-delay: 120ms; }
+.escalera > *:nth-child(6) { animation-delay: 150ms; }
+.escalera > *:nth-child(7) { animation-delay: 180ms; }
+.escalera > *:nth-child(8) { animation-delay: 210ms; }
 
 /* El logo que carga: el trazo se dibuja y se desdibuja en bucle, sobre un halo coral que respira. Solo aparece si la
    espera pasa de ~0,5 s, para que las cargas rápidas no parpadeen. */
@@ -588,14 +630,14 @@ html[data-marco] [data-cromo] {
   color-scheme: light;
   --color-slate-200: #e7e3dc;
   --color-slate-300: #d6d0c5;
-  --color-slate-400: #8a949c;
-  --color-slate-600: #56636e;
-  --color-slate-700: #3a4753;
-  --color-slate-900: #16212b;
+  --color-slate-400: #73716d;
+  --color-slate-600: #575551;
+  --color-slate-700: #3b3a37;
+  --color-slate-900: #131312;
   --color-emerald-700: #44604c;
   --color-rose-700: #be123c;
   background: #fff !important;
-  color: #3a4753;
+  color: #3b3a37;
 }
 @media print {
   html,

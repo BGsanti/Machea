@@ -65,7 +65,7 @@ export function BusquedaRegistro({
       {valor ? (
         <div className={`${claseInput} flex items-center gap-2 ${invalido ? "border-rose-500" : ""}`}>
           {def ? (
-            <span className={`inline-flex size-5 items-center justify-center rounded text-white ${def.color}`}>
+            <span className="inline-flex size-5 items-center justify-center rounded bg-slate-100 text-marca-600">
               <Icono nombre={def.icono} className="size-3" />
             </span>
           ) : null}
@@ -132,7 +132,7 @@ export function BusquedaRegistro({
                 className={`flex cursor-pointer items-center gap-2 px-3 py-2 text-sm ${i === activo ? "bg-marca-50" : "hover:bg-slate-50"}`}
               >
                 {def ? (
-                  <span className={`inline-flex size-5 items-center justify-center rounded text-white ${def.color}`}>
+                  <span className="inline-flex size-5 items-center justify-center rounded bg-slate-100 text-marca-600">
                     <Icono nombre={def.icono} className="size-3" />
                   </span>
                 ) : null}

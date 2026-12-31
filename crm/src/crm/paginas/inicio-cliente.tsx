@@ -107,7 +107,7 @@ export function TarjetaInformes({ objeto, informes, moneda, app }: { objeto: str
   return (
     <section className="flex flex-col rounded-xl border border-slate-200 bg-white shadow-sm">
       <header className="flex items-center gap-2 border-b border-slate-100 px-4 py-3">
-        <IconoObjeto icono={def.icono} color={def.color} tamano="md" />
+        <IconoObjeto icono={def.icono} tamano="md" />
         <select
           value={elegido}
           onChange={(e) => setElegido(e.target.value)}

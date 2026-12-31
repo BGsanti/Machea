@@ -59,7 +59,7 @@ export default async function Buscar({ searchParams }: { searchParams: Promise<R
           return (
             <section key={objeto} className="rounded-xl border border-slate-200 bg-white shadow-sm">
               <header className="flex items-center gap-2 border-b border-slate-100 px-4 py-3">
-                <IconoObjeto icono={def.icono} color={def.color} tamano="sm" />
+                <IconoObjeto icono={def.icono} tamano="sm" />
                 <h2 className="text-sm font-semibold text-slate-800">
                   {def.etiquetaPlural} ({datos.total})
                 </h2>

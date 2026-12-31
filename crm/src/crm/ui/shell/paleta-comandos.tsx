@@ -175,7 +175,7 @@ export function PaletaComandos({ rol }: { rol: string }) {
         href: r.href,
         render: () => (
           <>
-            {def ? <IconoObjeto icono={def.icono} color={def.color} tamano="sm" /> : null}
+            {def ? <IconoObjeto icono={def.icono} tamano="sm" /> : null}
             <span className="min-w-0 flex-1 truncate text-sm font-medium text-slate-800">{r.nombre}</span>
             <span className="shrink-0 text-xs text-slate-400">{r.etiqueta}</span>
           </>
@@ -226,7 +226,7 @@ export function PaletaComandos({ rol }: { rol: string }) {
 
   return (
     <div
-      className="animate-aparecer fixed inset-0 z-[60] flex items-start justify-center bg-slate-900/40 px-4 pt-[12vh] backdrop-blur-[2px]"
+      className="animate-aparecer fixed inset-0 z-[60] flex items-start justify-center bg-black/60 px-4 pt-[12vh] backdrop-blur-[2px]"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) cerrar();
       }}
@@ -278,7 +278,7 @@ export function PaletaComandos({ rol }: { rol: string }) {
                   type="button"
                   onMouseMove={() => setActivo(i)}
                   onClick={() => ir(f.href)}
-                  className={clsx("flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left transition-colors duration-100", i === activo ? "bg-marca-50 ring-1 ring-marca-200" : "hover:bg-slate-50")}
+                  className={clsx("flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left transition-colors duration-100", i === activo ? "bg-slate-100" : "hover:bg-slate-50")}
                 >
                   {f.render()}
                 </button>
@@ -317,7 +317,7 @@ function AyudaAtajos({ alCerrar }: { alCerrar: () => void }) {
     return () => window.removeEventListener("keydown", t);
   }, [alCerrar]);
   return (
-    <div className="animate-aparecer fixed inset-0 z-[60] flex items-center justify-center bg-slate-900/40 px-4" onMouseDown={(e) => e.target === e.currentTarget && alCerrar()}>
+    <div className="animate-aparecer fixed inset-0 z-[60] flex items-center justify-center bg-black/60 px-4" onMouseDown={(e) => e.target === e.currentTarget && alCerrar()}>
       <div role="dialog" aria-modal="true" aria-label="Atajos de teclado" className="animate-escalar w-full max-w-sm rounded-2xl bg-white p-5 shadow-2xl">
         <div className="mb-3 flex items-center justify-between">
           <h2 className="text-base font-semibold text-slate-800">Atajos de teclado</h2>

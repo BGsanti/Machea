@@ -4,7 +4,7 @@ import { LogoMacheaCompleto } from "./logo-machea";
 /** Lo que ve cualquier persona cuando el código nuevo llegó antes que la migración de la base de datos. */
 export function Actualizando({ error }: { error: EsquemaIncompleto }) {
   return (
-    <main className="flex min-h-screen items-center justify-center bg-gradient-to-br from-riel to-riel-claro px-4">
+    <main className="flex min-h-screen items-center justify-center bg-riel px-4">
       <div className="w-full max-w-lg">
         <div className="mb-6 flex items-center justify-center text-white">
           <LogoMacheaCompleto className="h-9 w-auto" />

@@ -6,7 +6,7 @@ export const metadata: Metadata = { title: "Acceso desactivado", robots: { index
 
 export default function SinAcceso() {
   return (
-    <main className="flex min-h-screen items-center justify-center bg-gradient-to-br from-riel to-riel-claro px-4">
+    <main className="flex min-h-screen items-center justify-center bg-riel px-4">
       <div className="w-full max-w-md">
         <div className="mb-6 flex items-center justify-center text-white">
           <LogoMacheaCompleto className="h-9 w-auto" />

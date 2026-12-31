@@ -56,7 +56,7 @@ export async function buscarLogo(sitio: string): Promise<string | null> {
       // Un logo blanco no se vería sobre la ficha blanca: ese va sobre fondo oscuro.
       const { channels } = await sharp(await sharp(png).flatten({ background: "#fff" }).toBuffer()).stats();
       const blanco = channels.every((c) => c.mean > 246 && c.stdev < 14);
-      const webp = await (blanco ? sharp(png).flatten({ background: "#111c26" }) : sharp(png)).webp({ quality: 82 }).toBuffer();
+      const webp = await (blanco ? sharp(png).flatten({ background: "#151516" }) : sharp(png)).webp({ quality: 82 }).toBuffer();
       return webp.toString("base64");
     } catch {
       // un formato que no se puede leer: se intenta con el siguiente

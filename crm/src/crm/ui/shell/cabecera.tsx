@@ -53,7 +53,7 @@ export function Cabecera({ perfil, notificaciones, sinLeer }: { perfil: string; 
   const alternar = (m: typeof menu) => setMenu((actual) => (actual === m ? null : m));
 
   return (
-    <header className="relative z-20 flex h-14 shrink-0 items-center gap-4 border-b border-slate-200 bg-white px-4 max-sm:gap-2 max-sm:px-3 lg:px-6">
+    <header className="relative z-20 flex h-14 shrink-0 items-center gap-4 border-b border-slate-200 bg-(--fondo-barra) px-4 max-sm:gap-2 max-sm:px-3 lg:px-6">
       <h2 className="hidden min-w-0 shrink-0 truncate text-base font-semibold text-slate-800 md:block md:max-w-48">{tituloDe(ruta, perfil)}</h2>
       <button
         type="button"

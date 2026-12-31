@@ -26,7 +26,7 @@ export async function PaginaMarketing({ usuario, app }: { usuario: Usuario; app:
   return (
     <div className="space-y-4">
       <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-        <div className="bg-gradient-to-r from-orange-50 to-amber-50 px-8 py-10">
+        <div className="bg-slate-50 px-8 py-10">
           <h1 className="max-w-2xl text-2xl font-semibold text-slate-800">Activa potentes herramientas de marketing e impulsa tus ventas</h1>
           <p className="mt-2 max-w-2xl text-sm text-slate-600">
             Acelera la generación de candidatos con campañas y usa los análisis para perfeccionar tu estrategia. Estas herramientas no tienen coste adicional: solo hay que activarlas.
@@ -121,7 +121,7 @@ export async function PaginaSuCuenta({ usuario }: { usuario: Usuario }) {
             const d = obtenerObjeto(r.objeto);
             return (
               <li key={r.objeto} className="flex items-center gap-2 text-sm">
-                {d ? <IconoObjeto icono={d.icono} color={d.color} tamano="sm" /> : null}
+                {d ? <IconoObjeto icono={d.icono} tamano="sm" /> : null}
                 <span className="flex-1 text-slate-700">{d?.etiquetaPlural}</span>
                 <span className="font-medium text-slate-800">{formatoNumero(r.total)}</span>
               </li>
@@ -143,7 +143,7 @@ export async function PaginaAutomatizacion({ usuario, app }: { usuario: Usuario;
   const [flujos, ejecuciones] = await Promise.all([listar("flujos", { usuarioId: usuario.id, vista: "todos", porPagina: 5 }), ejecucionesRecientes(5)]);
   return (
     <div className="space-y-4">
-      <section className="rounded-2xl border border-slate-200 bg-gradient-to-r from-indigo-50 to-sky-50 px-8 py-8 shadow-sm">
+      <section className="rounded-2xl border border-slate-200 bg-slate-50 px-8 py-8 shadow-sm">
         <h1 className="text-2xl font-semibold text-slate-800">Acelera tu productividad con automatizaciones e integraciones</h1>
         <p className="mt-2 max-w-3xl text-sm text-slate-600">
           Crea flujos que reaccionan cuando se crean o cambian registros: crean tareas, actualizan campos, avisan al responsable o envían los datos a otras aplicaciones mediante webhooks.
@@ -171,7 +171,7 @@ export async function PaginaAutomatizacion({ usuario, app }: { usuario: Usuario;
         </div>
       </section>
       <div className="grid gap-4 lg:grid-cols-2">
-        <Tarjeta titulo="Flujos recientes" icono={<IconoObjeto icono="Workflow" color="bg-indigo-600" tamano="sm" />} sinRelleno>
+        <Tarjeta titulo="Flujos recientes" icono={<IconoObjeto icono="Workflow" tamano="sm" />} sinRelleno>
           {flujos.filas.length === 0 ? (
             <p className="px-4 py-6 text-sm text-slate-500">Aún no hay flujos.</p>
           ) : (

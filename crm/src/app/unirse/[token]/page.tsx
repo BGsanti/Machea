@@ -13,7 +13,7 @@ export default async function Unirse({ params }: { params: Promise<{ token: stri
   const machea = modoAuth() === "machea";
   const base = process.env.CRM_BASE_PATH ?? "";
   return (
-    <main className="flex min-h-screen items-center justify-center bg-gradient-to-br from-riel to-riel-claro px-4 py-10">
+    <main className="flex min-h-screen items-center justify-center bg-riel px-4 py-10">
       <div className="w-full max-w-md">
         <div className="mb-6 flex items-center justify-center text-white">
           <LogoMacheaCompleto className="h-9 w-auto" />

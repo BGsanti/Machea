@@ -5,7 +5,7 @@ import { Anillo, duracionCorta } from "../graficos-panel";
 
 /** La tarjeta de abajo de la barra lateral: cómo va la atención de los leads, siempre a la vista (en vez de «créditos usados»). */
 export function TarjetaMedidor({ m }: { m: MedidorRespuesta }) {
-  const color = m.pct === null ? "#7d8a9c" : m.pct >= 80 ? "#34d399" : m.pct >= 50 ? "#fbbf24" : "#fb7185";
+  const color = m.pct === null ? "#85858d" : m.pct >= 80 ? "#34d399" : m.pct >= 50 ? "#fbbf24" : "#fb7185";
   return (
     <Link
       href={m.esperando > 0 ? "/ventas/o/candidatos?vista=sin_contactar" : "/inicio"}

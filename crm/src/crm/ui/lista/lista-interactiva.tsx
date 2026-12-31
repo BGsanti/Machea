@@ -197,7 +197,7 @@ export function ListaInteractiva({
       <div className="rounded-t-xl border border-slate-200 bg-white px-5 pt-4 pb-3">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="flex items-center gap-3">
-            <IconoObjeto icono={def.icono} color={def.color} tamano="lg" />
+            <IconoObjeto icono={def.icono} tamano="lg" />
             <div>
               <p className="text-xs text-slate-500">{def.etiquetaPlural}</p>
               <div className="relative">
@@ -340,7 +340,7 @@ export function ListaInteractiva({
                     aria-current={id === estado.vista ? "true" : undefined}
                     className={clsx(
                       "inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium whitespace-nowrap transition-colors duration-150",
-                      id === estado.vista ? "bg-white text-slate-900 shadow-sm" : "text-slate-600 hover:text-slate-900",
+                      id === estado.vista ? "segmento" : "text-slate-600 hover:text-slate-900",
                     )}
                   >
                     {id === "calificados" ? <Icono nombre="BadgeCheck" className="size-3.5 text-si" /> : id === "calientes" ? <Icono nombre="Flame" className="size-3.5 text-orange-600" /> : null}

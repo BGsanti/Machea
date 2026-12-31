@@ -173,7 +173,7 @@ export async function PaginaAnalisis({ usuario, app, parametros }: { usuario: Us
                     <td className="px-3 py-2">
                       {d ? (
                         <span className="inline-flex items-center gap-1.5 text-slate-600">
-                          <IconoObjeto icono={d.icono} color={d.color} tamano="sm" /> {d.etiquetaPlural}
+                          <IconoObjeto icono={d.icono} tamano="sm" /> {d.etiquetaPlural}
                         </span>
                       ) : null}
                     </td>

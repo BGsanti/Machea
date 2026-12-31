@@ -65,7 +65,7 @@ export async function PaginaTextosRapidos({
       </aside>
       <section className="min-w-0 flex-1 rounded-xl border border-slate-200 bg-white shadow-sm">
         <header className="flex flex-wrap items-center gap-3 border-b border-slate-100 px-5 py-4">
-          <IconoObjeto icono={def.icono} color={def.color} tamano="lg" />
+          <IconoObjeto icono={def.icono} tamano="lg" />
           <div>
             <p className="text-xs text-slate-500">Textos rápidos</p>
             <h1 className="text-xl font-semibold text-slate-800">{titulo}</h1>
