@@ -6,6 +6,7 @@ import { useState, useTransition } from "react";
 import { avisar } from "@/ui/avisos";
 import { Insignia } from "@/ui/basicos";
 import { Icono } from "@/ui/icono";
+import { BotonReferido } from "../automatizaciones/ui/boton-referido";
 import { enlaceRegistro } from "../apps";
 import { formatoFecha } from "../formato";
 import { completarTarea } from "../servidor/especiales";
@@ -24,6 +25,8 @@ export interface TareaHoy {
   asunto: string;
   fechaVencimiento: string | null;
   prioridad: string;
+  /** Solo en las tareas de referidos: el mensaje listo para enviar. */
+  whatsapp?: string;
 }
 
 /**
@@ -113,6 +116,7 @@ export function ListaParaHoy({ calientes, tareas, hoy }: { calientes: LeadHoy[];
                 {t.fechaVencimiento ? formatoFecha(t.fechaVencimiento) : ""}
               </span>
             </Link>
+            {t.whatsapp ? <BotonReferido href={t.whatsapp} /> : null}
             {t.prioridad === "alta" ? <Insignia color="bg-rose-100 text-rose-700">Alta</Insignia> : null}
           </li>
         );

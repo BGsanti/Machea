@@ -1,9 +1,10 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, inArray, like, ne, or } from "drizzle-orm";
 import { bd } from "@/db/cliente";
-import { candidatos, configuracion, tareas, usuarios } from "@/db/esquema";
+import { candidatos, configuracion, contactos, tareas, usuarios } from "@/db/esquema";
 import { asegurarSlugCatalogo } from "../catalogo/guardar";
 import { raizPublica } from "../conexiones/raiz";
 import { hoyMas } from "../fechas";
+import { enlaceWhatsApp } from "../formato";
 import type { Atribucion } from "../meta/tipos";
 import { leerAjustes } from "./ajustes";
 
@@ -59,6 +60,39 @@ export async function pedirReferidos(empresaId: string, venta: { id: string; nom
       origenExterno: `referidos:${venta.id}`,
     })
     .onConflictDoNothing();
+}
+
+/**
+ * Para las tareas de referidos, el chat de WhatsApp de quien compró con el mensaje ya escrito (lo que está entre «» en la
+ * tarea: si el asesor lo cambia, sale cambiado). No envía nada. Sin teléfono, o si pidió que no lo contacten, no hay enlace.
+ */
+export async function whatsappDeTareas(empresaId: string, ids: string[]): Promise<Record<string, string>> {
+  if (ids.length === 0) return {};
+  const db = await bd();
+  const filas = await db
+    .select({ id: tareas.id, comentarios: tareas.comentarios, quienObjeto: tareas.quienObjeto, quienId: tareas.quienId })
+    .from(tareas)
+    .where(and(eq(tareas.empresaId, empresaId), inArray(tareas.id, ids), like(tareas.origenExterno, "referidos:%"), ne(tareas.estado, "completada")));
+
+  const enlaces = await Promise.all(
+    filas.map(async (t) => {
+      const mensaje = /«([^»]+)»/.exec(t.comentarios ?? "")?.[1];
+      if (!mensaje || !t.quienId) return null;
+      const [lead] = await db
+        .select({ telefono: candidatos.telefono, noContactar: candidatos.noContactar })
+        .from(candidatos)
+        .where(and(eq(candidatos.empresaId, empresaId), or(eq(candidatos.id, t.quienId), eq(candidatos.contactoConvertidoId, t.quienId))))
+        .limit(1);
+      if (lead?.noContactar) return null;
+      const [contacto] =
+        t.quienObjeto === "contactos"
+          ? await db.select({ telefono: contactos.telefono }).from(contactos).where(and(eq(contactos.empresaId, empresaId), eq(contactos.id, t.quienId)))
+          : [];
+      const url = enlaceWhatsApp(contacto?.telefono ?? lead?.telefono, mensaje);
+      return url ? ([t.id, url] as const) : null;
+    }),
+  );
+  return Object.fromEntries(enlaces.filter((e) => e !== null));
 }
 
 /** Quién recomendó a quien llega por un enlace de referido. Solo mira dentro de la misma empresa. */

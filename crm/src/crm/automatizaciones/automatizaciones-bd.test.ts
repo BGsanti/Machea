@@ -168,3 +168,18 @@ test("el resumen del día llega a cada quien con lo suyo, y una vez", async () =
   const delaDuena = (await avisosDe(DUENA.id)).filter((n) => n.titulo === "Resumen del equipo");
   assert.equal(delaDuena.length, 1);
 });
+
+test("la tarea de referidos trae su WhatsApp con el mensaje y el enlace ya escritos", async () => {
+  const { whatsappDeTareas } = await import("./referidos");
+  const [t] = await tareasCon("Pedir referidos a Marta");
+  const url = new URL((await whatsappDeTareas(A, [t!.id]))[t!.id]!);
+  assert.equal(url.origin + url.pathname, "https://wa.me/573001112233");
+  assert.match(url.searchParams.get("text") ?? "", /^¡Hola Marta!.*utm_source=referido/);
+  assert.deepEqual(await whatsappDeTareas(B, [t!.id]), {}); // otra empresa no la ve
+
+  const db = await m.bd();
+  const noContactar = (v: boolean) => db.update(m.e.candidatos).set({ noContactar: v }).where(m.drizzle.eq(m.e.candidatos.id, comprador));
+  await noContactar(true);
+  assert.deepEqual(await whatsappDeTareas(A, [t!.id]), {});
+  await noContactar(false);
+});
