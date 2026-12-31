@@ -139,7 +139,20 @@ flow y la clave de API del workspace de Machea.
 | `CAPTACION_API_KEY` | 24+ caracteres al azar, para el importador y el cron |
 | `CAPTACION_LLAMAR_DEMOS` | `true` cuando Camila deba llamar sola a quien pide la demo en la landing |
 | `CAPTACION_LISTA_FRIA` | `true` cuando la cola pueda llamar a la lista fría. Sin ella nadie recibe llamadas en frío, aunque esté en la cola. Exige antes el visto bueno legal y el número colombiano |
+| `CAPTACION_REACTIVAR` | `true` para que Camila llame a los leads fríos que el CRM de Machea le pase (Configuración → Automatizaciones). Pide además `MACHEA_SERVICIO_SECRETO` y el cron de la cola |
 | `CAPTACION_LLAMADAS_DIA` | tope diario de llamadas de captación (por defecto 60) |
+
+### Reactivar leads fríos desde el CRM
+En el CRM de Machea, «Reactivar leads fríos» tiene la opción **«Que Camila los llame sola»**. Cada día hábil el CRM manda
+hasta N leads olvidados a `POST /api/servicio/reactivar`; el backend los pone en la cola y el cron los llama con el
+horario, los topes, los 3 intentos y la lista de exclusión de siempre. No vuelve a llamar a quien dijo que no, a quien
+ya tiene demo ni a quien se llamó hace menos de 30 días. Quien pidió la demo oye el saludo cálido; el resto, el de
+llamada en frío (conviene un saludo propio para reactivar antes de encenderlo). No necesita cambios en la base.
+
+**WhatsApp** (casilla «Si no contesta, escribirle por WhatsApp»): a quien la llamada no alcanzó se le manda la plantilla
+`machea_reactivacion` después del intento elegido (por defecto el último); a quien sí habló no se le escribe, salvo para
+confirmarle la demo que agendó. Necesita `CAPTACION_WHATSAPP=true`, `DAPTA_WHATSAPP_CAMILA_FLOW_URL` y la plantilla
+aprobada por Meta (docs/Plantillas_WhatsApp_Machea.md).
 
 ### Historial de afinación (2026-10-20)
 - **Primera llamada real** (a un número propio, modo frío, 2 min): conectó, calificó (500 leads/mes, un día de demora, 5 a 7 millones de pauta → score A, 75 puntos) y todo quedó guardado en Supabase. Observaciones del equipo: sonaba **estática y poco fluida**, el inicio no captaba la atención, y faltaba acento paisa. Además repreguntaba para confirmar cada cifra y gastó los 2 minutos sin llegar a proponer la demo.

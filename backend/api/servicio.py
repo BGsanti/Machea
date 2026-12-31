@@ -35,7 +35,7 @@ from typing import Any, Dict, List, Literal, Optional, Tuple
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
 from pydantic import BaseModel, Field, ValidationError, field_validator
 
-from api import agentes
+from api import agentes, captacion
 from Model import prep
 from Model.catalogos import indice_localidad
 from Model.pipeline import recomendar, respuesta_json
@@ -265,3 +265,36 @@ def servicio_llamar(pedido: PedidoLlamada, tareas: BackgroundTasks):
     # `api_llamar` solo usa la petición para saber la IP de la persona (topes por IP de api/limites.py).
     peticion_del_visitante = SimpleNamespace(headers={"cf-connecting-ip": pedido.ip_visitante}, client=None)
     return principal.api_llamar(solicitud, peticion_del_visitante, tareas, agente_id=agentes.agente_de_voz(pedido.empresa_id))
+
+# ---------------------------------------------------------------------------
+# Reactivar: leads fríos del CRM de Machea a la cola de Camila (api/captacion.py)
+# ---------------------------------------------------------------------------
+class LeadReactivar(BaseModel):
+    ref: str = Field(min_length=1, max_length=64)          # id del lead en el CRM: vuelve igual en la respuesta
+    telefono: str = Field(min_length=1, max_length=40)
+    empresa: str = Field(min_length=1, max_length=200)
+    nombre: Optional[str] = Field(default=None, max_length=120)
+    tipo_empresa: Optional[str] = Field(default=None, max_length=20)
+    ciudad: Optional[str] = Field(default=None, max_length=120)
+    correo: Optional[str] = Field(default=None, max_length=254)
+    pidio_demo: bool = False
+
+
+class PedidoReactivar(BaseModel):
+    leads: List[LeadReactivar] = Field(min_length=1, max_length=80)
+    # Quién declaró en el CRM que estas personas autorizaron el contacto, y cuándo.
+    autorizado_por: str = Field(min_length=1, max_length=120)
+    autorizado_en: str = Field(min_length=1, max_length=40)
+    # WhatsApp a quien la llamada no alcance, desde ese intento (1 a 3). Sin valor, no se escribe.
+    whatsapp_tras_intento: Optional[int] = Field(default=None, ge=1, le=captacion.MAX_INTENTOS)
+
+
+@router.post("/reactivar")
+def servicio_reactivar(pedido: PedidoReactivar):
+    """Encola; no llama. Con CAPTACION_REACTIVAR apagado no guarda nada y lo dice (`activo: false`)."""
+    if not captacion.reactivacion_activa():
+        return {"activo": False, "resultados": []}
+    autorizacion = {"autorizado_por": pedido.autorizado_por, "autorizado_en": pedido.autorizado_en,
+                    "whatsapp_tras_intento": pedido.whatsapp_tras_intento}
+    return {"activo": True, "resultados": [
+        {"ref": x.ref, "estado": captacion.reactivar_en_cola(x.model_dump(), autorizacion)} for x in pedido.leads]}

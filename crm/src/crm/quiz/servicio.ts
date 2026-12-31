@@ -38,7 +38,7 @@ export function servicioDisponible(): boolean {
 }
 
 /** POST al servicio. Devuelve el status y el JSON tal cual; lanza ServicioNoDisponible si no hay con quién hablar. */
-export async function pedirAlServicio<T>(ruta: "/recomendar" | "/llamar", cuerpo: unknown): Promise<RespuestaServicio<T>> {
+export async function pedirAlServicio<T>(ruta: "/recomendar" | "/llamar" | "/reactivar", cuerpo: unknown): Promise<RespuestaServicio<T>> {
   const c = configuracion();
   if (!c) throw new ServicioNoDisponible("MACHEA_API_URL o MACHEA_SERVICIO_SECRETO sin configurar");
   let r: Response;

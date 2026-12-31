@@ -4,6 +4,7 @@ import { ejemplosPermitidos } from "@/auth/servidor";
 import { requerirUsuario } from "@/auth/sesion";
 import { leerAlta } from "@/crm/alta/pasos";
 import { leerAjustes } from "@/crm/automatizaciones/ajustes";
+import { esDeMachea } from "@/crm/automatizaciones/camila-llama";
 import { TarjetaAutomatizaciones } from "@/crm/automatizaciones/ui/tarjeta-automatizaciones";
 import { TEXTO_REACTIVAR } from "@/crm/conexiones/reactivar";
 import { TarjetaContrato } from "@/crm/contrato/ui/tarjeta";
@@ -83,7 +84,7 @@ export default async function Configuracion() {
         </Tarjeta></div>
         {admin ? (
           <div id="automatizaciones" className="scroll-mt-4"><Tarjeta titulo="Automatizaciones" icono={<Icono nombre="Workflow" className="size-4 text-slate-500" />}>
-            <TarjetaAutomatizaciones ajustes={leerAjustes(config.automatizaciones)} programado={(process.env.CRON_SECRET ?? "").length >= 24} textoAutorizo={TEXTO_REACTIVAR} />
+            <TarjetaAutomatizaciones ajustes={leerAjustes(config.automatizaciones)} programado={(process.env.CRON_SECRET ?? "").length >= 24} textoAutorizo={TEXTO_REACTIVAR} puedeCamila={await esDeMachea(config.empresaId)} />
           </Tarjeta></div>
         ) : null}
         {admin ? (

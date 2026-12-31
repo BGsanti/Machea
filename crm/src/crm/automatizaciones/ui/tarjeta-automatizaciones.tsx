@@ -6,7 +6,7 @@ import { avisar } from "@/ui/avisos";
 import { claseInput } from "@/ui/basicos";
 import { Boton } from "@/ui/boton";
 import { guardarAutomatizaciones, probarAutomatizaciones } from "../acciones";
-import { DIAS_SIN_CONTACTO, MAX_DIAS_REFERIDOS, MAX_POR_DIA, type Automatizaciones } from "../ajustes";
+import { DIAS_SIN_CONTACTO, INTENTOS_CAMILA, MAX_DIAS_REFERIDOS, MAX_POR_DIA, type Automatizaciones } from "../ajustes";
 
 const numero = `${claseInput} !inline-block !w-20 !py-1`;
 
@@ -27,12 +27,16 @@ function Opcion({ nombre, titulo, texto, activo, cambiar, children }: { nombre: 
 }
 
 /** La tarjeta «Automatizaciones» de Configuración: lo que el CRM hace solo. */
-export function TarjetaAutomatizaciones({ ajustes, programado, textoAutorizo }: { ajustes: Automatizaciones; programado: boolean; textoAutorizo: string }) {
+export function TarjetaAutomatizaciones({ ajustes, programado, textoAutorizo, puedeCamila }: { ajustes: Automatizaciones; programado: boolean; textoAutorizo: string; puedeCamila: boolean }) {
   const router = useRouter();
   const [pendiente, iniciar] = useTransition();
   const [referidos, setReferidos] = useState(ajustes.referidos.activo);
   const [reactivar, setReactivar] = useState(ajustes.reactivar.activo);
   const [resumen, setResumen] = useState(ajustes.resumen.activo);
+  const [camila, setCamila] = useState(ajustes.reactivar.camila === true);
+  const [whatsapp, setWhatsapp] = useState(Boolean(ajustes.reactivar.whatsapp));
+  // Hay que declarar la autorización al encender la reactivación y, otra vez, al encender llamadas o WhatsApp automáticos.
+  const faltaAutorizar = !ajustes.reactivar.activo || (camila && !ajustes.reactivar.camila) || (camila && whatsapp && !ajustes.reactivar.whatsapp);
   const correr = (accion: () => Promise<{ ok: boolean; mensaje?: string }>) =>
     iniciar(async () => {
       const r = await accion();
@@ -63,7 +67,7 @@ export function TarjetaAutomatizaciones({ ajustes, programado, textoAutorizo }: 
         </label>
       </Opcion>
 
-      <Opcion nombre="reactivar" titulo="Reactivar leads fríos" texto="Cada día hábil, los leads olvidados vuelven como tareas de llamada para tu equipo. Nadie llama solo." activo={reactivar} cambiar={setReactivar}>
+      <Opcion nombre="reactivar" titulo="Reactivar leads fríos" texto={camila ? "Cada día hábil, Camila llama sola a los leads olvidados, en horario legal." : "Cada día hábil, los leads olvidados vuelven como tareas de llamada para tu equipo. Nadie llama solo."} activo={reactivar} cambiar={setReactivar}>
         <label className="block">
           Los que nadie toca hace{" "}
           <select name="reactivarDias" defaultValue={ajustes.reactivar.dias} className={`${claseInput} !inline-block !w-auto !py-1`}>
@@ -75,12 +79,42 @@ export function TarjetaAutomatizaciones({ ajustes, programado, textoAutorizo }: 
           </select>
           , hasta <input type="number" name="reactivarPorDia" min={1} max={MAX_POR_DIA} defaultValue={ajustes.reactivar.porDia} className={numero} /> por día.
         </label>
-        {ajustes.reactivar.activo ? (
+        {puedeCamila ? (
+          <label className="flex items-start gap-2">
+            <input type="checkbox" name="reactivarCamila" checked={camila} onChange={(e) => setCamila(e.target.checked)} className="mt-0.5 size-4 accent-marca-600" />
+            <span>
+              Que <strong>Camila</strong> los llame sola, en vez de dejar tareas al equipo
+            </span>
+          </label>
+        ) : null}
+        {puedeCamila && camila ? (
+          <div className="space-y-2 pl-6">
+            <label className="flex items-start gap-2">
+              <input type="checkbox" name="reactivarWhatsapp" checked={whatsapp} onChange={(e) => setWhatsapp(e.target.checked)} className="mt-0.5 size-4 accent-marca-600" />
+              <span>Si no contesta, escribirle por WhatsApp</span>
+            </label>
+            <label className={whatsapp ? "block" : "hidden"}>
+              Enviarlo{" "}
+              <select name="reactivarWhatsappIntento" defaultValue={ajustes.reactivar.whatsapp ?? INTENTOS_CAMILA} className={`${claseInput} !inline-block !w-auto !py-1`}>
+                {Array.from({ length: INTENTOS_CAMILA }, (_, i) => i + 1).map((n) => (
+                  <option key={n} value={n}>
+                    {n === INTENTOS_CAMILA ? "después del último intento" : `después del intento ${n}`}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+        ) : null}
+        {puedeCamila && camila ? <p className="text-xs text-amber-700">«Probar ahora» también los pasa a la cola de Camila: las llamadas son reales.</p> : null}
+        {!faltaAutorizar ? (
           <p className="text-xs text-slate-500">Autorización confirmada el {ajustes.reactivar.autorizadoEn}.</p>
         ) : (
           <label className="flex items-start gap-2">
             <input type="checkbox" name="autoriza" className="mt-0.5 size-4 accent-marca-600" />
-            <span>{textoAutorizo}</span>
+            <span>
+              {textoAutorizo}
+              {camila ? (whatsapp ? " También autorizaron que un asistente virtual las llame y les escriba por WhatsApp." : " También autorizaron que las llame un asistente virtual.") : ""}
+            </span>
           </label>
         )}
       </Opcion>
