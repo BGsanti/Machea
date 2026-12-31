@@ -815,10 +815,45 @@ export const metaConexiones = crm.table("meta_conexiones", {
   /** El «código de prueba» del Administrador de eventos: con él los envíos de prueba no se mezclan con los reales. */
   codigoPrueba: text(),
   activo: boolean().notNull().default(true),
+  /** Quién confirmó que el aviso de privacidad de la empresa cubre el envío a Meta, cuándo y con qué texto. */
+  avisoPrivacidad: jsonb().$type<{ usuarioId: string; nombre: string; texto: string; en: string }>(),
+  /** ¿También van los leads que nadie llenó en un formulario (los que registra el equipo)? */
+  incluirRegistrados: boolean().notNull().default(false),
   creadoEn: marcaTiempo().notNull().defaultNow(),
   actualizadoEn: marcaTiempo().notNull().defaultNow(),
   ultimoEnvioEn: marcaTiempo(),
   ultimoError: text(),
+});
+
+/**
+ * Qué paso del lead manda qué evento a Meta. Las de fábrica viven en src/crm/meta/reglas.ts: aquí solo está lo que la empresa
+ * les cambió (`clave`) y las que creó (sin `clave`).
+ */
+export const metaReglas = crm.table(
+  "meta_reglas",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    empresaId: empresa(),
+    clave: text(),
+    evento: text().notNull(),
+    disparador: text().notNull(),
+    condicion: text(),
+    valorTipo: text().$type<"ninguno" | "fijo" | "importe">().notNull().default("ninguno"),
+    valorFijo: moneda(),
+    activa: boolean().notNull().default(true),
+    creadoEn: marcaTiempo().notNull().defaultNow(),
+    actualizadoEn: marcaTiempo().notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex().on(t.empresaId, t.clave)],
+);
+
+/** El permiso de Facebook para elegir o crear el píxel. Dura una hora: al elegir el píxel, se borra. */
+export const metaCuentas = crm.table("meta_cuentas", {
+  empresaId: uuid()
+    .primaryKey()
+    .references(() => empresas.id, { onDelete: "cascade" }),
+  tokenCifrado: text().notNull(),
+  venceEn: marcaTiempo().notNull(),
 });
 
 /** Bitácora de lo que el CRM le mandó a Meta: sirve para ver qué pasó y para no repetir un evento. */

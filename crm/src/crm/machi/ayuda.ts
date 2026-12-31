@@ -90,10 +90,10 @@ export const AYUDA = {
   },
   meta_pixel: {
     titulo: "¿Para qué sirve el píxel de Meta?",
-    texto: "Para contarle a Meta quién llegó, quién agendó y quién compró, y que tus anuncios busquen más personas así. Se conecta en Configuración, en «Meta: píxel y API de conversiones».",
-    enlace: { texto: "Ir a Configuración", href: "/configuracion#meta" },
+    texto: "Para contarle a Meta quién llegó, quién agendó y quién compró, y que tus anuncios busquen más personas así. Se conecta en Canales, en «Meta: píxel y eventos». Ahí también creas tus propios eventos (por ejemplo, cuando un lead pasa a una etapa) y ves cuáles recibió Meta.",
+    enlace: { texto: "Ir a Meta", href: "/canales/meta" },
     permiso: "configurar",
-    claves: ["pixel", "conversiones"],
+    claves: ["pixel", "conversiones", "evento", "eventos", "senal"],
   },
   agenda: {
     titulo: "¿Dónde veo mis citas?",

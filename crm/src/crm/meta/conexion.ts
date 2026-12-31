@@ -7,6 +7,9 @@ import { enviarEventos, esCodigoPrueba, esPixelId, esTokenMeta, eventoParaMeta, 
 /** Lo que el navegador puede ver de la conexión: nunca el token completo. */
 export interface ConexionVisible {
   pixelId: string;
+  /** Quién confirmó el aviso de privacidad y cuándo. Null en una conexión anterior a que se pidiera. */
+  avisoPrivacidad: { nombre: string; en: string } | null;
+  incluirRegistrados: boolean;
   activo: boolean;
   codigoPrueba: string | null;
   tokenFinal: string;
@@ -32,7 +35,7 @@ export async function conexionVisible(empresaId: string): Promise<ConexionVisibl
   } catch {
     /* clave cambiada: se verá «••••» y la prueba de conexión dirá que hay que pegar el token otra vez */
   }
-  return { pixelId: c.pixelId, activo: c.activo, codigoPrueba: c.codigoPrueba, tokenFinal: final, ultimoEnvioEn: c.ultimoEnvioEn, ultimoError: c.ultimoError };
+  return { pixelId: c.pixelId, avisoPrivacidad: c.avisoPrivacidad && { nombre: c.avisoPrivacidad.nombre, en: c.avisoPrivacidad.en }, incluirRegistrados: c.incluirRegistrados, activo: c.activo, codigoPrueba: c.codigoPrueba, tokenFinal: final, ultimoEnvioEn: c.ultimoEnvioEn, ultimoError: c.ultimoError };
 }
 
 export async function ultimosEnvios(empresaId: string, limite = 8): Promise<EnvioVisible[]> {
@@ -50,7 +53,12 @@ export interface EntradaConexion {
   /** Vacío al editar: se queda el token que ya estaba. */
   token: string;
   codigoPrueba: string;
+  /** Marcó TEXTO_AVISO: obligatorio mientras nadie lo haya confirmado. */
+  confirma?: { usuarioId: string; nombre: string } | null;
 }
+
+/** Lo que confirma quien conecta. Se guarda tal cual: si cambia el texto, lo ya confirmado conserva el suyo. */
+export const TEXTO_AVISO = "Confirmo que el aviso de privacidad de mi empresa dice que los datos de quien llena un formulario se comparten, cifrados, con Meta para medir y mejorar los anuncios.";
 
 export type ResultadoGuardar = { ok: true } | { ok: false; error: string };
 
@@ -64,9 +72,10 @@ export async function guardarConexion(empresaId: string, e: EntradaConexion): Pr
   const [actual] = await db.select().from(metaConexiones).where(eq(metaConexiones.empresaId, empresaId)).limit(1);
   if (!token && !actual) return { ok: false, error: "Falta el token de acceso de la API de Conversiones." };
   if (token && !esTokenMeta(token)) return { ok: false, error: "Ese token no parece válido: es una cadena larga, sin espacios, que suele empezar por EAA." };
+  if (!actual?.avisoPrivacidad && !e.confirma) return { ok: false, error: "Marca la casilla del aviso de privacidad: sin eso no se pueden mandar datos de tus clientes a Meta." };
   const tokenCifrado = token ? cifrar(token) : actual!.tokenCifrado;
   // Cambiar de píxel o de token borra el último error: era del anterior.
-  const valores = { pixelId, tokenCifrado, codigoPrueba: codigo || null, activo: true, actualizadoEn: new Date(), ultimoError: null };
+  const valores = { pixelId, tokenCifrado, codigoPrueba: codigo || null, activo: true, actualizadoEn: new Date(), ultimoError: null, ...(e.confirma ? { avisoPrivacidad: { ...e.confirma, texto: TEXTO_AVISO, en: new Date().toISOString() } } : {}) };
   await db
     .insert(metaConexiones)
     .values({ empresaId, ...valores })
@@ -77,6 +86,11 @@ export async function guardarConexion(empresaId: string, e: EntradaConexion): Pr
 export async function cambiarActivo(empresaId: string, activo: boolean): Promise<void> {
   const db = await bd();
   await db.update(metaConexiones).set({ activo, actualizadoEn: new Date() }).where(eq(metaConexiones.empresaId, empresaId));
+}
+
+export async function cambiarIncluirRegistrados(empresaId: string, incluir: boolean): Promise<void> {
+  const db = await bd();
+  await db.update(metaConexiones).set({ incluirRegistrados: incluir, actualizadoEn: new Date() }).where(eq(metaConexiones.empresaId, empresaId));
 }
 
 export async function quitarConexion(empresaId: string): Promise<void> {
@@ -95,12 +109,12 @@ export async function pixelPublico(empresaId: string): Promise<string | null> {
   return c?.pixelId ?? null;
 }
 
-export async function conexionParaEnviar(empresaId: string): Promise<{ pixelId: string; token: string; codigoPrueba: string | null } | null> {
+export async function conexionParaEnviar(empresaId: string): Promise<{ pixelId: string; token: string; codigoPrueba: string | null; incluirRegistrados: boolean } | null> {
   const db = await bd();
   const [c] = await db.select().from(metaConexiones).where(and(eq(metaConexiones.empresaId, empresaId), eq(metaConexiones.activo, true))).limit(1);
   if (!c) return null;
   try {
-    return { pixelId: c.pixelId, token: descifrar(c.tokenCifrado), codigoPrueba: c.codigoPrueba };
+    return { pixelId: c.pixelId, token: descifrar(c.tokenCifrado), codigoPrueba: c.codigoPrueba, incluirRegistrados: c.incluirRegistrados };
   } catch {
     await db.update(metaConexiones).set({ ultimoError: "No se pudo leer el token guardado: pégalo otra vez." }).where(eq(metaConexiones.empresaId, empresaId));
     return null;
@@ -110,16 +124,16 @@ export async function conexionParaEnviar(empresaId: string): Promise<{ pixelId: 
 export type ResultadoPrueba = { ok: true; mensaje: string } | { ok: false; error: string };
 
 /**
- * Manda un evento «Lead» de prueba con el código de prueba de la empresa: aparece en Administrador de eventos → Probar
+ * Manda un evento de prueba («Lead», o el que se pida) con el código de prueba de la empresa: aparece en Administrador de eventos → Probar
  * eventos y NO cuenta para sus anuncios. Sin código de prueba no se envía nada (no se ensucian los datos reales).
  */
-export async function probarConexion(empresaId: string, http?: Fetch): Promise<ResultadoPrueba> {
+export async function probarConexion(empresaId: string, evento = "Lead", http?: Fetch): Promise<ResultadoPrueba> {
   const c = await conexionParaEnviar(empresaId);
   if (!c) return { ok: false, error: "Primero guarda el píxel y el token (y que la conexión esté encendida)." };
   if (!c.codigoPrueba) return { ok: false, error: "Para probar, pega el código de prueba (empieza por TEST) de Administrador de eventos → Probar eventos. Así la prueba no cuenta para tus anuncios." };
   const eventId = `prueba-${Date.now()}`;
   const ev = eventoParaMeta({
-    nombre: "Lead",
+    nombre: evento,
     eventId,
     momento: new Date(),
     accion: "system_generated",
@@ -127,10 +141,10 @@ export async function probarConexion(empresaId: string, http?: Fetch): Promise<R
   });
   const r = await enviarEventos({ pixelId: c.pixelId, token: c.token, eventos: [ev], codigoPrueba: c.codigoPrueba, http });
   const db = await bd();
-  await db.insert(metaEnvios).values({ empresaId, evento: "Lead", eventId, estado: r.ok ? "prueba" : "error", detalle: r.ok ? `Prueba recibida por Meta (${r.trazaId ?? "sin traza"})` : r.error ?? "Error" });
+  await db.insert(metaEnvios).values({ empresaId, evento, eventId, estado: r.ok ? "prueba" : "error", detalle: r.ok ? `Prueba recibida por Meta (${r.trazaId ?? "sin traza"})` : r.error ?? "Error" });
   await db
     .update(metaConexiones)
     .set(r.ok ? { ultimoError: null, ultimoEnvioEn: new Date() } : { ultimoError: r.error ?? "Error" })
     .where(eq(metaConexiones.empresaId, empresaId));
-  return r.ok ? { ok: true, mensaje: "Meta recibió el evento de prueba. Míralo en Administrador de eventos → Probar eventos." } : { ok: false, error: r.error ?? "Meta rechazó la prueba." };
+  return r.ok ? { ok: true, mensaje: `Meta recibió «${evento}» de prueba. Míralo en Administrador de eventos → Probar eventos.` } : { ok: false, error: r.error ?? "Meta rechazó la prueba." };
 }

@@ -21,6 +21,12 @@ export function appDeFacebook(): AppFacebook | null {
   return id && secreto && config && process.env.META_WEBHOOK_VERIFY_TOKEN ? { id, secreto, config } : null;
 }
 
+/** Para elegir o crear el píxel: la misma app con otra configuración, que pide `ads_management` y un usuario del sistema (no vence). */
+export function appDePixel(): AppFacebook | null {
+  const { META_APP_ID: id, META_APP_SECRET: secreto, META_PIXEL_CONFIG_ID: config } = process.env;
+  return id && secreto && config ? { id, secreto, config } : null;
+}
+
 /** `token`: hay que volver a conectar la página. `espera`: se intenta después. `nada`: ese lead ya no existe. */
 export class ErrorFacebook extends Error {
   constructor(
@@ -73,13 +79,35 @@ export interface PaginaFacebook {
   token: string;
 }
 
-/** Del código con que vuelve la persona a sus páginas, cada una con un token que no vence a las dos horas. */
-export async function paginasDelCodigo(app: AppFacebook, codigo: string, regreso: string): Promise<PaginaFacebook[]> {
+/** Del código con que vuelve la persona a un token que no vence a las dos horas. */
+export async function tokenDelCodigo(app: AppFacebook, codigo: string, regreso: string): Promise<string> {
   const secreto = { client_id: app.id, client_secret: app.secreto };
   const corto = await pedir("oauth/access_token", app, { q: { ...secreto, redirect_uri: regreso, code: codigo } });
   if (typeof corto.access_token !== "string") throw new ErrorFacebook("Facebook no completó la conexión. Intenta de nuevo.");
   const largo = await pedir("oauth/access_token", app, { q: { ...secreto, grant_type: "fb_exchange_token", fb_exchange_token: corto.access_token } }).catch(() => corto);
-  const token = typeof largo.access_token === "string" ? largo.access_token : corto.access_token;
+  return typeof largo.access_token === "string" ? largo.access_token : corto.access_token;
+}
+
+export interface CuentaPublicitaria {
+  id: string;
+  nombre: string;
+  pixeles: { id: string; nombre: string }[];
+}
+
+/** Las cuentas publicitarias que la persona compartió, con sus píxeles. */
+export async function cuentasPublicitarias(app: AppFacebook, token: string): Promise<CuentaPublicitaria[]> {
+  const r = await pedir("me/adaccounts", app, { token, q: { fields: "id,name,adspixels.limit(50){id,name}", limit: "50" } });
+  const lista = (v: unknown) => (Array.isArray(v) ? (v as Record<string, unknown>[]) : []).filter((x) => typeof x.id === "string");
+  return lista(r.data).map((c) => ({
+    id: String(c.id),
+    nombre: String(c.name ?? "Cuenta publicitaria").slice(0, 120),
+    pixeles: lista((c.adspixels as { data?: unknown } | undefined)?.data).map((p) => ({ id: String(p.id), nombre: String(p.name ?? "Píxel").slice(0, 120) })),
+  }));
+}
+
+/** Sus páginas, cada una con su propio token. */
+export async function paginasDelCodigo(app: AppFacebook, codigo: string, regreso: string): Promise<PaginaFacebook[]> {
+  const token = await tokenDelCodigo(app, codigo, regreso);
   const paginas: PaginaFacebook[] = [];
   let despues: string | null = null;
   do {

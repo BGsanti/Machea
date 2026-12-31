@@ -127,6 +127,13 @@
       "when": 1798517211374,
       "tag": "0017_contratos",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1798735625956,
+      "tag": "0018_eventos_meta",
+      "breakpoints": true
     }
   ]
 }

@@ -146,3 +146,21 @@ test("script: con píxel carga Meta, guarda la atribución y manda el id del eve
   const hostil = scriptDeCaptacion({ urlDestino: "https://x.co/a", empresa: "Aurora", pixel: '1"});alert(1);//' });
   assert.ok(hostil.includes('"pixel":""'), "un píxel que no son solo dígitos no entra al script");
 });
+
+test("navegador: un toque en WhatsApp o teléfono es Contact, y ver un proyecto es ViewContent", async () => {
+  const { JS_VISITA } = await import("../canales/visita");
+  const eventos: unknown[][] = [];
+  let tocar: (e: unknown) => void = () => undefined;
+  const w: Record<string, unknown> = { location: { search: "", origin: "https://a.co", pathname: "/" }, localStorage: { getItem: () => null, setItem: () => undefined }, fbq: (...a: unknown[]) => eventos.push(a) };
+  const d = { cookie: "", referrer: "", addEventListener: (_: string, f: (e: unknown) => void) => (tocar = f) };
+  new Function("window", "document", JS_VISITA)(w, d);
+  const v = w.MacheaVisita as import("../canales/visita").MacheaVisita;
+  v.pixel("1234567890123456");
+  v.vio("1234567890123456", "suba-park", "Suba Park");
+  const enlace = (href: string) => ({ target: { closest: () => ({ getAttribute: () => href }) } });
+  tocar(enlace("https://otra.co/wa.me/"));
+  assert.deepEqual(eventos.map((e) => e[2] ?? e[0]), ["init", "PageView", "ViewContent"]);
+  tocar(enlace("https://wa.me/573001112233"));
+  tocar(enlace("tel:+573001112233"));
+  assert.deepEqual(eventos.slice(3).map((e) => e[2]), ["Contact"], "dos toques seguidos cuentan uno");
+});

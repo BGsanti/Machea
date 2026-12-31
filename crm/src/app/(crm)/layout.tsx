@@ -1,3 +1,4 @@
+import { after } from "next/server";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { urlMachea } from "@/auth/machea";
@@ -7,6 +8,7 @@ import { requerirUsuario } from "@/auth/sesion";
 import { esEsquemaIncompleto } from "@/db/esquema-listo";
 import { Actualizando } from "@/ui/actualizando";
 import { notificacionesDe, obtenerConfiguracion, tareasAbiertas } from "@/crm/servidor/consultas";
+import { reintentarPendientes } from "@/crm/meta/eventos";
 import { procesarBandeja } from "@/crm/servidor/ingesta";
 import { medidorRespuesta } from "@/crm/servidor/panel";
 import { estadoDePrueba } from "@/crm/servidor/prueba";
@@ -42,6 +44,8 @@ export default async function LayoutCrm({ children }: { children: React.ReactNod
   if (modoAuth() === "machea") {
     await procesarBandeja(usuario).catch((e) => console.error("[crm] bandeja de leads:", e));
   }
+  // Lo que Meta no recibió se reintenta después de responder: no demora la página ni depende del cron.
+  after(() => reintentarPendientes({ empresaId: usuario.empresaId, limite: 10, topeMs: 10_000 }).catch((e) => console.error("[meta] reintentos:", e instanceof Error ? e.message : e)));
   const [config, notificaciones, tareas] = await Promise.all([
     obtenerConfiguracion(),
     notificacionesDe(usuario.id),

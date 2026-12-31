@@ -1,7 +1,7 @@
 import { and, eq, sql } from "drizzle-orm";
 import { bd } from "@/db/cliente";
 import { conEmpresa, type Usuario } from "@/db/contexto";
-import { bandejaLeads, candidatos, contactos, eventos, leadsMachea, notificaciones, prospectos, tareas, usuarios } from "@/db/esquema";
+import { bandejaLeads, candidatos, contactos, eventos, leadsMachea, notificaciones, prospectos, tareas, toquesLead, usuarios } from "@/db/esquema";
 import { desdeHoraLocal, fechaLocal } from "../fechas";
 import { anotarLlamada, aplicarEstadoDeCamila, prospectoDeTelefono, type Prospecto } from "../prospeccion/camila";
 import { partirNombre } from "../formularios/validar";
@@ -9,6 +9,7 @@ import * as repo from "./repositorio";
 import { MAX_INTENTOS } from "./atascados";
 import { claveDeOrigen } from "../canales/clasificar";
 import { registrarToque } from "../canales/datos";
+import { enviarEventoDeLead, guardarAtribucion } from "../meta/eventos";
 import { limpiarAtribucion } from "../meta/tipos";
 import { avisar, elegirAsesor, usuarioSistema } from "./reparto";
 
@@ -141,7 +142,10 @@ async function asegurarCandidato(empresaId: string, usuario: Usuario, d: Datos, 
     id = ya.id;
   }
   await db.insert(leadsMachea).values({ empresaId, telefonoDigitos: digitos, candidatoId: id }).onConflictDoNothing();
-  await registrarToque(empresaId, id, { entrada: "machea", atribucion: limpiarAtribucion(d.atribucion) });
+  const atribucion = limpiarAtribucion(d.atribucion);
+  await registrarToque(empresaId, id, { entrada: "machea", atribucion });
+  await guardarAtribucion(empresaId, id, atribucion);
+  await enviarEventoDeLead(empresaId, id, "Lead");
   if (asesor) await avisar(asesor.usuarioId, "Nuevo lead para ti", [nombre, apellido].filter(Boolean).join(" ") || "Un interesado", `/ventas/o/candidatos/${id}`);
   return (await candidatoDe(empresaId, digitos)) ?? id;
 }
@@ -332,6 +336,13 @@ function digitosDe(d: Datos): string {
   return v.replace(/\D/g, "").slice(-10);
 }
 
+/** Lo que manda la portada (landing.js): el sitio de donde venía va como `ref`, solo el dominio, y la página puede venir sin él. */
+function atribucionDeDemo(v: unknown) {
+  const o = (v && typeof v === "object" ? v : {}) as Datos;
+  const pagina = texto(o.pagina, 300);
+  return limpiarAtribucion({ ...o, pagina: pagina?.startsWith("/") ? `https://www.machea.co${pagina}` : pagina, referente: texto(o.ref, 200) ? `https://${texto(o.ref, 200)}` : undefined });
+}
+
 /** Alguien pidió una demo en la web: es un lead caliente, con lo que contestó. */
 async function procesarDemo(empresaId: string, usuario: Usuario, d: Datos) {
   const digitos = digitosDe(d);
@@ -364,6 +375,15 @@ async function procesarDemo(empresaId: string, usuario: Usuario, d: Datos) {
     // Ya era un lead (por Camila): se marca caliente y se anota que pidió la demo.
     await repo.actualizar("candidatos", id, { valoracion: "caliente", respuestas }, usuario.id);
   }
+  // De qué anuncio de Machea vino. La fila puede procesarse otra vez si algo falla: la llegada se anota una sola.
+  const db = await bd();
+  const [ya] = await db.select({ id: toquesLead.id }).from(toquesLead).where(and(eq(toquesLead.empresaId, empresaId), eq(toquesLead.candidatoId, id), eq(toquesLead.entrada, "demo"))).limit(1);
+  if (!ya) {
+    const atribucion = atribucionDeDemo(d.origen);
+    await registrarToque(empresaId, id, { entrada: "demo", atribucion });
+    await guardarAtribucion(empresaId, id, atribucion);
+  }
+  await enviarEventoDeLead(empresaId, id, "Lead");
   await guardarActividad(
     "tareas",
     `demo:${digitos}`,

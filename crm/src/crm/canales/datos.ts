@@ -20,6 +20,7 @@ export const ENTRADAS = {
   webhook: "Webhook",
   portal: "Aviso de un portal",
   facebook: "Formulario de Facebook",
+  demo: "Demo pedida en la web",
   machea: "Machea",
 } as const;
 export type Entrada = keyof typeof ENTRADAS;
