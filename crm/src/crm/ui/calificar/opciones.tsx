@@ -17,7 +17,7 @@ const DISCRETA = "border-slate-200 bg-white text-slate-700 hover:border-slate-40
 /** Tecla que hace lo mismo que el botón (solo en «Calificar leads», donde los atajos están encendidos). */
 export function Tecla({ children }: { children: string }) {
   return (
-    <kbd aria-hidden className="ml-auto hidden rounded border border-current/25 px-1.5 text-[11px] leading-5 font-medium opacity-70 lg:inline">
+    <kbd aria-hidden className="ml-auto hidden rounded border border-current/25 px-1.5 text-[11px] leading-5 font-medium lg:inline">
       {children}
     </kbd>
   );

@@ -146,7 +146,7 @@ function ListaCharlas({ charlas, alAbrir }: { charlas: Charla[]; alAbrir?: () =>
 function BarraCharlas({ estrecha }: { estrecha: boolean }) {
   const { nueva, charla } = useMachi();
   return (
-    <aside aria-label="Tus charlas" className={clsx("w-60 shrink-0 flex-col border-r border-slate-200 bg-slate-50 max-lg:hidden", estrecha ? "hidden 2xl:flex" : "flex")}>
+    <aside aria-label="Tus charlas" className={clsx("w-60 shrink-0 flex-col border-r border-slate-200 bg-(--fondo-lateral) max-lg:hidden", estrecha ? "hidden 2xl:flex" : "flex")}>
       <div className="p-3">
         <Boton icono="Plus" onClick={nueva} disabled={!charla.mensajes.length} className="w-full justify-center">
           Charla nueva

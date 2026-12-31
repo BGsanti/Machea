@@ -19,7 +19,7 @@ interface Miembro {
 export function MiembrosCampana({ miembros, app }: { miembros: Miembro[]; app: string }) {
   const [, iniciar] = useTransition();
   return (
-    <Tarjeta titulo={`Miembros de la campaña (${miembros.length})`} icono={<IconoObjeto icono="Users" color="bg-orange-600" tamano="sm" />} sinRelleno>
+    <Tarjeta titulo={`Miembros de la campaña (${miembros.length})`} icono={<IconoObjeto icono="Users" tamano="sm" />} sinRelleno>
       {miembros.length === 0 ? (
         <p className="px-4 py-4 text-sm text-slate-500">Agrega contactos o candidatos con «Agregar miembros» o desde tus listas.</p>
       ) : (

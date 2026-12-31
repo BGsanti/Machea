@@ -154,7 +154,7 @@ export function CalendarioCliente({
     <div className="flex flex-col rounded-xl border border-slate-200 bg-white shadow-sm">
       <header className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-5 py-3">
         <div className="flex items-center gap-3">
-          <IconoObjeto icono="CalendarDays" color="bg-marca-500" tamano="lg" />
+          <IconoObjeto icono="CalendarDays" tamano="lg" />
           <div>
             <p className="text-xs text-slate-500">Agenda</p>
             <h1 className="text-xl font-semibold text-slate-800 first-letter:uppercase">{titulo}</h1>

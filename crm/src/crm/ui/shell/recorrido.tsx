@@ -192,7 +192,7 @@ export function RecorridoGuiado({ rol, nombre, usuarioId, enPrueba }: { rol: str
           key="foco"
           aria-hidden
           className="pointer-events-none absolute rounded-xl ring-2 ring-marca-500 transition-[left,top,width,height] duration-[420ms] ease-[cubic-bezier(0.16,1,0.3,1)]"
-          style={{ left: caja!.x - 6, top: caja!.y - 6, width: caja!.w + 12, height: caja!.h + 12, boxShadow: "0 0 0 9999px rgb(17 28 38 / 0.7)" }}
+          style={{ left: caja!.x - 6, top: caja!.y - 6, width: caja!.w + 12, height: caja!.h + 12, boxShadow: "0 0 0 9999px rgb(0 0 0 / 0.72)" }}
         >
           <span className="animate-pulso-suave absolute inset-0 rounded-xl" />
         </div>

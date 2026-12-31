@@ -5,18 +5,12 @@ import { Confirmacion } from "@/ui/confirmar";
 import { SCRIPT_TEMA } from "@/ui/tema";
 import "./globals.css";
 
-// La tipografía de la landing: Jakarta para la interfaz y Newsreader (serif) para los títulos. Con next/font la ruta del
+// La letra del logo, en todo el CRM. Con next/font la ruta del
 // archivo respeta el basePath (/crm).
 const jakarta = localFont({
   src: "./fonts/jakarta-latin.woff2",
   weight: "200 800",
   variable: "--fuente-jakarta",
-  display: "swap",
-});
-const newsreader = localFont({
-  src: "./fonts/newsreader-latin.woff2",
-  weight: "200 800",
-  variable: "--fuente-newsreader",
   display: "swap",
 });
 
@@ -31,7 +25,7 @@ export const dynamic = "force-dynamic";
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="es" className={`${jakarta.variable} ${newsreader.variable}`} suppressHydrationWarning>
+    <html lang="es" className={jakarta.variable} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: SCRIPT_TEMA }} />
       </head>

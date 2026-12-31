@@ -121,7 +121,7 @@ export function Bienvenida({ nombreInicial, persona, dias, leads }: { nombreInic
   }
 
   const fondo = {
-    background: `radial-gradient(900px 520px at 50% -10%, ${color}55, transparent 62%), radial-gradient(700px 420px at 100% 100%, ${matiz(color, -0.4)}66, transparent 60%), linear-gradient(180deg, #111c26 0%, #0a1119 100%)`,
+    background: `radial-gradient(900px 520px at 50% -10%, ${color}24, transparent 62%), radial-gradient(700px 420px at 100% 100%, ${matiz(color, -0.4)}22, transparent 60%), linear-gradient(180deg, #121213 0%, #0a0a0b 100%)`,
   };
 
   if (terminado) return <PantallaFinal nombre={nombre} color={color} dias={dias} leads={leads} />;
@@ -287,7 +287,7 @@ export function Bienvenida({ nombreInicial, persona, dias, leads }: { nombreInic
         </div>
 
         {/* Pegado al borde de abajo (con `overflow-hidden` en <main> no se pega; por eso es `overflow-clip`): en pantallas bajas (laptops) la lista de sistemas es larga y el botón quedaba fuera de la vista. */}
-        <div className="sticky bottom-0 -mx-5 px-5 pt-6 pb-4" style={{ background: "linear-gradient(180deg, transparent 0%, #0a1119 55%)" }}>
+        <div className="sticky bottom-0 -mx-5 px-5 pt-6 pb-4" style={{ background: "linear-gradient(180deg, transparent 0%, #0a0a0b 55%)" }}>
           {error ? <p role="alert" className="mb-3 text-sm text-rose-300">{error}</p> : null}
           <button type="button" onClick={siguiente} disabled={!puedeSeguir || pendiente} className="flex h-13 w-full items-center justify-center gap-2 rounded-full text-base font-semibold text-white shadow-lg transition hover:brightness-110 active:scale-[0.985] disabled:opacity-40" style={{ background: `linear-gradient(180deg, ${matiz(color, 0.12)}, ${matiz(color, -0.18)})`, boxShadow: `0 14px 34px -12px ${color}` }}>
             {pendiente ? <Loader2 className="size-5 animate-spin" aria-label="Guardando" /> : paso === PASOS.length - 1 ? "Terminar" : "Continuar"}
@@ -354,7 +354,7 @@ function PantallaFinal({ nombre, color, dias, leads }: { nombre: string; color: 
   }, [paso, preparando.length]);
   const listo = paso >= preparando.length;
   return (
-    <main className="relative min-h-screen overflow-hidden text-white" style={{ background: `radial-gradient(1000px 600px at 50% 8%, ${color}66, transparent 60%), radial-gradient(700px 500px at 0% 100%, ${matiz(color, -0.45)}77, transparent 60%), linear-gradient(180deg, #111c26 0%, #080f16 100%)` }}>
+    <main className="relative min-h-screen overflow-hidden text-white" style={{ background: `radial-gradient(1000px 600px at 50% 8%, ${color}3d, transparent 60%), radial-gradient(700px 500px at 0% 100%, ${matiz(color, -0.45)}77, transparent 60%), linear-gradient(180deg, #121213 0%, #080f16 100%)` }}>
       <div aria-hidden className="pointer-events-none absolute inset-0 opacity-40" style={{ backgroundImage: "radial-gradient(rgba(255,255,255,.55) 1px, transparent 1px)", backgroundSize: "46px 46px", maskImage: "radial-gradient(60% 50% at 50% 20%, #000, transparent)" }} />
       <div className="relative mx-auto flex min-h-screen max-w-lg flex-col items-center justify-center px-6 py-12 text-center">
         <span className="animate-escalar grid size-20 place-items-center rounded-3xl text-4xl font-bold shadow-2xl" style={{ background: `linear-gradient(135deg, ${matiz(color, 0.15)}, ${matiz(color, -0.4)})`, boxShadow: `0 20px 60px -10px ${color}` }} aria-hidden>

@@ -146,7 +146,7 @@ export function ColaCalificar({ cola, cuentas, iniciales, ahora }: { cola: Cola;
               key={c.id}
               href={c.id === "todos" ? "/calificar" : `/calificar?cola=${c.id}`}
               aria-current={c.id === cola ? "true" : undefined}
-              className={clsx("inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium whitespace-nowrap transition-colors duration-150", c.id === cola ? "bg-white text-slate-900 shadow-sm" : "text-slate-600 hover:text-slate-900")}
+              className={clsx("inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium whitespace-nowrap transition-colors duration-150", c.id === cola ? "segmento" : "text-slate-600 hover:text-slate-900")}
             >
               {c.etiqueta}
               <span className="tabular-nums text-slate-500">{formatoNumero(cuentas[c.id])}</span>

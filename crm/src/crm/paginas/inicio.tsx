@@ -189,7 +189,7 @@ export async function PaginaInicio({ usuario, app, parametros = {} }: { usuario:
                   return (
                     <li key={`${v.objeto}-${v.id}`}>
                       <Link href={`/${appDeObjeto(v.objeto)}/o/${v.objeto}/${v.id}`} className="flex items-center gap-3 px-4 py-2.5 transition-colors hover:bg-slate-50">
-                        {d ? <IconoObjeto icono={d.icono} color={d.color} tamano="sm" /> : null}
+                        {d ? <IconoObjeto icono={d.icono} tamano="sm" /> : null}
                         <span className="min-w-0 flex-1 truncate text-sm text-slate-800">{v.nombre}</span>
                         <span className="text-xs text-slate-400">{d?.etiqueta}</span>
                       </Link>
@@ -267,7 +267,7 @@ export async function PaginaInformacionGeneral({ usuario, app }: { usuario: Usua
         ))}
       </div>
       <div className="escalera grid gap-4 lg:grid-cols-2">
-        <Tarjeta titulo="Mis próximas citas (7 días)" icono={<IconoObjeto icono="CalendarDays" color="bg-pink-500" tamano="sm" />} sinRelleno>
+        <Tarjeta titulo="Mis próximas citas (7 días)" icono={<IconoObjeto icono="CalendarDays" tamano="sm" />} sinRelleno>
           {proximos.length === 0 ? (
             <p className="px-4 py-6 text-sm text-slate-500">No tienes citas esta semana.</p>
           ) : (
@@ -283,7 +283,7 @@ export async function PaginaInformacionGeneral({ usuario, app }: { usuario: Usua
             </ul>
           )}
         </Tarjeta>
-        <Tarjeta titulo="Oportunidades abiertas más grandes" icono={<IconoObjeto icono="Crown" color="bg-amber-500" tamano="sm" />} sinRelleno>
+        <Tarjeta titulo="Oportunidades abiertas más grandes" icono={<IconoObjeto icono="Crown" tamano="sm" />} sinRelleno>
           {mejores.length === 0 ? (
             <p className="px-4 py-6 text-sm text-slate-500">No hay oportunidades abiertas.</p>
           ) : (

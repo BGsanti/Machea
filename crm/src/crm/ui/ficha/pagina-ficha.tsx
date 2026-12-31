@@ -148,7 +148,7 @@ export async function PaginaFicha({ app, objeto, id, usuarioId }: { app: string;
             <Tarjeta
               key={`${l.objeto}-${l.campo}`}
               titulo={`${l.titulo} (${l.datos.total})`}
-              icono={<IconoObjeto icono={dr.icono} color={dr.color} tamano="sm" />}
+              icono={<IconoObjeto icono={dr.icono} tamano="sm" />}
               acciones={dr.acciones.nuevo ? <NuevoRelacionado objeto={l.objeto} app={app} campo={l.campo} id={id} nombre={nombre} /> : undefined}
               sinRelleno
             >
@@ -266,7 +266,7 @@ export async function PaginaFicha({ app, objeto, id, usuarioId }: { app: string;
       <div className="rounded-xl border border-slate-200 bg-white shadow-sm">
         <div className="flex flex-wrap items-start justify-between gap-3 px-5 pt-4 pb-3">
           <div className="flex min-w-0 items-center gap-3">
-            {esLead ? <AvatarLead nombre={nombre} estado={estadoLead} tamano="lg" /> : <IconoObjeto icono={def.icono} color={def.color} tamano="lg" />}
+            {esLead ? <AvatarLead nombre={nombre} estado={estadoLead} tamano="lg" /> : <IconoObjeto icono={def.icono} tamano="lg" />}
             <div className="min-w-0">
               {esLead ? null : <p className="text-xs text-slate-500">{def.etiqueta}</p>}
               <h1 className="truncate text-xl font-semibold text-slate-800">{nombre}</h1>

@@ -52,7 +52,7 @@ export function PanelGerente({ r, dias, sinCita }: { r: ResumenPanel; dias: Peri
               replace
               scroll={false}
               aria-current={p === dias ? "true" : undefined}
-              className={clsx("rounded-md px-3 py-1 text-xs font-medium transition-colors duration-150", p === dias ? "bg-riel text-white shadow-sm" : "text-slate-600 hover:bg-slate-100")}
+              className={clsx("rounded-md px-3 py-1 text-xs font-medium transition-colors duration-150", p === dias ? "segmento" : "text-slate-600 hover:bg-slate-100")}
             >
               {p} días
             </Link>

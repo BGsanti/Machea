@@ -26,7 +26,7 @@ export default async function Conectar({ searchParams }: { searchParams: Promise
   const empresa = u ? (await obtenerConfiguracion()).nombreEmpresa : "";
   const regreso = pedido ? new URL(pedido.redirigeA) : null;
   return (
-    <main className="flex min-h-screen items-center justify-center bg-gradient-to-br from-riel to-riel-claro px-4 py-8">
+    <main className="flex min-h-screen items-center justify-center bg-riel px-4 py-8">
       <div className="w-full max-w-md">
         <div className="mb-6 flex items-center justify-center text-white">
           <LogoMacheaCompleto className="h-9 w-auto" />

@@ -3,7 +3,7 @@
 import { Bar, BarChart, CartesianGrid, Cell, LabelList, Line, LineChart, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { formatoMoneda, formatoNumero } from "../formato";
 
-export const paleta = ["#ff6259", "var(--serie-marino)", "#2dd4a7", "#f59e0b", "#3b82f6", "#8b5cf6", "#ec4899", "#6b7686", "#84cc16", "#06b6d4"];
+export const paleta = ["#ff6259", "var(--serie-marino)", "#2dd4a7", "#f59e0b", "#3b82f6", "#8b5cf6", "#ec4899", "#85858d", "#84cc16", "#06b6d4"];
 
 export interface DatoGrafico {
   etiqueta: string;

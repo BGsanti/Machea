@@ -127,7 +127,7 @@ export function RendimientoCampanas({ filas, nombres, moneda }: { filas: FilaCam
             type="button"
             aria-pressed={nivel === id}
             onClick={() => setNivel(id)}
-            className={clsx("rounded-md px-3 py-1 text-xs font-medium transition-colors duration-150", nivel === id ? "bg-riel text-white" : "text-slate-600 hover:bg-slate-100")}
+            className={clsx("rounded-md px-3 py-1 text-xs font-medium transition-colors duration-150", nivel === id ? "segmento" : "text-slate-600 hover:bg-slate-100")}
           >
             {etiqueta}
           </button>

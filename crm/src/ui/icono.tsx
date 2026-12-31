@@ -312,12 +312,12 @@ export function Icono({ nombre, className = "size-4", ...resto }: { nombre: stri
   return <Componente className={className} aria-hidden={resto["aria-hidden"] ?? true} />;
 }
 
-/** Cuadro de color con el icono de un objeto. */
-export function IconoObjeto({ icono, color, tamano = "md" }: { icono: string; color: string; tamano?: "sm" | "md" | "lg" }) {
-  const caja = { sm: "size-6 rounded", md: "size-8 rounded-md", lg: "size-11 rounded-lg" }[tamano];
-  const glifo = { sm: "size-3.5", md: "size-4.5", lg: "size-6" }[tamano];
+/** El cuadro con el ícono de un objeto: igual para todos, neutro y con el coral de la marca en el ícono. */
+export function IconoObjeto({ icono, tamano = "md" }: { icono: string; tamano?: "sm" | "md" | "lg" }) {
+  const caja = { sm: "size-6 rounded-md", md: "size-8 rounded-lg", lg: "size-11 rounded-xl" }[tamano];
+  const glifo = { sm: "size-3.5", md: "size-4.5", lg: "size-5.5" }[tamano];
   return (
-    <span className={`inline-flex shrink-0 items-center justify-center text-white ${color} ${caja}`}>
+    <span className={`inline-flex shrink-0 items-center justify-center border border-slate-200 bg-slate-100 text-marca-600 ${caja}`}>
       <Icono nombre={icono} className={glifo} />
     </span>
   );

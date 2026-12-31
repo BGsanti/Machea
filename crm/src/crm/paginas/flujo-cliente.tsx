@@ -109,7 +109,7 @@ export function EditorFlujo({
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
         <div className="flex items-center gap-3">
-          <IconoObjeto icono="Workflow" color="bg-indigo-600" tamano="lg" />
+          <IconoObjeto icono="Workflow" tamano="lg" />
           <div>
             <Link href={`/${app}/o/flujos`} className="text-xs text-marca-700 hover:underline">
               ← Flujos

@@ -3,7 +3,7 @@
 import clsx from "clsx";
 import Link, { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { enlacePermitido } from "@/auth/permisos";
 import { Icono } from "@/ui/icono";
 import { LogoMachea, LogoMacheaCompleto } from "@/ui/logo-machea";
@@ -26,6 +26,16 @@ export function BarraApps({ empresa, perfil, rol, pie, cuenta }: { empresa: stri
   const enMas = mas.some((e) => e.id === activo?.id);
   const [masAbierto, setMasAbierto] = useState(enMas);
   const [colapsada, setColapsada] = useState(false);
+  // La pastilla va de una a otra apenas se toca, sin esperar a que cargue la página.
+  const [tocada, setTocada] = useState<string | null>(null);
+  useEffect(() => setTocada(null), [ruta]);
+  const marcada = tocada ?? activo?.id;
+  const lista = useRef<HTMLUListElement>(null);
+  const [pastilla, setPastilla] = useState<{ y: number; alto: number } | null>(null);
+  useLayoutEffect(() => {
+    const li = marcada ? lista.current?.querySelector<HTMLElement>(`[data-id="${marcada}"]`) : null;
+    setPastilla(li ? { y: li.offsetTop, alto: li.offsetHeight } : null);
+  }, [marcada, colapsada, principal.length]);
   const inicialEmpresa = (empresa.trim()[0] ?? "M").toUpperCase();
 
   useEffect(() => {
@@ -83,10 +93,13 @@ export function BarraApps({ empresa, perfil, rol, pie, cuenta }: { empresa: stri
       </div>
 
       <nav aria-label="Secciones" className="desplazable min-h-0 flex-1 overflow-y-auto px-2 pb-3 lg:px-3 group-data-[colapsada=true]/barra:px-2">
-        <ul className="space-y-0.5">
+        <ul ref={lista} className="relative space-y-0.5">
+          {pastilla ? (
+            <li aria-hidden role="presentation" className="pastilla-riel pointer-events-none absolute inset-x-0 top-0 rounded-[10px] bg-white/10" style={{ height: pastilla.alto, transform: `translateY(${pastilla.y}px)` }} />
+          ) : null}
           {principal.map((e) => (
-            <li key={e.id}>
-              <Enlace enlace={e} activo={activo?.id === e.id} />
+            <li key={e.id} data-id={e.id}>
+              <Enlace enlace={e} activo={activo?.id === e.id} marcada={marcada === e.id} alTocar={() => setTocada(e.id)} />
             </li>
           ))}
         </ul>
@@ -105,7 +118,7 @@ export function BarraApps({ empresa, perfil, rol, pie, cuenta }: { empresa: stri
             <ul className={clsx("space-y-0.5", !masAbierto && "hidden", "max-lg:block group-data-[colapsada=true]/barra:block")}>
               {mas.map((e) => (
                 <li key={e.id}>
-                  <Enlace enlace={e} activo={activo?.id === e.id} />
+                  <Enlace enlace={e} activo={activo?.id === e.id} marcada={activo?.id === e.id} fondo />
                 </li>
               ))}
             </ul>
@@ -121,7 +134,7 @@ export function BarraApps({ empresa, perfil, rol, pie, cuenta }: { empresa: stri
   );
 }
 
-function Enlace({ enlace, activo }: { enlace: EnlaceNav; activo: boolean }) {
+function Enlace({ enlace, activo, marcada, fondo = false, alTocar }: { enlace: EnlaceNav; activo: boolean; marcada: boolean; fondo?: boolean; alTocar?: () => void }) {
   // Al acercar el cursor se trae la página completa: al hacer clic ya está lista.
   const [cerca, setCerca] = useState(false);
   return (
@@ -130,16 +143,19 @@ function Enlace({ enlace, activo }: { enlace: EnlaceNav; activo: boolean }) {
       prefetch={cerca ? true : null}
       onMouseEnter={() => setCerca(true)}
       onFocus={() => setCerca(true)}
+      onClick={(e) => {
+        // Con Ctrl, ⌘ o Mayús se abre en otra pestaña: aquí no cambia nada.
+        if (!e.metaKey && !e.ctrlKey && !e.shiftKey) alTocar?.();
+      }}
       data-recorrido={enlace.id}
       aria-current={activo ? "page" : undefined}
       title={enlace.etiqueta}
       className={clsx(
         "relative flex items-center justify-center gap-3 rounded-[10px] px-3 py-2 text-sm font-medium transition-[color,background-color,transform] duration-150 active:scale-[0.98] lg:justify-start group-data-[colapsada=true]/barra:justify-center",
-        activo ? "bg-marca-500/15 text-white" : "text-riel-texto hover:bg-white/8 hover:text-white",
+        marcada ? clsx("text-white", fondo && "bg-white/10") : "text-riel-texto hover:bg-white/6 hover:text-white",
       )}
     >
-      {activo ? <span aria-hidden className="animate-aparecer absolute top-2 bottom-2 left-0 w-[3px] rounded-r-full bg-marca-500" /> : null}
-      <Icono nombre={enlace.icono} className={clsx("size-5 shrink-0 transition-colors duration-150", activo ? "text-marca-500" : "")} />
+      <Icono nombre={enlace.icono} className={clsx("size-5 shrink-0 transition-colors duration-150", marcada ? "text-marca-500" : "")} />
       <span className="hidden truncate lg:inline group-data-[colapsada=true]/barra:hidden">{enlace.etiqueta}</span>
       <Cargando />
     </Link>

@@ -181,7 +181,7 @@ export function EditorFormulario({
                 { v: false, etiqueta: "Computador", icono: "LayoutGrid" },
                 { v: true, etiqueta: "Celular", icono: "PhoneCall" },
               ].map((o) => (
-                <button key={o.etiqueta} type="button" onClick={() => setMovil(o.v)} className={clsx("rounded-md px-2.5 py-1 transition-colors", movil === o.v ? "bg-white text-slate-800 shadow-sm" : "text-slate-500")}>
+                <button key={o.etiqueta} type="button" onClick={() => setMovil(o.v)} className={clsx("rounded-md px-2.5 py-1 transition-colors", movil === o.v ? "segmento" : "text-slate-500")}>
                   {o.etiqueta}
                 </button>
               ))}
