@@ -11,6 +11,8 @@ export const CAMPOS_ATRIBUCION = [
   // Los identificadores del clic: Meta, Meta hacia WhatsApp, Google y TikTok.
   "fbclid", "ctwa_clid", "gclid", "gbraid", "wbraid", "ttclid",
   "fbp", "fbc", "event_id", "pagina", "referente", "agente",
+  // «si» o «no»: si aceptó el aviso de cookies y píxel. Con «no» no se le avisa nada a Meta.
+  "acepta_pixel",
 ] as const;
 export type Atribucion = Partial<Record<(typeof CAMPOS_ATRIBUCION)[number], string>>;
 

@@ -214,6 +214,95 @@ test("calificado, caliente, cita y venta: cada paso avisa una vez; una venta pue
   const compra = llamadas.at(-1)!.cuerpo.data[0]!;
   assert.equal(compra.event_name, "Purchase");
   assert.deepEqual(compra.custom_data, { value: 320_000_000, currency: "COP" });
+  // El id es de la venta, no del lead: dos ventas de la misma persona no se funden en una en Meta.
+  assert.equal(compra.event_id, `purchase-${opId}`);
+  const hasta = llamadas.length;
+  await m.conEmpresa(A, () => m.repo.actualizar("oportunidades", opId, { etapa: "negociar" }, dueno));
+  await m.conEmpresa(A, () => m.repo.actualizar("oportunidades", opId, { etapa: "cerrada_ganada" }, dueno));
+  assert.equal(llamadas.length, hasta, "reabrir y volver a ganar la misma venta no la cuenta dos veces");
+  const otra = await m.conEmpresa(A, () => m.repo.crear("oportunidades", { nombre: "Parqueadero Suba Park", fechaCierre: "2027-03-01", etapa: "negociar", importe: 25_000_000 }, dueno));
+  await db.update(m.e.candidatos).set({ oportunidadConvertidaId: otra }).where(m.drizzle.eq(m.e.candidatos.id, c.id));
+  await m.conEmpresa(A, () => m.repo.actualizar("oportunidades", otra, { etapa: "cerrada_ganada" }, dueno));
+  assert.equal(llamadas.at(-1)!.cuerpo.data[0]!.event_id, `purchase-${otra}`, "una segunda venta sí se avisa");
+});
+
+test("a quien se le llamó en frío no se le avisa a Meta, hasta que él mismo llena un formulario", async () => {
+  const dueno = "u-meta-a";
+  const db = await m.bd();
+  await m.conexion.guardarConexion(A, { pixelId: PIXEL, token: TOKEN, codigoPrueba: "" });
+  m.eventos.olvidarSinConexion();
+  const calificar = (id: string) => m.conEmpresa(A, () => m.repo.actualizar("candidatos", id, { estado: "calificado" }, dueno));
+  const crear = (compania: string, extra: Record<string, unknown>) =>
+    m.conEmpresa(A, () => m.repo.crear("candidatos", { apellidos: "(sin contacto)", compania, telefono: `+57${tel()}`, estado: "nuevo", ...extra }, dueno));
+
+  // De la lista en frío de Camila.
+  const frio = await crear("Constructora en frío", { origen: "camila" });
+  await calificar(frio);
+  // De Prospección: la empresa la encontró y la contactó el equipo.
+  const prospectado = await crear("Inmobiliaria prospectada", {});
+  await db.insert(m.e.prospectos).values({ empresaId: A, nombre: "Inmobiliaria prospectada", clave: "inmobiliaria prospectada", candidatoId: prospectado });
+  await calificar(prospectado);
+  assert.equal(llamadas.length, 0, "ninguna de las dos dio permiso");
+
+  // La primera después pide una demo en la web: desde ahí sí.
+  await m.conEmpresa(A, () => m.repo.actualizar("candidatos", frio, { estado: "contactado" }, dueno));
+  await db.insert(m.e.toquesLead).values({ empresaId: A, candidatoId: frio, entrada: "formulario", motivo: "Pidió una demo en la web." });
+  await calificar(frio);
+  assert.deepEqual(llamadas.map((l) => l.cuerpo.data[0]!.event_name), ["LeadCalificado"]);
+});
+
+test("quien no aceptó el aviso de cookies no se le avisa a Meta; si después acepta, sí", async () => {
+  llamadas = [];
+  const n = tel();
+  await m.match.leadExterno(slugA, { nombre: "Nora Ruiz", telefono: n, autoriza: "on", acepta_pixel: "no" }, ip(), false);
+  const c = (await candidatoPorTel(A, n))!;
+  await m.conEmpresa(A, () => m.repo.actualizar("candidatos", c.id, { estado: "calificado" }, "u-meta-a"));
+  assert.equal(llamadas.length, 0, "ni el Lead ni lo que viene después");
+
+  await m.match.leadExterno(slugA, { nombre: "Nora Ruiz", telefono: n, autoriza: "on", acepta_pixel: "si" }, ip(), false);
+  await m.conEmpresa(A, () => m.repo.actualizar("candidatos", c.id, { valoracion: "caliente" }, "u-meta-a"));
+  assert.deepEqual(llamadas.map((l) => l.cuerpo.data[0]!.event_name), ["LeadCaliente"]);
+});
+
+test("demo pedida en machea.co: el CRM guarda de qué anuncio vino y avisa el Lead una vez, solo si aceptó el píxel", async () => {
+  const { scriptDelSitio } = await import("./sitio");
+  const ingesta = await import("../servidor/ingesta");
+  const db = await m.bd();
+  assert.equal((await scriptDelSitio()).includes(PIXEL), false, "sin la fuente interna no hay píxel que cargar");
+  await db.insert(m.e.empresaFuentes).values({ empresaId: A, tipo: "interna", slug: "machea" });
+  const script = await scriptDelSitio();
+  assert.ok(script.includes(PIXEL));
+  const { JS_VISITA } = await import("../canales/visita");
+  assert.doesNotThrow(() => new Function(JS_VISITA + script));
+
+  const usuario = { id: "u-meta-a", nombre: "Dueña", email: "meta-a@prueba.example", rol: "admin" as const, empresaId: A };
+  const pedir = async (id: string, digitos: string, atribucion?: Record<string, string>) => {
+    await db.insert(m.e.bandejaLeads).values({ empresaId: A, origen: "demo", origenId: id, datos: { telefono_digitos: digitos, nombre: "Laura Ríos", correo: "laura@constructora.example", empresa: "Ríos", ...(atribucion ? { atribucion } : {}) } });
+    await ingesta.procesarBandeja(usuario, 50);
+    const [c] = await db.select().from(m.e.candidatos).where(m.drizzle.and(m.drizzle.eq(m.e.candidatos.empresaId, A), m.drizzle.eq(m.e.candidatos.origenExterno, `machea:${digitos}`)));
+    return c!;
+  };
+  llamadas = [];
+  const visita = { acepta_pixel: "si", event_id: "ev-demo-1", pagina: "https://www.machea.co/", agente: "Mozilla/5.0 (prueba)", utm_source: "facebook", utm_medium: "paid", campaign_id: "120200000000001", fbc: "fb.1.1798000000.clic" };
+  const c = await pedir("demo-1", tel(), visita);
+  assert.equal(llamadas.length, 1);
+  const ev = llamadas[0]!.cuerpo.data[0]!;
+  assert.deepEqual([ev.event_name, ev.event_id, ev.action_source], ["Lead", "ev-demo-1", "website"]);
+  assert.equal((ev.user_data as Record<string, unknown>).fbc, "fb.1.1798000000.clic");
+  assert.equal(c.atribucion!.campaign_id, "120200000000001");
+  const toques = await db.select().from(m.e.toquesLead).where(m.drizzle.eq(m.e.toquesLead.candidatoId, c.id));
+  assert.deepEqual(toques.map((t) => [t.entrada, t.campanaExternaId]), [["demo", "120200000000001"]]);
+
+  // La misma fila vuelve a la bandeja: ni otra llegada ni otro Lead.
+  await db.update(m.e.bandejaLeads).set({ procesadoEn: null, tomadoEn: null }).where(m.drizzle.eq(m.e.bandejaLeads.origenId, "demo-1"));
+  await ingesta.procesarBandeja(usuario, 50);
+  assert.equal(llamadas.length, 1);
+  assert.equal((await db.select().from(m.e.toquesLead).where(m.drizzle.eq(m.e.toquesLead.candidatoId, c.id))).length, 1);
+
+  // Sin el «sí» (una solicitud vieja, o rechazó el aviso): se guarda el lead, pero Meta no se entera de nada.
+  const sin = await pedir("demo-2", tel());
+  await m.conEmpresa(A, () => m.repo.actualizar("candidatos", sin.id, { estado: "calificado" }, "u-meta-a"));
+  assert.equal(llamadas.length, 1);
 });
 
 test("si Meta falla, el lead y los cambios se guardan igual, queda en la bitácora y se reintenta en el siguiente paso", async () => {
@@ -393,7 +482,7 @@ test("demo de la portada: llega con su anuncio, manda un Lead una sola vez y no 
   const { procesarBandeja } = await import("../servidor/ingesta");
   const db = await m.bd();
   const n = tel();
-  const datos = { telefono_digitos: n, nombre: "Sara Lozano", correo: "sara@prueba.example", empresa: "Constructora Uno", origen: { pagina: "/", ref: "l.facebook.com", utm_source: "facebook", utm_campaign: "demos", fbclid: "IwDEMO", event_id: "ev-demo-1", agente: "Mozilla/5.0" } };
+  const datos = { telefono_digitos: n, nombre: "Sara Lozano", correo: "sara@prueba.example", empresa: "Constructora Uno", origen: { pagina: "/", ref: "l.facebook.com", utm_source: "facebook", utm_campaign: "demos", fbclid: "IwDEMO" }, atribucion: { acepta_pixel: "si", event_id: "ev-portada-1", agente: "Mozilla/5.0" } };
   const u = { id: "u-meta-a", empresaId: A } as never;
   const procesar = async (origenId: string) => {
     await db.insert(m.e.bandejaLeads).values({ empresaId: A, origen: "demo", origenId, datos });
@@ -401,14 +490,14 @@ test("demo de la portada: llega con su anuncio, manda un Lead una sola vez y no 
   };
   await procesar("d1");
   assert.deepEqual(nombres(), ["Lead"]);
-  assert.equal(evento().event_id, "ev-demo-1");
+  assert.equal(evento().event_id, "ev-portada-1");
   assert.equal(evento().action_source, "website");
   assert.match(String(evento().user_data.fbc), /^fb\.1\.\d+\.IwDEMO$/, "sin la cookie, se arma con el clic");
   await procesar("d2");
   assert.equal(llamadas.length, 1);
   const [l] = await db.select().from(m.e.leadsMachea).where(m.drizzle.eq(m.e.leadsMachea.telefonoDigitos, n));
   const toques = await db.select().from(m.e.toquesLead).where(m.drizzle.and(m.drizzle.eq(m.e.toquesLead.candidatoId, l!.candidatoId), m.drizzle.eq(m.e.toquesLead.entrada, "demo")));
-  assert.equal(toques.length, 1);
+  assert.equal(toques.length, 2, "pidió la demo dos veces: son dos llegadas, pero un solo Lead");
 });
 
 test("salud: cuenta por evento, qué datos lleva cada lead y la nota de Meta sin poner el token en la dirección", async () => {

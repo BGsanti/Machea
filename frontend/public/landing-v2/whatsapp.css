@@ -1,0 +1,9 @@
+/* Botón flotante de WhatsApp. Va abajo a la izquierda: la derecha es de Machi (/asistente/machi.css). */
+.wa-flota{position:fixed;left:18px;bottom:calc(18px + env(safe-area-inset-bottom));z-index:39;display:grid;place-items:center;width:56px;height:56px;border-radius:50%;background:#0b7a53;color:#fff;box-shadow:0 12px 26px -10px #1f2c3d99;transition:bottom .25s,background-color .15s,transform .15s}
+.wa-flota:hover{background:#086343;transform:translateY(-2px)}
+.wa-flota:focus-visible{outline:3px solid #1f2c3d;outline-offset:3px}
+.wa-flota svg{width:30px;height:30px}
+/* En celular la barra «Empezar prueba gratis» sale desde abajo: el botón se sube para no taparla. */
+@media (width<=760px){body:has(.barra-cta.on) .wa-flota{bottom:calc(86px + env(safe-area-inset-bottom))}}
+@media (prefers-reduced-motion:reduce){.wa-flota{transition:none}}
+@media print{.wa-flota{display:none}}

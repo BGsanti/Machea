@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { puede, type Permiso } from "@/auth/permisos";
 import { Icono, IconoObjeto } from "@/ui/icono";
+import { teclaMando } from "../../../ui/tecla-mando";
 import { obtenerObjeto } from "../../objetos";
 import { buscarEnTodo, recientesParaPaleta, type ResultadoPaleta } from "../../servidor/paleta";
 import { useCalificar } from "../calificar/contexto";
@@ -300,7 +301,7 @@ export function PaletaComandos({ rol }: { rol: string }) {
 }
 
 const ATAJOS: [string, string][] = [
-  ["⌘ K  /  Ctrl K  /  /", "Abrir la paleta de comandos"],
+  ["mando K  /  /", "Abrir la paleta de comandos"],
   ["N", "Nuevo lead"],
   ["C", "Nueva cita"],
   ["G luego I", "Ir a Inicio"],
@@ -330,7 +331,7 @@ function AyudaAtajos({ alCerrar }: { alCerrar: () => void }) {
             <div key={tecla} className="flex items-center justify-between gap-4 text-sm">
               <dt className="text-slate-600">{texto}</dt>
               <dd>
-                <kbd className="rounded border border-slate-200 bg-slate-50 px-2 py-0.5 text-xs font-medium text-slate-600">{tecla}</kbd>
+                <kbd className="rounded border border-slate-200 bg-slate-50 px-2 py-0.5 text-xs font-medium text-slate-600">{tecla.replace("mando", teclaMando())}</kbd>
               </dd>
             </div>
           ))}

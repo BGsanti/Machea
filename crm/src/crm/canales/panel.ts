@@ -1,4 +1,4 @@
-import { and, count, desc, eq, gte, isNotNull, sql } from "drizzle-orm";
+import { and, count, desc, eq, gte, isNotNull, max, min, sql, sum } from "drizzle-orm";
 import { bd } from "@/db/cliente";
 import { canales, gastosCanal, metaEnvios } from "@/db/esquema";
 
@@ -18,10 +18,28 @@ export async function gastosRecientes(empresaId: string): Promise<GastoVisible[]
     .select({ id: gastosCanal.id, canal: canales.nombre, campana: gastosCanal.campana, desde: gastosCanal.desde, hasta: gastosCanal.hasta, valor: gastosCanal.valor })
     .from(gastosCanal)
     .innerJoin(canales, eq(canales.id, gastosCanal.canalId))
-    .where(eq(gastosCanal.empresaId, empresaId))
+    // Lo importado de Ads Manager son cientos de filas: se resume aparte (pautaImportada).
+    .where(and(eq(gastosCanal.empresaId, empresaId), eq(gastosCanal.origen, "manual")))
     .orderBy(desc(gastosCanal.hasta), desc(gastosCanal.creadoEn))
     .limit(12);
   return filas.map((f) => ({ ...f, valor: Number(f.valor) }));
+}
+
+export interface PautaImportada {
+  filas: number;
+  desde: string;
+  hasta: string;
+  valor: number;
+}
+
+/** Lo que ya se subió de Ads Manager, en una línea. null si no se ha subido nada. */
+export async function pautaImportada(empresaId: string): Promise<PautaImportada | null> {
+  const db = await bd();
+  const [r] = await db
+    .select({ filas: count(), desde: min(gastosCanal.desde), hasta: max(gastosCanal.hasta), valor: sum(gastosCanal.valor) })
+    .from(gastosCanal)
+    .where(and(eq(gastosCanal.empresaId, empresaId), eq(gastosCanal.origen, "meta_csv")));
+  return r?.filas ? { filas: r.filas, desde: r.desde!, hasta: r.hasta!, valor: Number(r.valor) } : null;
 }
 
 export interface SenalMeta {

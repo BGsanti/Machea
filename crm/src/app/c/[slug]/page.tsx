@@ -20,7 +20,7 @@ export default async function PaginaCatalogo({ params }: { params: Promise<{ slu
   const { marca, proyectos } = c;
   return (
     <div style={estiloMarca(marca)} className="min-h-screen bg-[#fafaf9]">
-      <VisitaPublica clave={marca.catalogoSlug} pixel={c.pixel} vio={{ id: c.marca.catalogoSlug, nombre: `Catálogo de ${c.marca.nombre}` }} />
+      <VisitaPublica clave={marca.catalogoSlug} pixel={c.pixel} empresa={c.marca.nombre} vio={{ id: c.marca.catalogoSlug, nombre: `Catálogo de ${c.marca.nombre}` }} />
       <FuenteDeMarca marca={marca} />
       <CabeceraMarca marca={marca} />
       <section className="bg-[var(--secundario)] pb-10 text-[var(--secundario-texto)]">

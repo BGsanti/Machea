@@ -459,20 +459,8 @@ function iniciarAgendar() {
     new URLSearchParams(location.search).forEach((v, k) => { if (/^utm_/.test(k) && Object.keys(o).length < 8) o[k] = String(v).slice(0, 80); });
     try { if (document.referrer) o.ref = new URL(document.referrer).hostname; } catch { /* sin referrer */ }
     if (planElegido) o.plan = planElegido;
-    /* De qué anuncio vino. Si Machea conectó su píxel, también lo que Meta necesita para reconocer ese clic (y el mismo
-       id de evento del navegador, para que no cuente la demo dos veces). La base descarta un origen de más de 1.000 letras. */
-    const v = window.MacheaVisita, visto = v && v.numero ? Object.assign(v.leer('machea'), { event_id: v.id(), agente: navigator.userAgent }) : Object.fromEntries(new URLSearchParams(location.search));
-    for (const k of ['event_id', 'pagina', 'fbc', visto.fbc ? '' : 'fbclid', 'fbp', 'campaign_id', 'adset_id', 'ad_id', 'agente', 'gclid', 'utm_source', 'utm_medium', 'utm_campaign', 'utm_content']) {
-      if (!k || !visto[k] || (k === 'pagina' && !v)) continue;
-      const mas = Object.assign({}, o, { [k]: String(visto[k]) });
-      if (JSON.stringify(mas).length < 950) o[k] = mas[k];
-    }
     return o;
   }
-  /* El píxel de Machea: lo sirve el CRM y viene vacío mientras no esté conectado. Se pide al final, sin estorbar la página. */
-  if (!/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) window.addEventListener('load', () => {
-    const s = document.createElement('script'); s.src = '/crm/api/senal.js'; s.async = true; document.head.appendChild(s);
-  });
   async function guardar(datos) {
     const ctrl = new AbortController(), timer = setTimeout(() => ctrl.abort(), 12000);
     try {
@@ -517,7 +505,6 @@ function iniciarAgendar() {
       p_fuente_leads: resp.fuente_leads || null, p_pauta_mensual: resp.pauta_mensual || null,
       p_leads_mes: resp.leads_mes || null, p_crm: resp.crm || null, p_origen: origen(),
     };
-    if (datos.p_origen.event_id) window.MacheaVisita.lead(window.MacheaVisita.numero, datos.p_origen.event_id);
     const agente = pedirLlamada({
       nombre, telefono: tel, correo, empresa: resp.empresa || null, sitio: resp.sitio || null, tipo_empresa: resp.tipo_empresa || null,
       problema: resp.problema || null, fuente_leads: resp.fuente_leads || null, pauta_mensual: resp.pauta_mensual || null,

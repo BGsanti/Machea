@@ -1,3 +1,5 @@
+import { leerDocumentos } from "@/crm/automatizaciones/documentos";
+import { TarjetaDocumentos } from "@/crm/automatizaciones/ui/tarjeta-documentos";
 import { toquesDe } from "@/crm/canales/datos";
 import { empresaActual } from "@/db/empresa";
 import Link from "next/link";
@@ -350,6 +352,9 @@ export async function PaginaFicha({ app, objeto, id, usuarioId }: { app: string;
       </div>
       {llamadaManuela ? <TarjetaLlamadaManuela llamada={llamadaManuela} detalle={detalleLlamada} /> : null}
       {objeto === "candidatos" && Array.isArray(fila.respuestas) ? <RespuestasFormulario respuestas={fila.respuestas as RespuestaFormulario[]} /> : null}
+      {esLead && config.perfil !== "machea" ? (
+        <TarjetaDocumentos key={id} leadId={id} nombre={typeof fila.nombre === "string" ? fila.nombre : null} inicial={leerDocumentos(fila.documentos)} editable={puedeEscribir} />
+      ) : null}
       <DeDondeVino toques={toques} />
       <div className="rounded-xl border border-slate-200 bg-white shadow-sm">
         <Pestanas pestanas={pestanas} inicial={actividades && !esLead ? "detalles" : undefined} />

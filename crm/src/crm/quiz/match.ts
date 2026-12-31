@@ -163,7 +163,7 @@ export async function formularioDelQuiz(slug: string): Promise<string | null> {
     // De dónde vino la visita y el píxel de la empresa: js/datos.js manda `visita()` con el lead y avisa con `leadEnviado()`.
     "  var V = window.MacheaVisita, evento = '';",
     "  if (V) {",
-    "    V.leer(d.slug); V.pixel(d.pixel);",
+    "    V.leer(d.slug); V.pixel(d.pixel, d.empresa);",
     "    window.GDF_CRM.visita = function () { evento = V.id(); var a = V.leer(d.slug); a.event_id = evento; return a; };",
     "    window.GDF_CRM.leadEnviado = function () { V.lead(d.pixel, evento); };",
     "  }",

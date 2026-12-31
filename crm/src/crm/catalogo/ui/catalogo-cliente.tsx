@@ -11,6 +11,7 @@ import { COLUMNAS, type Mapeo } from "../columnas";
 import type { ProyectoDelPanel } from "../datos";
 import { analizarArchivo, eliminarProyecto, eliminarTodosLosProyectos, importarCatalogo, type ResultadoAnalisis } from "../servidor";
 import { CopiarEnlace } from "./copiar-enlace";
+import { EnlaceAnuncio } from "../../canales/ui/enlace-anuncio";
 import { FotosDelProyecto } from "./fotos";
 
 const SEGMENTO: Record<string, string> = { vis: "VIS", vip: "VIP", no_vis: "No VIS" };
@@ -240,6 +241,7 @@ export function CatalogoCliente({ proyectos, catalogoSlug, urlMatch }: { proyect
                     <Icono nombre="ExternalLink" className="size-3.5" /> Abrir
                   </a>
                   <CopiarEnlace ruta={urlMatch} />
+                  <EnlaceAnuncio ruta={urlMatch} nombre="Formulario general" />
                   <a href={`/c/${catalogoSlug}`} target="_blank" rel="noopener" className={clasesBoton("secundario", "sm")}>
                     <Icono nombre="Building2" className="size-3.5" /> Catálogo
                   </a>
@@ -295,6 +297,7 @@ function FilaProyecto({ p, alFotos, conEnlaces, alBorrar }: { p: ProyectoDelPane
             <Icono nombre="ExternalLink" className="size-3.5" /> Ver página
           </a>
           <CopiarEnlace ruta={`/p/${p.slug}`} />
+          <EnlaceAnuncio ruta={`/p/${p.slug}`} nombre={p.nombre} />
         </span>
       ) : null}
       <button

@@ -8,6 +8,7 @@ import { createPortal } from "react-dom";
 import { enlacePermitido } from "@/auth/permisos";
 import { Icono } from "@/ui/icono";
 import { LogoMachea } from "@/ui/logo-machea";
+import { teclaMando } from "../../../ui/tecla-mando";
 
 /** Quien quiera volver a verlo (el botón de Ayuda) manda este evento. */
 export const EVENTO_RECORRIDO = "machea:recorrido";
@@ -26,7 +27,7 @@ export interface Paso {
  * Los pasos del recorrido de esta persona: solo las secciones a las que tiene acceso, y lo de la prueba gratis solo si está
  * en una. Pura, para poder probarla.
  */
-export function pasosDe(rol: string, enPrueba: boolean): Paso[] {
+export function pasosDe(rol: string, enPrueba: boolean, mando: "Ctrl" | "⌘" = "Ctrl"): Paso[] {
   const nav: Paso[] = [
     { id: "inicio", icono: "House", objetivo: "inicio", titulo: "Tu día de un vistazo", texto: "Aquí ves cuántos leads llegaron, qué citas tienes esta semana y qué llamadas quedaron pendientes para hoy." },
     { id: "machi", icono: "Sparkles", objetivo: "machi", titulo: "Machi trabaja contigo", texto: "Pídele lo que harías tú: agendar una cita, repartir leads, crear un formulario. Te muestra qué va a hacer y solo pasa si confirmas." },
@@ -40,7 +41,7 @@ export function pasosDe(rol: string, enPrueba: boolean): Paso[] {
   return [
     { id: "bienvenida", icono: "Sparkles", titulo: "", texto: "" },
     ...nav,
-    { id: "buscar", icono: "Search", objetivo: "buscar", titulo: "Encuentra lo que sea", texto: "Busca un lead por su nombre o teléfono, o salta a cualquier pantalla. El atajo es Ctrl o ⌘ + K." },
+    { id: "buscar", icono: "Search", objetivo: "buscar", titulo: "Encuentra lo que sea", texto: `Busca un lead por su nombre o teléfono, o salta a cualquier pantalla. El atajo es ${mando} + K.` },
     ...(enPrueba ? [{ id: "prueba", icono: "Gauge", objetivo: "prueba", titulo: "Tu prueba gratis", texto: "Aquí ves cuántos leads y cuántos días te quedan de tu piloto. Cuando quieras seguir, hablamos." }] : []),
     { id: "cuenta", icono: "User", objetivo: "cuenta", titulo: "Tu cuenta", texto: "Cambia entre tema claro y oscuro, mira los atajos de teclado y cierra sesión." },
     { id: "final", icono: "Rocket", titulo: "", texto: "" },
@@ -111,7 +112,7 @@ export function RecorridoGuiado({ rol, nombre, usuarioId, enPrueba }: { rol: str
 
   const abrir = useCallback(() => {
     // Solo los pasos que tienen dónde apoyarse en esta pantalla (en una angosta, la búsqueda o la prueba pueden no estar).
-    const lista = pasosDe(rol, enPrueba).filter((p) => !p.objetivo || medir(p.objetivo));
+    const lista = pasosDe(rol, enPrueba, teclaMando()).filter((p) => !p.objetivo || medir(p.objetivo));
     setI(0);
     setPasos(lista);
   }, [rol, enPrueba]);
@@ -264,7 +265,8 @@ export function RecorridoGuiado({ rol, nombre, usuarioId, enPrueba }: { rol: str
         )}
 
         {paso.id !== "final" ? (
-          <div className={clsx("mt-5 flex items-center gap-3", centro ? "flex-col" : "justify-between")}>
+          // Los puntos y los tres botones no caben en una fila: los botones bajan en vez de salirse de la tarjeta.
+          <div className={clsx("mt-5 flex items-center gap-3", centro ? "flex-col" : "flex-wrap justify-between")}>
             {centro ? null : (
               <div className="flex gap-1" aria-hidden>
                 {pasos!.slice(1, -1).map((p, n) => (
@@ -272,7 +274,7 @@ export function RecorridoGuiado({ rol, nombre, usuarioId, enPrueba }: { rol: str
                 ))}
               </div>
             )}
-            <div className={clsx("flex items-center gap-2", centro && "w-full flex-col")}>
+            <div className={clsx("flex items-center gap-2", centro ? "w-full flex-col" : "ml-auto")}>
               {i > 0 && !centro ? (
                 <button type="button" onClick={anterior} aria-label="Paso anterior" className="inline-flex size-9 items-center justify-center rounded-full border border-slate-200 text-slate-600 transition-colors duration-150 hover:bg-slate-50">
                   <Icono nombre="ChevronLeft" className="size-4" />

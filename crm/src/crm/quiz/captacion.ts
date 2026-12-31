@@ -123,7 +123,7 @@ export const textoDeAutorizacion = (empresa: string) => `Autorizo a ${empresa} y
  */
 export function scriptDeCaptacion(opciones: { urlDestino: string; empresa: string; pixel?: string | null }): string {
   const pixel = opciones.pixel && /^\d{10,20}$/.test(opciones.pixel) ? opciones.pixel : "";
-  const cfg = JSON.stringify({ url: opciones.urlDestino, texto: textoDeAutorizacion(opciones.empresa), pixel }).replace(/</g, "\\u003c");
+  const cfg = JSON.stringify({ url: opciones.urlDestino, empresa: opciones.empresa, texto: textoDeAutorizacion(opciones.empresa), pixel }).replace(/</g, "\\u003c");
   return `/* Machea · captación de leads de ${opciones.empresa.replace(/[^\p{L}\p{N} .,&-]/gu, "")}. Pega este script una vez en tu sitio. */
 ${JS_VISITA}(function () {
   "use strict";
@@ -140,7 +140,7 @@ ${JS_VISITA}(function () {
   var PIXEL = yo.getAttribute("data-sin-pixel") === null ? CFG.pixel : "";
   var V = window.MacheaVisita;
   V.leer("v1");
-  V.pixel(PIXEL);
+  V.pixel(PIXEL, CFG.empresa);
 
   function etiquetaDe(el) {
     var t = [el.name, el.id, el.placeholder, el.getAttribute("aria-label")];

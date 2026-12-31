@@ -14,6 +14,7 @@ import machi from "../../machi/ui/machi-quieto.webp";
 import { BotonCrear } from "./boton-crear";
 import { EVENTO_ABRIR_PALETA } from "./paleta-comandos";
 import { EVENTO_RECORRIDO } from "./recorrido";
+import { teclaMando } from "../../../ui/tecla-mando";
 
 interface Notificacion {
   id: string;
@@ -46,10 +47,11 @@ export function Cabecera({ perfil, notificaciones, sinLeer }: { perfil: string; 
   const { panel } = useMachi();
   const [, iniciar] = useTransition();
   // ⌘K en Mac, Ctrl K en lo demás (se decide en el navegador: el servidor no sabe cuál es).
-  const [atajo, setAtajo] = useState("Ctrl K");
+  const [mando, setMando] = useState<"Ctrl" | "⌘">("Ctrl");
   useEffect(() => {
-    if (/Mac|iPhone|iPad/.test(navigator.platform)) setAtajo("⌘K");
+    setMando(teclaMando());
   }, []);
+  const atajo = mando === "⌘" ? "⌘K" : "Ctrl K";
   const alternar = (m: typeof menu) => setMenu((actual) => (actual === m ? null : m));
 
   return (
@@ -60,14 +62,14 @@ export function Cabecera({ perfil, notificaciones, sinLeer }: { perfil: string; 
         onClick={() => window.dispatchEvent(new Event(EVENTO_ABRIR_PALETA))}
         data-recorrido="buscar"
         aria-label="Buscar o ejecutar un comando"
-        className="group relative mr-auto flex h-10 w-10 shrink-0 items-center justify-center gap-2 rounded-full border border-slate-200 bg-slate-50 px-0 text-left text-sm text-slate-400 transition-[border-color,background-color,box-shadow] duration-150 hover:border-slate-300 hover:bg-white focus-visible:border-marca-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-marca-600/20 sm:w-full sm:max-w-md sm:justify-start sm:px-4"
+        className="group relative mr-auto flex h-10 w-10 shrink-0 items-center sm:shrink justify-center gap-2 rounded-full border border-slate-200 bg-slate-50 px-0 text-left text-sm text-slate-400 transition-[border-color,background-color,box-shadow] duration-150 hover:border-slate-300 hover:bg-white focus-visible:border-marca-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-marca-600/20 sm:w-full sm:max-w-md sm:justify-start sm:px-4"
       >
         <Icono nombre="Search" className="size-4 shrink-0" />
         <span className="hidden min-w-0 flex-1 truncate sm:inline">Buscar leads, contactos o ir a…</span>
         <kbd className="hidden rounded-md border border-slate-200 bg-white px-1.5 py-0.5 text-[10px] font-medium text-slate-500 sm:inline">{atajo}</kbd>
       </button>
 
-      <div className="flex items-center gap-1">
+      <div className="flex shrink-0 items-center gap-1">
         <BotonCrear />
         {ruta === "/machi" || panel ? null : <button
           type="button"
@@ -90,8 +92,8 @@ export function Cabecera({ perfil, notificaciones, sinLeer }: { perfil: string; 
                   <li>Usa la barra lateral para cambiar de sección: Inicio, Machi, Leads, Agenda, Formularios, Canales, Conexiones y Configuración.</li>
                   <li>«Crear» sirve en cualquier pantalla: un lead, una cita o una tarea, con lo mínimo.</li>
                   <li>«Calificar leads» te los muestra uno por uno: respondes y pasa solo al siguiente.</li>
-                  <li>Busca cualquier lead, contacto o empresa con el buscador (Ctrl o ⌘ + K). Pulsa «?» para ver todos los atajos.</li>
-                  <li>Machi hace por ti casi todo lo del CRM: tiene su pestaña y se abre al lado de cualquier pantalla con Ctrl o ⌘ + J.</li>
+                  <li>Busca cualquier lead, contacto o empresa con el buscador ({mando} + K). Pulsa «?» para ver todos los atajos.</li>
+                  <li>Machi hace por ti casi todo lo del CRM: tiene su pestaña y se abre al lado de cualquier pantalla con {mando} + J.</li>
                   <li>El tema claro u oscuro se cambia en tu cuenta, abajo a la izquierda.</li>
                 </ul>
                 <button

@@ -110,7 +110,7 @@ export const AYUDA = {
   },
   buscar: {
     titulo: "¿Cómo encuentro algo rápido?",
-    texto: "Con el buscador de arriba (Ctrl o ⌘ + K) llegas a cualquier lead o pantalla. Con «?» ves todos los atajos y con Ctrl o ⌘ + J me abres a mí.",
+    texto: "Con el buscador de arriba (Ctrl + K; en Mac, ⌘ + K) llegas a cualquier lead o pantalla. Con «?» ves todos los atajos y con Ctrl + J (en Mac, ⌘ + J) me abres a mí.",
     claves: ["buscar", "buscador", "encontrar", "atajo", "atajos"],
   },
   empezar: {

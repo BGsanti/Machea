@@ -171,3 +171,11 @@ test("programar un canal en lote saca de la cola de Camila y deja fuera a las qu
   assert.notEqual((await enCola("3105550204"))!.estado, "en_cola");
   assert.deepEqual([(await ver("Sin correo")).proximoEn, (await ver("No molestar")).proximoEn], [null, null]);
 });
+
+test("la demo pedida en la web llega al lead con de qué anuncio vino", { timeout: 30_000 }, async () => {
+  const origen = JSON.stringify({ pagina: "/", atribucion: { acepta_pixel: "si", utm_source: "facebook", campaign_id: "120200000000009" } });
+  await filas(`select public.solicitar_demo('Marta Gil', '3105550301', 'marta@gil.example', 'Gil Vivienda', p_origen => '${origen}'::jsonb)`);
+  await bandeja();
+  const [c] = await db.select().from(m.e.candidatos).where(m.o.eq(m.e.candidatos.compania, "Gil Vivienda"));
+  assert.deepEqual([c?.origen, c?.atribucion?.campaign_id, c?.atribucion?.acepta_pixel], ["demo_web", "120200000000009", "si"]);
+});
