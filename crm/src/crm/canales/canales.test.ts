@@ -83,5 +83,6 @@ test("catálogo: claves únicas y cada fuente lleva a un solo canal", () => {
   const fuentes = CANALES_CONOCIDOS.flatMap((x) => x.fuentes ?? []);
   assert.equal(new Set(fuentes).size, fuentes.length);
   assert.equal(claveDeOrigen("camila")?.clave, "llamada");
+  assert.equal(claveDeOrigen("whatsapp")?.clave, "whatsapp");
   assert.equal(claveDeOrigen("web"), null, "«web» no dice por cuál canal");
 });

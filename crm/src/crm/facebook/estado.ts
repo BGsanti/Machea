@@ -12,8 +12,12 @@ export const rutaCookie = () => `${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/api/
 
 const DIEZ_MIN = 10 * 60_000;
 
-export function nuevoEstado(usuarioId: string, ahora = Date.now()): { estado: string; secreto: string } {
-  const secreto = randomBytes(24).toString("base64url");
+/** Para qué se fue a Facebook: a elegir páginas (sus leads) o un píxel (sus anuncios). Va dentro del secreto, que la firma cubre. */
+export type ParaQue = "paginas" | "pixel";
+export const paraQue = (secreto: string): ParaQue => (secreto.startsWith("pixel~") ? "pixel" : "paginas");
+
+export function nuevoEstado(usuarioId: string, ahora = Date.now(), para: ParaQue = "paginas"): { estado: string; secreto: string } {
+  const secreto = `${para}~${randomBytes(24).toString("base64url")}`;
   const vence = String(ahora + DIEZ_MIN);
   return { secreto, estado: `${vence}.${firmar("facebook", `${usuarioId}.${vence}.${secreto}`)}` };
 }

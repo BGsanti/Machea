@@ -13,6 +13,8 @@ delete process.env.DATABASE_URL;
 
 const A = "a1a1a1a1-a1a1-4a1a-8a1a-a1a1a1a1a1a1";
 const B = "b2b2b2b2-b2b2-4b2b-8b2b-b2b2b2b2b2b2";
+/** Quien marca la casilla del aviso de privacidad. */
+const YO = { usuarioId: "u", nombre: "Dueña" };
 const TOKEN = "EAAB" + "k".repeat(70);
 
 async function cargar() {
@@ -55,7 +57,7 @@ before(async () => {
   await m.ini.inicializarOrganizacion("u-b", B, "Otra");
   slugA = await m.guardar.asegurarSlugCatalogo(A, "Aurora");
   slugB = await m.guardar.asegurarSlugCatalogo(B, "Otra");
-  assert.ok((await m.conexion.guardarConexion(A, { pixelId: "1234567890123456", token: TOKEN, codigoPrueba: "" })).ok);
+  assert.ok((await m.conexion.guardarConexion(A, { pixelId: "1234567890123456", token: TOKEN, codigoPrueba: "", confirma: YO })).ok);
   globalThis.fetch = (async (url: unknown, init?: { body?: string }) => {
     if (!String(url).startsWith("https://graph.facebook.com/")) return fetchOriginal(url as never, init as never);
     enviados.push(...JSON.parse(String(init?.body)).data);

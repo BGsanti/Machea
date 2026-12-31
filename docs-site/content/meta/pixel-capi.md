@@ -3,7 +3,7 @@ description: Cómo le contamos a Meta qué leads se convirtieron para que optimi
 
 # Pixel y API de Conversiones
 
-<span class="badge ok">Existe hoy</span> en el CRM (necesita la migración `0011_meta_pixel`).
+<span class="badge ok">Existe hoy</span> en el CRM (necesita las migraciones `0011_meta_pixel` y `0018_eventos_meta`).
 
 Meta optimiza los anuncios de una empresa según los eventos que recibe: `Lead` (dejó sus datos), `Schedule` (agendó una visita), `Purchase` (compró). Para que esa señal sea confiable y no se pierda por bloqueadores de anuncios, se envía **dos veces**: desde el navegador (**Pixel**) y desde el servidor (**API de Conversiones**, *CAPI*), y Meta las une.
 
@@ -75,15 +75,6 @@ def usuario_meta(lead):
     return {"ph": [sha256(telefono)], "em": [sha256(lead.correo.strip().lower())] if lead.correo else []}
 ```
 
-## Qué eventos enviaremos
-
-| Momento en el CRM | Evento a Meta | Por qué |
-|---|---|---|
-| Se crea el lead | `Lead` | El básico |
-| Manuela lo califica caliente | `Lead` con valor alto (o evento personalizado `LeadCaliente`) | Para que Meta busque más así |
-| Se agenda una visita | `Schedule` | Intención fuerte |
-| Se cierra la venta | `Purchase` con el valor | Optimizar por ventas reales |
-
 ## Atribución: capturar de dónde viene el lead
 
 Para unir un lead con su anuncio, el formulario debe guardar lo que trae la URL y las cookies cuando la persona llega:
@@ -112,7 +103,7 @@ Cada empresa tiene su propio Pixel y su propio token de la API de Conversiones. 
 
 ## Cómo quedó armado en el CRM
 
-Cada empresa conecta **su** píxel en **Configuración → Meta: píxel y API de conversiones** (solo el dueño de la cuenta). Son tres datos y un script:
+Cada empresa conecta **su** píxel en **Canales → Meta** (`/crm/canales/meta`, permiso de configurar). Son tres datos y un script:
 
 | Qué | Dónde se saca | Para qué |
 |---|---|---|
@@ -121,7 +112,7 @@ Cada empresa conecta **su** píxel en **Configuración → Meta: píxel y API de
 | **Código de prueba** (opcional) | *Probar eventos* → código `TEST…` | Probar sin ensuciar los datos de los anuncios |
 | **Script** | El panel lo muestra listo para copiar | Cargar el píxel en su sitio, guardar de qué anuncio viene cada visita y mandar el lead |
 
-El token se guarda **cifrado** (AES-256-GCM, clave `META_CIFRADO_CLAVE` o, si no existe, `AUTH_SECRET`) y nunca vuelve completo al navegador: el panel solo muestra los últimos cuatro caracteres. **Probar conexión** manda un `Lead` de prueba con el código `TEST…`; sin ese código no envía nada.
+El token se guarda **cifrado** (AES-256-GCM, clave `META_CIFRADO_CLAVE` o, si no existe, `AUTH_SECRET`) y nunca vuelve completo al navegador: el panel solo muestra los últimos cuatro caracteres. **Probar** manda un evento de prueba con el código `TEST…`; sin ese código no envía nada. Quien conecta confirma que el aviso de privacidad de su empresa dice que comparte datos con Meta: queda guardado con su nombre y la fecha, y sin eso no se conecta.
 
 ### Qué hace el script
 
@@ -135,26 +126,40 @@ Un webhook (Zapier, Make, Elementor Pro) puede mandar esos mismos nombres de cam
 
 ### Qué eventos se envían y cuándo
 
+De fábrica vienen cinco. La empresa puede apagarlos (menos `Lead`), ponerles valor y **crear los suyos**: elige el momento (el lead cambia de estado o de valoración, se agenda una cita, la oportunidad cambia de etapa), el nombre del evento y cuánto vale. Las reglas viven en `crm.meta_reglas` y su lógica en `crm/src/crm/meta/reglas.ts`.
+
 | Evento | Cuándo | `action_source` | `event_id` |
 |---|---|---|---|
-| `Lead` | Entra un lead nuevo por un formulario (no si la misma persona vuelve a escribir) | `website` si se conoce la página; si no, `system_generated` | El del navegador; si no hay, `lead-{id}` |
+| `Lead` | Entra un lead nuevo por un formulario, el formulario de Facebook o la demo de la portada | `website` si se conoce la página; si no, `system_generated` | El del navegador; si no hay, `lead-{id}` |
 | `LeadCalificado` | El lead pasa a **Calificado** | `system_generated` | `leadcalificado-{id}` |
-| `LeadCaliente` | Su valoración pasa a **Caliente** (la pone la llamada de Manuela) | `system_generated` | `leadcaliente-{id}` |
-| `Schedule` | Se crea una cita ligada al lead (a mano o por la llamada de Manuela) | `system_generated` | `schedule-{id}` |
-| `Purchase` | La oportunidad nacida de ese lead pasa a **Cerrada ganada**, con su importe en COP | `system_generated` | `purchase-{id}` |
+| `LeadCaliente` | Su valoración pasa a **Caliente** | `system_generated` | `leadcaliente-{id}` |
+| `Schedule` | Se crea una cita ligada al lead | `system_generated` | `schedule-{id}` |
+| `Purchase` | La oportunidad de ese lead pasa a **Cerrada ganada**, con su importe en la moneda de la empresa | `system_generated` | `purchase-{oportunidad}` |
 
-- Cada evento sale **una sola vez por lead** (salvo `Purchase`). Si Meta lo rechazó, no cuenta como enviado y se puede reintentar.
-- Todo dato personal va con **SHA-256** ya normalizado: teléfono con `57`, correo en minúsculas, nombre y apellido sin acentos, ciudad sin espacios, país `co`, y el id del lead como `external_id`. `fbp`, `fbc`, la IP y el agente del navegador van sin hash, como pide Meta.
-- Si un evento tiene más de 7 días se acerca al límite en vez de hacer fallar toda la solicitud.
-- **Nada de esto puede romper el CRM.** Sin conexión, sin internet, con Meta caído o con el token vencido, el lead se guarda igual y el motivo queda en la bitácora (`crm.meta_envios`, visible en el panel como «Últimos envíos»).
-- Los errores de Meta se explican en español sin repetir el token: 190 (token vencido), 100/803 (píxel inexistente o sin permiso), 200/10 (sin permiso), 4/17/32 (límite de solicitudes).
+En el navegador, el píxel manda además `PageView`, `ViewContent` al ver un proyecto y `Contact` al tocar WhatsApp o el teléfono (solo si el píxel lo puso Machea).
 
-### Crear el píxel automáticamente
+- Cada evento sale **una sola vez por lead**; `Purchase`, una vez por oportunidad aunque se reabra.
+- Los leads de formularios de Facebook llevan su `lead_id`, que es lo que Meta usa para la optimización por conversiones de clientes potenciales.
+- Los datos personales van con **SHA-256** ya normalizados. `fbp`, `fbc`, la IP y el agente del navegador van sin hash, como pide Meta.
+- **Nada de esto puede romper el CRM.** Con Meta caído o el token vencido, el lead se guarda igual, el motivo queda en `crm.meta_envios` y se reintenta solo: con el cron (`CRON_SECRET`) o cuando alguien abre el CRM.
 
-`crearPixelEnCuenta()` (`crm/src/crm/meta/capi.ts`) crea el píxel con `POST /act_{cuenta}/adspixels` y está probado, pero **no se ofrece en el panel todavía**: necesita un token con permiso `ads_management` sobre la cuenta publicitaria de la empresa. Ese token solo se obtiene con **«Iniciar sesión con Facebook»** desde una app de Machea con *acceso avanzado* a `ads_management` (revisión de la app de Meta y verificación del negocio) o con un usuario del sistema del Business Manager de la empresa. Mientras tanto, la empresa copia el ID y el token en dos minutos desde el Administrador de eventos.
+### A quién no se envía
+
+Prospectos en frío, leads de portales que no llenaron un formulario de la empresa, los traídos de otro CRM y quien pidió que no lo contacten. Los que registra el equipo a mano solo van si la empresa marca «Incluir los leads que registra mi equipo».
+
+### Cómo va la señal
+
+La misma pantalla muestra cuántos eventos salieron en 30 días, qué porcentaje de leads lleva teléfono, correo y anuncio, por cuál evento conviene optimizar (Meta recomienda unos 50 casos por semana) y la nota de calidad que da Meta (Dataset Quality API, solo eventos web).
+
+### Conectar con Facebook
+
+Con `META_PIXEL_CONFIG_ID` puesto en Vercel aparece «Elegir con Facebook»: la persona entra, elige su cuenta publicitaria y un píxel, o crea uno. El permiso se borra al terminar. Necesita la app de Meta de Machea con acceso avanzado a `ads_management`; no se ha probado contra Meta real.
+
+### La portada de Machea
+
+`/crm/api/senal.js` entrega el píxel de la empresa interna de Machea. Mientras no esté conectado viene vacío y nadie es medido.
 
 ### Lo que falta
 
-- Enviar la IP y el agente del navegador en los eventos que siguen al primero (hoy solo el agente, que se guarda con el lead).
-- Lead Ads de Facebook (ver [Lead Ads](lead-ads.html)) y la atribución del formulario de match de `/experiencia`.
-- «Iniciar sesión con Facebook» para crear el píxel y el token sin pasos manuales.
+- **Anuncios de clic a WhatsApp:** Meta necesita el `ctwa_clid` del mensaje y Dapta no lo entrega. Sin él no se puede atribuir el chat al anuncio.
+- La inscripción al webinar no manda eventos.

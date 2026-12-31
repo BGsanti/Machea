@@ -76,6 +76,24 @@ class TestReglas(unittest.TestCase):
             self.assertTrue(seg.b2b_activo())
 
 
+class TestFechaEnPalabras(unittest.TestCase):
+    AHORA = datetime(2026, 12, 31, 11, 0, tzinfo=cap.TZ)
+
+    def test_se_entiende(self):
+        for t, esperado in {"martes 5 de enero de 2027, 3:00 p. m., por llamada": "2027-01-05T15:00:00-05:00",
+                            "Miércoles 6 de enero a las 10 de la mañana": "2027-01-06T10:00:00-05:00",
+                            "7 de enero de 2027 12:00 m.": "2027-01-07T12:00:00-05:00",
+                            "viernes 8 de enero, 12:30 pm": "2027-01-08T12:30:00-05:00",
+                            "2027-01-05 15:00": "2027-01-05T15:00:00-05:00"}.items():
+            self.assertEqual(cap._inicio_cita(t, self.AHORA), esperado, t)
+
+    def test_ante_la_duda_no_adivina(self):
+        for t in ("lunes 5 de enero de 2027, 3:00 p. m.",        # el 5 es martes
+                  "martes 5 de enero en la tarde", "martes 5 de enero a las 3", "martes a las 3 p. m.",
+                  "martes 5 de enero entre las 3 p. m. y las 5 p. m.", "31 de febrero, 3:00 p. m.", "3:00 m.", "", None):
+            self.assertIsNone(cap._inicio_cita(t, self.AHORA), t)
+
+
 class TestTrasLaLlamada(unittest.TestCase):
     def setUp(self):
         cap._ALMACEN = cap.AlmacenMemoria()
@@ -405,9 +423,50 @@ class TestRespuestaPorWhatsApp(unittest.TestCase):
         self.assertEqual((n["estado"], n["score"]), ("no_contactar", "X"))
         self.assertNotIn("pendiente", n["calificacion"]["whatsapp"])
 
-    def test_no_es_prospecto_conocido_no_pasa_nada(self):
-        r = self.enviar({"interes": "alto"})
-        self.assertEqual(r.json(), {"status": "ok"})
+    def test_no_es_prospecto_ni_empresa_del_sector_no_pasa_nada(self):
+        for v in ({"interes": "alto"}, {"tipo_empresa": "otro", "interes": "bajo"}, {"tipo_empresa": "otro", "demo_agendada": "true"}):
+            self.assertEqual(self.enviar(v).json(), {"status": "ok"})
+        self.assertEqual(self.a.listar(), [])
+
+    def test_quien_escribe_primero_y_es_del_sector_entra_con_su_cita(self):
+        r = self.enviar({"telefono": "", "phone_number": "573125923915", "nombre_contacto": "Ana", "empresa": "Constructora Prueba",
+                         "tipo_empresa": "constructora", "leads_mes": "400 al mes", "interes": "medio", "demo_agendada": "true",
+                         "fecha_hora_demo": "martes 5 de enero de 2027, 3:00 p. m., por llamada", "resumen": "Quiere ver la demo."})
+        self.assertEqual(r.json()["prospecto"], "demo_agendada")
+        (p,), (c,) = self.a.listar(), self.a.listar_citas()
+        self.assertEqual((p["telefono"], p["empresa"], p["origen"], p["estado"], p["calificacion"]["canal_entrada"]),
+                         ("3125923915", "Constructora Prueba", "manual", "demo_agendada", "whatsapp"))
+        self.assertIn("Quiere ver la demo.", p["notas"])
+        self.assertEqual((c["inicio"], c["notas"]), ("2027-01-05T15:00:00-05:00", "Quiere ver la demo."))
+
+    def test_con_el_numero_oculto_vale_el_que_dicto_la_persona(self):
+        self.enviar({"telefono": "312 592 3915", "phone_number": "CO.1489797319455348", "tipo_empresa": "inmobiliaria", "empresa": "Prueba"})
+        self.enviar({"telefono": "no lo dijo", "phone_number": "573001234567", "tipo_empresa": "inmobiliaria", "empresa": "Otra"}, conv="conv-2")
+        self.enviar({"telefono": "", "phone_number": "CO.1489797319455348", "tipo_empresa": "inmobiliaria"}, conv="conv-3")
+        self.assertEqual({p["telefono"] for p in self.a.listar()}, {"3125923915", "3001234567"})
+
+    def test_sin_nombre_de_empresa_tambien_entra(self):
+        self.enviar({"tipo_empresa": "inmobiliaria", "nombre_contacto": "Ana"})
+        self.assertEqual([p["empresa"] for p in self.a.listar()], ["Ana (WhatsApp)"])
+
+    def test_la_misma_cita_en_utc_no_se_duplica(self):
+        p = prospecto(self.a)
+        self.a.crear_cita({"prospecto_id": p["id"], "tipo": "demo", "inicio": "2027-01-05T20:00:00+00:00"})      # así la devuelve la base
+        self.enviar({"demo_agendada": "true", "fecha_hora_demo": "2027-01-05 15:00"})
+        self.assertEqual(len(self.a.listar_citas()), 1)
+
+    def test_la_baja_de_un_desconocido_entra_a_la_lista_de_exclusion(self):
+        self.assertEqual(self.enviar({"no_contactar": "true"}).json()["prospecto"], "no_contactar")
+        self.assertTrue(exclusiones.excluido("+573125923915"))
+        self.assertEqual(self.a.listar(), [])
+
+    def test_una_plantilla_sin_respuesta_no_califica(self):
+        p = prospecto(self.a)
+        with mock.patch.dict(os.environ, {"TEXTO_WEBHOOK_SECRET": SECRETO_TEXTO}):
+            self.c.post(f"/webhooks/dapta/texto?k={SECRETO_TEXTO}&agente=camila",
+                        json={"conversation_id": "x", "success": False, "success_reason": "unanswered", "close_reason": "unanswered",
+                              "variable_snapshots": {"telefono": "3125923915"}})
+        self.assertEqual(self.a.obtener(p["id"])["estado"], "nuevo")
 
     def test_manuela_no_toca_prospectos(self):
         p = prospecto(self.a)

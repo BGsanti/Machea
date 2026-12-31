@@ -22,7 +22,7 @@ import { deLoSuyo, empresaActual, exigirPermiso, soloDe } from "@/db/empresa";
 import { candidatos, contadores, eventos, oportunidades, productosOportunidad, tareas, usuarios, vistosRecientemente } from "@/db/esquema";
 import { fechaLocal, inicioMes, ZONA_HORARIA } from "../fechas";
 import { nombreVisible, type FilaConNombres, type NombresBusqueda } from "../formato";
-import { enviarEventoDeLead, leadDelContacto } from "../meta/eventos";
+import { avisarCambio } from "../meta/eventos";
 import { obtenerObjeto } from "../objetos";
 import { NINGUNO } from "../seguimiento";
 import { tablas } from "../tablas";
@@ -513,7 +513,7 @@ export async function crear(objeto: string, datos: Record<string, unknown>, usua
   if (!nuevo) throw new Error("No se pudo crear el registro.");
   await despuesDeGuardar(db, objeto, nuevo);
   await ejecutarFlujos(objeto, "crear", nuevo, null, usuarioId);
-  await avisarAMeta(objeto, empresaId, nuevo, null);
+  await avisarCambio(objeto, empresaId, nuevo, null);
   return nuevo.id;
 }
 
@@ -550,35 +550,7 @@ export async function actualizar(objeto: string, id: string, datos: Record<strin
   if (!nuevo) return;
   await despuesDeGuardar(db, objeto, nuevo, anterior);
   await ejecutarFlujos(objeto, "actualizar", nuevo, anterior, usuarioId);
-  await avisarAMeta(objeto, nuevo.empresaId as string, nuevo, anterior);
-}
-
-/**
- * Le avisa a Meta (src/crm/meta/) lo que pasó con un lead: se calificó, es caliente, agendó una visita o compró. Nunca
- * lanza ni retrasa más de unos segundos: lo que la persona estaba haciendo en el CRM no puede fallar por Meta.
- */
-async function avisarAMeta(objeto: string, empresaId: string, nuevo: FilaRegistro, anterior: FilaRegistro | null): Promise<void> {
-  try {
-    if (objeto === "candidatos") {
-      if (nuevo.estado === "calificado" && anterior?.estado !== "calificado") await enviarEventoDeLead(empresaId, nuevo.id, "LeadCalificado");
-      if (nuevo.valoracion === "caliente" && anterior?.valoracion !== "caliente") await enviarEventoDeLead(empresaId, nuevo.id, "LeadCaliente");
-    } else if (objeto === "eventos" && !anterior && typeof nuevo.quienId === "string") {
-      // Si el lead ya se convirtió, la cita es de su contacto: el agendamiento igual le cuenta al anuncio que lo trajo.
-      const lead = nuevo.quienObjeto === "candidatos" ? nuevo.quienId : nuevo.quienObjeto === "contactos" ? await leadDelContacto(empresaId, nuevo.quienId) : null;
-      if (lead) await enviarEventoDeLead(empresaId, lead, "Schedule");
-    } else if (objeto === "oportunidades" && nuevo.etapa === "cerrada_ganada" && anterior?.etapa !== "cerrada_ganada") {
-      // La venta se le atribuye al lead del que nació la oportunidad (si nació de uno).
-      const db = await bd();
-      const [lead] = await db
-        .select({ id: candidatos.id })
-        .from(candidatos)
-        .where(and(eq(candidatos.empresaId, empresaId), eq(candidatos.oportunidadConvertidaId, nuevo.id)))
-        .limit(1);
-      if (lead) await enviarEventoDeLead(empresaId, lead.id, "Purchase", { valor: typeof nuevo.importe === "number" ? nuevo.importe : Number(nuevo.importe) || null });
-    }
-  } catch (e) {
-    console.error("[meta] aviso omitido", e instanceof Error ? e.message : e);
-  }
+  await avisarCambio(objeto, nuevo.empresaId as string, nuevo, anterior);
 }
 
 export async function eliminar(objeto: string, ids: string[]): Promise<number> {

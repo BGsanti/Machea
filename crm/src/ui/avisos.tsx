@@ -49,7 +49,7 @@ const vacio: Aviso[] = [];
 
 const ESTILO: Record<TipoAviso, { caja: string; icono: string; color?: string }> = {
   exito: { caja: "bg-emerald-700 text-white", icono: "CircleCheck" },
-  error: { caja: "bg-rose-700 text-white", icono: "TriangleAlert" },
+  error: { caja: "bg-rose-600 text-white", icono: "TriangleAlert" },
   info: { caja: "bg-slate-800 text-white", icono: "Info" },
   caliente: { caja: "bg-slate-800 text-white", icono: "Flame", color: "text-orange-500" },
   califico: { caja: "bg-si text-si-sobre", icono: "BadgeCheck" },

@@ -129,17 +129,17 @@ export default async function PaginaCanales({ searchParams }: { searchParams: Pr
                 Meta ya recibió estos avisos en {dias} días. Para que busque gente que agenda, y no solo que llena el formulario, elige el evento <strong>Schedule</strong> en el conjunto de anuncios cuando tengas suficientes citas.
               </p>
               {senal.enCola ? <p className="mt-2 text-sm text-amber-800">{senal.enCola === 1 ? "1 aviso no llegó y se reintenta solo." : `${senal.enCola} avisos no llegaron y se reintentan solos.`}</p> : null}
-              {meta.ultimoError ? <p className="mt-2 text-sm text-red-700">Último problema: {meta.ultimoError}</p> : null}
+              {meta.ultimoError ? <p className="mt-2 text-sm text-rose-700">Último problema: {meta.ultimoError}</p> : null}
             </>
           ) : (
             <p className="text-sm text-slate-600">Conecta el píxel de tu empresa y el CRM le contará a Meta quién llegó, quién agendó y quién compró. Así tus anuncios buscan más personas como esas.</p>
           )}
           {admin ? (
-            <EnlaceBoton href="/configuracion" tamano="sm" icono="Settings" className="mt-3">
-              {meta ? "Ver la conexión" : "Conectar Meta"}
+            <EnlaceBoton href="/canales/meta" tamano="sm" icono="Settings" className="mt-3">
+              {meta ? "Ver píxel y eventos" : "Conectar Meta"}
             </EnlaceBoton>
           ) : meta?.activo ? null : (
-            <p className="mt-2 text-xs text-slate-500">Lo conecta el dueño de la cuenta en Configuración.</p>
+            <p className="mt-2 text-xs text-slate-500">Lo conecta el dueño de la cuenta.</p>
           )}
         </Tarjeta>
 

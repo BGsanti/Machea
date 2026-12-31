@@ -19,6 +19,7 @@ Las empresas clientes no crean nada: tocan «Conectar Facebook», eligen sus pá
 4. Webhooks → Page → campo `leadgen`. Dirección: `https://www.machea.co/crm/api/facebook/webhook`. Token: el de `META_WEBHOOK_VERIFY_TOKEN`.
 5. Pedir acceso avanzado (revisión de la app) para esos permisos. Antes de la aprobación solo funciona con personas que tengan un rol en la app.
 6. En Vercel (`machea2`): `META_APP_ID`, `META_APP_SECRET`, `META_LOGIN_CONFIG_ID`, `META_WEBHOOK_VERIFY_TOKEN`.
+7. Para elegir el píxel con un botón (Canales → Meta): otra configuración de inicio de sesión con `ads_management` y `business_management`, y su id en `META_PIXEL_CONFIG_ID`. Sin ella, la empresa pega el ID y el token a mano.
 
 ## Otros CRMs
 

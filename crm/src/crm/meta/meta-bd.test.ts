@@ -14,6 +14,8 @@ delete process.env.DATABASE_URL;
 const A = "a1a1a1a1-a1a1-4a1a-8a1a-a1a1a1a1a1a1";
 const B = "b2b2b2b2-b2b2-4b2b-8b2b-b2b2b2b2b2b2";
 const PIXEL = "1234567890123456";
+/** Quien marca la casilla del aviso de privacidad. */
+const YO = { usuarioId: "u", nombre: "Dueña" };
 const TOKEN = "EAAB" + "k".repeat(70);
 
 type Modulos = {
@@ -91,13 +93,14 @@ const pasos = (u: string) => ({ id: u, nombre: u });
 void pasos;
 
 test("conexión: valida lo que pega la persona y guarda el token cifrado (nunca en claro ni completo hacia el navegador)", async () => {
-  assert.equal((await m.conexion.guardarConexion(A, { pixelId: "abc", token: TOKEN, codigoPrueba: "" })).ok, false);
-  assert.equal((await m.conexion.guardarConexion(A, { pixelId: PIXEL, token: "", codigoPrueba: "" })).ok, false, "la primera vez el token es obligatorio");
-  assert.equal((await m.conexion.guardarConexion(A, { pixelId: PIXEL, token: "corto", codigoPrueba: "" })).ok, false);
-  assert.equal((await m.conexion.guardarConexion(A, { pixelId: PIXEL, token: TOKEN, codigoPrueba: "12345" })).ok, false, "el código de prueba empieza por TEST");
+  assert.equal((await m.conexion.guardarConexion(A, { pixelId: "abc", token: TOKEN, codigoPrueba: "", confirma: YO })).ok, false);
+  assert.equal((await m.conexion.guardarConexion(A, { pixelId: PIXEL, token: "", codigoPrueba: "", confirma: YO })).ok, false, "la primera vez el token es obligatorio");
+  assert.equal((await m.conexion.guardarConexion(A, { pixelId: PIXEL, token: "corto", codigoPrueba: "", confirma: YO })).ok, false);
+  assert.equal((await m.conexion.guardarConexion(A, { pixelId: PIXEL, token: TOKEN, codigoPrueba: "12345", confirma: YO })).ok, false, "el código de prueba empieza por TEST");
+  assert.match(JSON.stringify(await m.conexion.guardarConexion(A, { pixelId: PIXEL, token: TOKEN, codigoPrueba: "" })), /aviso de privacidad/, "sin la casilla no se conecta");
   assert.equal(await m.conexion.conexionVisible(A), null, "nada se guardó con datos malos");
 
-  assert.deepEqual(await m.conexion.guardarConexion(A, { pixelId: ` ${PIXEL.slice(0, 8)} ${PIXEL.slice(8)} `, token: TOKEN, codigoPrueba: "test777" }), { ok: true });
+  assert.deepEqual(await m.conexion.guardarConexion(A, { pixelId: ` ${PIXEL.slice(0, 8)} ${PIXEL.slice(8)} `, token: TOKEN, codigoPrueba: "test777", confirma: YO }), { ok: true });
   const db = await m.bd();
   const [fila] = await db.select().from(m.e.metaConexiones).where(m.drizzle.eq(m.e.metaConexiones.empresaId, A));
   assert.equal(fila!.pixelId, PIXEL);
@@ -109,7 +112,7 @@ test("conexión: valida lo que pega la persona y guarda el token cifrado (nunca 
   assert.equal(await m.conexion.conexionVisible(B), null, "la conexión es de cada empresa");
 
   // Editar sin escribir el token conserva el que estaba.
-  assert.deepEqual(await m.conexion.guardarConexion(A, { pixelId: PIXEL, token: "", codigoPrueba: "" }), { ok: true });
+  assert.deepEqual(await m.conexion.guardarConexion(A, { pixelId: PIXEL, token: "", codigoPrueba: "", confirma: YO }), { ok: true });
   assert.equal((await m.conexion.conexionParaEnviar(A))!.token, TOKEN);
   assert.equal((await m.conexion.conexionVisible(A))!.codigoPrueba, null);
 });
@@ -119,7 +122,7 @@ test("probar: sin código de prueba no se envía nada; con código llega a Meta 
   assert.equal(sin.ok, false);
   assert.equal(llamadas.length, 0, "sin código de prueba no se ensucian los datos reales");
 
-  await m.conexion.guardarConexion(A, { pixelId: PIXEL, token: "", codigoPrueba: "TEST42" });
+  await m.conexion.guardarConexion(A, { pixelId: PIXEL, token: "", codigoPrueba: "TEST42", confirma: YO });
   const ok = await m.conexion.probarConexion(A);
   assert.equal(ok.ok, true);
   assert.equal(llamadas.length, 1);
@@ -136,7 +139,7 @@ test("probar: sin código de prueba no se envía nada; con código llega a Meta 
 });
 
 test("lead por el formulario del sitio: Meta recibe UN Lead con el mismo id del píxel, el hash de sus datos y de qué anuncio vino", async () => {
-  await m.conexion.guardarConexion(A, { pixelId: PIXEL, token: "", codigoPrueba: "" });
+  await m.conexion.guardarConexion(A, { pixelId: PIXEL, token: "", codigoPrueba: "", confirma: YO });
   m.eventos.olvidarSinConexion();
   const n = tel();
   const r = await m.match.leadExterno(
@@ -276,4 +279,187 @@ test("cada empresa a lo suyo: sin conexión no se envía nada, y apagarla corta 
   await m.conexion.quitarConexion(A);
   assert.equal(await m.conexion.conexionVisible(A), null);
   assert.equal(await m.conexion.conexionParaEnviar(A), null);
+});
+
+// --- Reglas, permisos y salud ------------------------------------------------------------------------------------------------
+
+const nombres = () => llamadas.map((l) => l.cuerpo.data[0]!.event_name);
+const evento = (i = -1) => llamadas.at(i)!.cuerpo.data[0]! as { event_name: string; event_id: string; action_source: string; custom_data?: Record<string, unknown>; user_data: Record<string, unknown> };
+const conectar = async () => {
+  assert.deepEqual(await m.conexion.guardarConexion(A, { pixelId: PIXEL, token: TOKEN, codigoPrueba: "TEST11", confirma: YO }), { ok: true });
+  m.eventos.olvidarSinConexion();
+};
+const leadNuevo = async (nombre = "Lead Prueba") => {
+  const n = tel();
+  await m.match.leadExterno(slugA, { nombre, telefono: n, autoriza: "on" }, ip(), false);
+  return (await candidatoPorTel(A, n))!;
+};
+const cambiar = (objeto: string, id: string, d: Record<string, unknown>) => m.conEmpresa(A, () => m.repo.actualizar(objeto, id, d, "u-meta-a"));
+
+test("eventos propios: se crean desde el CRM, salen en su momento con su valor y moneda, se apagan y se borran", async () => {
+  await conectar();
+  const reglas = await import("./reglas");
+  const nueva = { evento: "EnSeguimiento", disparador: "lead_estado", condicion: "en_seguimiento", valorTipo: "fijo", valorFijo: "$ 50.000" };
+  assert.deepEqual(await reglas.crearRegla(A, nueva), { ok: true });
+  assert.equal((await reglas.crearRegla(A, nueva)).ok, false, "el mismo evento para el mismo momento no se repite");
+  for (const malo of [{ evento: "Visita realizada" }, { evento: "Lead" }, { evento: "Visitó" }, { disparador: "lead_nuevo" }, { condicion: "inventado" }, { valorTipo: "importe" }, { valorFijo: "nada" }])
+    assert.equal((await reglas.crearRegla(A, { ...nueva, ...malo })).ok, false, JSON.stringify(malo));
+  const db = await m.bd();
+  await db.update(m.e.configuracion).set({ moneda: "USD" }).where(m.drizzle.eq(m.e.configuracion.empresaId, A));
+
+  const c = await leadNuevo();
+  await cambiar("candidatos", c.id, { estado: "en_seguimiento" });
+  assert.deepEqual(nombres(), ["Lead", "EnSeguimiento"]);
+  assert.deepEqual(evento().custom_data, { value: 50000, currency: "USD" });
+  await db.update(m.e.configuracion).set({ moneda: "COP" }).where(m.drizzle.eq(m.e.configuracion.empresaId, A));
+
+  // Apagar una de fábrica y una propia. «Lead» no se puede apagar y las de fábrica no se borran.
+  const propia = (await reglas.reglasDe(A)).find((r) => r.evento === "EnSeguimiento")!;
+  assert.equal((await reglas.cambiarRegla(A, "lead", { activa: false })).ok, false);
+  await reglas.cambiarRegla(A, "calificado", { activa: false });
+  await reglas.cambiarRegla(A, propia.id, { activa: false });
+  llamadas = [];
+  const d = await leadNuevo();
+  await cambiar("candidatos", d.id, { estado: "en_seguimiento" });
+  await cambiar("candidatos", d.id, { estado: "calificado" });
+  assert.deepEqual(nombres(), ["Lead"]);
+  await reglas.cambiarRegla(A, "calificado", { activa: true });
+  assert.equal((await reglas.cambiarRegla(B, propia.id, { activa: true })).ok, false, "otra empresa no toca esa regla");
+  await reglas.borrarRegla(B, propia.id);
+  assert.equal((await reglas.reglasDe(A)).length, 6);
+  await reglas.borrarRegla(A, propia.id);
+  assert.equal((await reglas.reglasDe(A)).length, 5);
+});
+
+test("venta: cada oportunidad cuenta una sola vez aunque se reabra", async () => {
+  const c = await leadNuevo();
+  const opId = await m.conEmpresa(A, () => m.repo.crear("oportunidades", { nombre: "Apto 101", fechaCierre: "2027-02-01", etapa: "negociar", importe: 100 }, "u-meta-a"));
+  await (await m.bd()).update(m.e.candidatos).set({ oportunidadConvertidaId: opId }).where(m.drizzle.eq(m.e.candidatos.id, c.id));
+  llamadas = [];
+  await cambiar("oportunidades", opId, { etapa: "cerrada_ganada" });
+  await cambiar("oportunidades", opId, { etapa: "negociar" });
+  await cambiar("oportunidades", opId, { etapa: "cerrada_ganada" });
+  assert.deepEqual(nombres(), ["Purchase"]);
+  assert.equal(evento().event_id, `purchase-${opId}`);
+});
+
+test("permiso: lista fría, portales, migrados, los que no quieren contacto y los registrados a mano no van a Meta", async () => {
+  const db = await m.bd();
+  const crear = async (v: Record<string, unknown>) => {
+    const id = await m.conEmpresa(A, () => m.repo.crear("candidatos", { nombre: "X", apellidos: "Y", compania: "Z", telefono: `+57 ${tel()}`, estado: "nuevo", ...v }, "u-meta-a"));
+    if (v.migradoDe || v.noContactar) await db.update(m.e.candidatos).set({ migradoDe: (v.migradoDe as string) ?? null, noContactar: Boolean(v.noContactar) }).where(m.drizzle.eq(m.e.candidatos.id, id));
+    return id;
+  };
+  const camila = await crear({ origen: "camila" });
+  const general = await crear({ origen: "proyecto_machea" });
+  const migrado = await crear({ origen: "otro", migradoDe: "hubspot" });
+  const portal = await crear({ origen: "otro" });
+  const { registrarToque } = await import("../canales/datos");
+  await registrarToque(A, portal, { entrada: "portal" });
+  const quieto = await crear({ origen: "formulario_empresa", noContactar: true });
+  const aMano = await crear({ origen: "referencia_externa" });
+  const todos = [camila, general, migrado, portal, quieto, aMano];
+  llamadas = [];
+  for (const id of todos) await cambiar("candidatos", id, { estado: "calificado" });
+  assert.deepEqual(nombres(), []);
+  await m.conexion.cambiarIncluirRegistrados(A, true);
+  for (const id of todos) await cambiar("candidatos", id, { valoracion: "caliente" });
+  await m.conexion.cambiarIncluirRegistrados(A, false);
+  assert.deepEqual(nombres(), ["LeadCaliente"], "con la casilla, solo entra el que registró el equipo");
+  // El del portal llenó después un formulario de la empresa: ahí sí autorizó.
+  await registrarToque(A, portal, { entrada: "formulario" });
+  await cambiar("candidatos", portal, { valoracion: "tibio" });
+  await cambiar("candidatos", portal, { valoracion: "caliente" });
+  assert.equal(llamadas.length, 2);
+});
+
+test("lead de un formulario de Facebook: va el Lead crudo con su lead_id, y si vuelve por otro anuncio se actualiza", async () => {
+  const { guardarLead } = await import("../formularios/lead");
+  const n = tel();
+  const envio = { lead: { nombre: "Eva", apellidos: "Ríos", telefono: `+57${n}`, email: null, compania: null, cargo: null, ciudad: null, interes: null }, digitos: n, respuestas: [] };
+  const llegar = (leadId: string) => m.conEmpresa(A, () => guardarLead(A, envio, "Facebook", { entrada: "facebook", atribucion: { lead_id: leadId } }));
+  const { candidatoId } = await llegar("123456789012345");
+  assert.deepEqual(nombres(), ["Lead"]);
+  assert.equal(evento().action_source, "system_generated");
+  assert.equal(evento().user_data.lead_id, 123456789012345);
+  assert.deepEqual(evento().custom_data, { event_source: "crm", lead_event_source: "Machea" });
+  await llegar("543210987654321");
+  await cambiar("candidatos", candidatoId, { estado: "calificado" });
+  assert.deepEqual(nombres(), ["Lead", "LeadCalificado"]);
+  assert.equal(evento().user_data.lead_id, 543210987654321);
+});
+
+test("demo de la portada: llega con su anuncio, manda un Lead una sola vez y no cuenta como «caliente»", async () => {
+  const { procesarBandeja } = await import("../servidor/ingesta");
+  const db = await m.bd();
+  const n = tel();
+  const datos = { telefono_digitos: n, nombre: "Sara Lozano", correo: "sara@prueba.example", empresa: "Constructora Uno", origen: { pagina: "/", ref: "l.facebook.com", utm_source: "facebook", utm_campaign: "demos", fbclid: "IwDEMO", event_id: "ev-demo-1", agente: "Mozilla/5.0" } };
+  const u = { id: "u-meta-a", empresaId: A } as never;
+  const procesar = async (origenId: string) => {
+    await db.insert(m.e.bandejaLeads).values({ empresaId: A, origen: "demo", origenId, datos });
+    await m.conEmpresa(A, () => procesarBandeja(u));
+  };
+  await procesar("d1");
+  assert.deepEqual(nombres(), ["Lead"]);
+  assert.equal(evento().event_id, "ev-demo-1");
+  assert.equal(evento().action_source, "website");
+  assert.match(String(evento().user_data.fbc), /^fb\.1\.\d+\.IwDEMO$/, "sin la cookie, se arma con el clic");
+  await procesar("d2");
+  assert.equal(llamadas.length, 1);
+  const [l] = await db.select().from(m.e.leadsMachea).where(m.drizzle.eq(m.e.leadsMachea.telefonoDigitos, n));
+  const toques = await db.select().from(m.e.toquesLead).where(m.drizzle.and(m.drizzle.eq(m.e.toquesLead.candidatoId, l!.candidatoId), m.drizzle.eq(m.e.toquesLead.entrada, "demo")));
+  assert.equal(toques.length, 1);
+});
+
+test("salud: cuenta por evento, qué datos lleva cada lead y la nota de Meta sin poner el token en la dirección", async () => {
+  metaResponde = { status: 500, cuerpo: { error: { code: 2, message: "x" } } };
+  await leadNuevo("Falla Uno");
+  const { saludDeMeta, calidadSegunMeta } = await import("./salud");
+  const s = await saludDeMeta(A);
+  const lead = s.eventos.find((e) => e.evento === "Lead")!;
+  assert.ok(lead.ok > 3 && lead.enCola >= 1);
+  assert.ok(s.datos!.leads > 3 && s.datos!.telefono === 100 && s.datos!.anuncio > 0 && s.datos!.anuncio < 100);
+  assert.deepEqual(await saludDeMeta(B), { eventos: [], datos: null });
+  // Reintentar solo lo de una empresa.
+  metaResponde = { status: 200, cuerpo: { events_received: 1 } };
+  const luego = new Date(Date.now() + 3_600_000);
+  assert.deepEqual(await m.eventos.reintentarPendientes({ empresaId: B, ahora: luego }), { enviados: 0, fallidos: 0 });
+  assert.ok((await m.eventos.reintentarPendientes({ empresaId: A, ahora: luego })).enviados >= 1);
+
+  let url = "";
+  const nota = await calidadSegunMeta(A, async (u) => ((url = u), { json: async () => ({ web: [{ event_name: "Lead", event_match_quality: { composite_score: 7.2 } }, { event_name: "PageView" }] }) }));
+  assert.deepEqual(nota, { ok: true, eventos: [{ evento: "Lead", nota: 7.2 }, { evento: "PageView", nota: null }] });
+  assert.ok(url.includes(`dataset_id=${PIXEL}`) && !url.includes(TOKEN));
+  assert.equal((await calidadSegunMeta(A, async () => ({ json: async () => ({ error: { code: 190 } }) }))).ok, false);
+});
+
+test("elegir o crear el píxel con Facebook: solo de la lista de la persona, y el permiso se borra al terminar", async () => {
+  Object.assign(process.env, { META_APP_ID: "1", META_APP_SECRET: "s", META_PIXEL_CONFIG_ID: "9" });
+  const antes = globalThis.fetch;
+  globalThis.fetch = (async (u: unknown) => {
+    assert.match(String(u), /\/me\/adaccounts\?/);
+    return Response.json({ data: [{ id: "act_123456", name: "Aurora Ads", adspixels: { data: [{ id: "7777777777777777", name: "Web" }] } }, { id: "act_999999", name: "Sin píxel" }] });
+  }) as typeof fetch;
+  try {
+    const cuentas = await import("./cuentas");
+    const base = { cuentaId: "act_123456", pixelId: "7777777777777777", nombre: "Píxel de Aurora", confirma: YO };
+    assert.equal(await cuentas.cuentasParaElegir(B), null);
+    assert.equal((await cuentas.conectarElegido(B, base)).ok, false, "sin haber entrado con Facebook");
+    await cuentas.guardarPermisoDeCuentas(B, TOKEN);
+    assert.equal((await cuentas.cuentasParaElegir(B))!.cuentas.length, 2);
+    assert.equal((await cuentas.conectarElegido(B, { ...base, confirma: null })).ok, false);
+    assert.equal((await cuentas.conectarElegido(B, { ...base, pixelId: "8888888888888888" })).ok, false, "un píxel ajeno");
+    assert.deepEqual(await cuentas.conectarElegido(B, base), { ok: true });
+    assert.equal(await m.conexion.pixelPublico(B), "7777777777777777");
+    assert.equal(await cuentas.cuentasParaElegir(B), null, "el permiso ya no está guardado");
+    await cuentas.guardarPermisoDeCuentas(B, TOKEN);
+    let creado = "";
+    const r = await cuentas.conectarElegido(B, { ...base, cuentaId: "act_999999", pixelId: null }, async (u, i) => ((creado = `${u} ${i.body}`), { ok: true, status: 200, json: async () => ({ id: "6666666666666666" }) }));
+    assert.deepEqual(r, { ok: true });
+    assert.ok(creado.includes("/act_999999/adspixels") && creado.includes("Píxel de Aurora"));
+    assert.equal(await m.conexion.pixelPublico(B), "6666666666666666");
+  } finally {
+    globalThis.fetch = antes;
+    for (const k of ["META_APP_ID", "META_APP_SECRET", "META_PIXEL_CONFIG_ID"]) delete process.env[k];
+  }
 });

@@ -191,8 +191,7 @@ async function guardar(empresaId: string, pagina: string, leadgenId: string, l: 
     const { candidatoId, nuevo } = await guardarLead(empresaId, envio, fuente, {
       entrada: "facebook",
       llegada: `Llenó un formulario de Facebook de «${pagina}».`,
-      // Meta ya contó este lead al llenarse el formulario; lo que falta contarle es qué pasó después, y para eso va el lead_id.
-      sinMeta: true,
+      // También se le avisa a Meta que el lead entró, con su lead_id: es el primer escalón con el que mide a los que sí avanzan.
       atribucion: limpiarAtribucion({ lead_id: leadgenId, ad_id: a?.id, ad_name: a?.nombre, adset_id: a?.conjuntoId, adset_name: a?.conjunto, campaign_id: a?.campanaId, campaign_name: a?.campana, utm_source: a ? undefined : "facebook" }),
     });
     const db = await bd();

@@ -6,8 +6,7 @@ import { leerAlta } from "@/crm/alta/pasos";
 import { TarjetaContrato } from "@/crm/contrato/ui/tarjeta";
 import { faltaBusinessManager } from "@/crm/onboarding/datos";
 import { PuestaEnMarcha } from "@/crm/alta/puesta-en-marcha";
-import { conexionVisible, ultimosEnvios } from "@/crm/meta/conexion";
-import { ConexionMeta } from "@/crm/meta/ui/conexion-meta";
+import { conexionVisible } from "@/crm/meta/conexion";
 import { monedas } from "@/crm/opciones";
 import { PERFILES } from "@/crm/perfiles";
 import { consumoDeCreditos } from "@/crm/creditos/datos";
@@ -28,7 +27,7 @@ export default async function Configuracion() {
   const alta = leerAlta(config.onboarding);
   const consumo = admin ? await consumoDeCreditos() : null;
   // Meta (píxel y API de conversiones): solo el dueño de la cuenta lo ve y lo cambia.
-  const [conexionMeta, enviosMeta] = admin ? await Promise.all([conexionVisible(usuario.empresaId), ultimosEnvios(usuario.empresaId)]) : [null, []];
+  const conexionMeta = admin ? await conexionVisible(usuario.empresaId) : null;
 
   const secciones = [
     ["empresa", "Empresa"],
@@ -80,11 +79,14 @@ export default async function Configuracion() {
         </Tarjeta></div>
         {admin ? (
           <div id="meta" className="scroll-mt-4"><Tarjeta titulo="Meta: píxel y API de conversiones" icono={<IconoMarca marca="meta" className="size-5" />}>
-            <ConexionMeta
-              conexion={conexionMeta ? { ...conexionMeta, ultimoEnvioEn: conexionMeta.ultimoEnvioEn?.toISOString() ?? null } : null}
-              envios={enviosMeta.map((e) => ({ ...e, creadoEn: e.creadoEn.toISOString() }))}
-              slug={config.catalogoSlug ?? null}
-            />
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <p className="text-sm text-slate-600">
+                {conexionMeta ? `Píxel ${conexionMeta.pixelId} ${conexionMeta.activo ? "encendido" : "apagado"}.` : "Conecta tu píxel y tus anuncios aprenden quién agenda y quién compra."}
+              </p>
+              <EnlaceBoton href="/canales/meta" icono="Settings">
+                {conexionMeta ? "Ver píxel y eventos" : "Conectar Meta"}
+              </EnlaceBoton>
+            </div>
           </Tarjeta></div>
         ) : null}
         {consumo ? (

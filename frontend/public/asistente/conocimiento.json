@@ -1,6 +1,6 @@
 {
   "nombre": "Machi",
-  "contacto": {"whatsapp": "", "mensaje": "Hola, vengo de la página de Machea y tengo una pregunta.", "correo": "direccion@machea.co"},
+  "contacto": {"whatsapp": "573123606173", "mensaje": "Hola, vengo de la página de Machea y tengo una pregunta.", "correo": "direccion@machea.co"},
   "saludo": "¡Hola! Soy Machi. Pregúntame lo que quieras sobre Machea.",
   "globo": "¡Hola! Soy Machi. ¿Te ayudo con algo?",
   "globos": {"/precios.html": "¿Dudas con los planes? Te digo cuál te sirve.", "/webinar/": "¿Dudas sobre el webinar? Pregúntame."},

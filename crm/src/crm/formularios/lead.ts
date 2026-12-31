@@ -54,6 +54,8 @@ export async function guardarLead(empresaId: string, envio: EnvioValido, fuente:
   if (candidatoId) {
     await registrarToque(empresaId, candidatoId, o);
     const actual = await repo.obtener("candidatos", candidatoId);
+    // Volvió por otro anuncio: lo que pase de aquí en adelante le cuenta a ese.
+    if (o.atribucion && (o.atribucion.lead_id || o.atribucion.fbc || o.atribucion.fbclid)) await guardarAtribucion(empresaId, candidatoId, o.atribucion);
     await repo.actualizar(
       "candidatos",
       candidatoId,

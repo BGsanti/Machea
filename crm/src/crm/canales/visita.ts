@@ -30,6 +30,16 @@ export const JS_VISITA = `(function (w, d) {
     return s;
   }
   function id() { try { if (w.crypto && w.crypto.randomUUID) return w.crypto.randomUUID(); } catch (e) {} return "m" + Date.now().toString(36) + Math.random().toString(36).slice(2, 10); }
+  /* Un toque en un enlace de WhatsApp o de teléfono es «Contact». Solo con el píxel que puso Machea: si el sitio ya tenía el suyo, puede estar contándolos. */
+  function contactos(p) {
+    var ultimo = 0;
+    d.addEventListener("click", function (e) {
+      var a = e.target && e.target.closest ? e.target.closest("a[href]") : null, h = a ? a.getAttribute("href") : "";
+      if (!/^(tel:|whatsapp:|https?:\\/\\/(wa\\.me|(api|web)\\.whatsapp\\.com)\\/)/i.test(h) || Date.now() - ultimo < 3000) return;
+      ultimo = Date.now();
+      try { w.fbq("trackSingle", p, "Contact"); } catch (x) {}
+    }, true);
+  }
   function pixel(p) {
     if (!/^\\d{10,20}$/.test(p || "")) return;
     try {
@@ -38,12 +48,14 @@ export const JS_VISITA = `(function (w, d) {
       }
       var ya = false;
       try { var ps = (w.fbq.getState && w.fbq.getState().pixels) || []; for (var i = 0; i < ps.length; i++) if (String(ps[i].id) === p) ya = true; } catch (e) {}
-      if (!ya && !(memoria.pixeles || {})[p]) { (memoria.pixeles = memoria.pixeles || {})[p] = 1; w.fbq("init", p); w.fbq("trackSingle", p, "PageView"); }
+      if (!ya && !(memoria.pixeles || {})[p]) { (memoria.pixeles = memoria.pixeles || {})[p] = 1; w.fbq("init", p); w.fbq("trackSingle", p, "PageView"); contactos(p); }
     } catch (e) {}
   }
+  /* Qué proyecto miró: sirve para volver a mostrarle el anuncio de ese mismo proyecto. */
+  function vio(p, id, nombre) { if (p && w.fbq) { try { w.fbq("trackSingle", p, "ViewContent", { content_ids: [id], content_name: nombre, content_type: "product" }); } catch (e) {} } }
   /* El mismo id va en el aviso del servidor: Meta los une y cuenta UN solo Lead. */
   function lead(p, evento) { if (p && w.fbq) { try { w.fbq("trackSingle", p, "Lead", {}, { eventID: evento }); } catch (e) {} } }
-  w.MacheaVisita = { leer: leer, id: id, pixel: pixel, lead: lead };
+  w.MacheaVisita = { leer: leer, id: id, pixel: pixel, vio: vio, lead: lead };
 })(window, document);
 `;
 
@@ -51,5 +63,6 @@ export interface MacheaVisita {
   leer(clave: string): Atribucion;
   id(): string;
   pixel(pixelId: string | null): void;
+  vio(pixelId: string | null, id: string, nombre: string): void;
   lead(pixelId: string | null, eventoId: string): void;
 }

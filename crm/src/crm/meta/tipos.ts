@@ -31,7 +31,3 @@ export function limpiarAtribucion(crudo: unknown): Atribucion {
   }
   return salida;
 }
-
-/** Los eventos que el CRM le manda a Meta (los dos primeros son estándar; los otros dos, personalizados). */
-export const EVENTOS_META = ["Lead", "LeadCalificado", "LeadCaliente", "Schedule", "Purchase"] as const;
-export type NombreEvento = (typeof EVENTOS_META)[number];
