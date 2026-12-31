@@ -26,7 +26,7 @@
   --color-slate-100: #f6f3ee;
   --color-slate-200: #e7e3dc;
   --color-slate-300: #d6d0c5;
-  --color-slate-400: #73716d;
+  --color-slate-400: #6f6d69;
   --color-slate-500: #65635f;
   --color-slate-600: #575551;
   --color-slate-700: #3b3a37;
@@ -630,7 +630,7 @@ html[data-marco] [data-cromo] {
   color-scheme: light;
   --color-slate-200: #e7e3dc;
   --color-slate-300: #d6d0c5;
-  --color-slate-400: #73716d;
+  --color-slate-400: #6f6d69;
   --color-slate-600: #575551;
   --color-slate-700: #3b3a37;
   --color-slate-900: #131312;
