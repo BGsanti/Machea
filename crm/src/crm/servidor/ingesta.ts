@@ -404,7 +404,8 @@ async function procesarProspecto(empresaId: string, usuario: Usuario, d: Datos) 
     sitioWeb: aTexto(d.sitio, 300),
     estado: ESTADO_PROSPECTO[String(d.estado ?? "nuevo")] ?? "nuevo",
     valoracion: score ? (VALORACION_SCORE[score] ?? null) : null,
-    origen: ORIGEN_PROSPECTO[String(d.origen ?? "lista_frio")] ?? "camila",
+    // Quien escribió primero al WhatsApp de Machea entra como «manual» con esta marca (backend/api/texto.py).
+    origen: calificacion.canal_entrada === "whatsapp" && d.origen === "manual" ? "whatsapp" : (ORIGEN_PROSPECTO[String(d.origen ?? "lista_frio")] ?? "camila"),
     interes: aTexto(calificacion.dolor_principal, 200) ?? aTexto(calificacion.interes, 200),
     descripcion: [aTexto(d.notas, 1500), score ? `Puntaje de Camila: ${score}${d.puntos !== undefined ? ` (${String(d.puntos)}/100)` : ""}.` : null].filter(Boolean).join("\n\n") || null,
     respuestas: respuestasDe(Object.entries(ETIQUETAS_CALIFICACION).map(([k, etiqueta]) => [k, etiqueta, calificacion[k]] as [string, string, unknown])),

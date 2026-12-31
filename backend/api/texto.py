@@ -88,8 +88,9 @@ def interpretar(body: Any, agente: str) -> Optional[Dict[str, Any]]:
     variables: Dict[str, Any] = {}
     for capa in capas:
         variables.update(_dict(capa.get("variable_snapshots") or capa.get("variables")))
-    telefono_crudo = _primero(variables, *capas, claves=("telefono", "phone_number", "phone", "contact_phone"))
-    telefono = captacion.e164_co(str(telefono_crudo)) if telefono_crudo else None
+    # El primero que sirva: `telefono` puede venir a medias, y `phone_number` trae un código («CO.148…») si WhatsApp oculta el número.
+    crudos = [d.get(c) for c in ("telefono", "phone_number", "phone", "contact_phone") for d in (variables, *capas)]
+    telefono = next((t for t in (captacion.e164_co(str(x)) for x in crudos if x) if t), None)
     return {
         "agente": agente,
         "conversation_id": str(conversacion)[:120],
@@ -98,6 +99,7 @@ def interpretar(body: Any, agente: str) -> Optional[Dict[str, Any]]:
         "exito": _bool(_primero(*capas, claves=("success",))),
         "puntaje": _num(_primero(*capas, claves=("success_score",))),
         "motivo": str(_primero(*capas, claves=("success_reason",)) or "")[:500] or None,
+        "cierre": str(_primero(*capas, claves=("close_reason",)) or "")[:60] or None,
         "variables": {str(k)[:60]: (v if isinstance(v, (bool, int, float)) else str(v)[:500])
                       for k, v in variables.items() if v not in (None, "")},
     }
@@ -117,18 +119,50 @@ def guardar(registro: Dict[str, Any]) -> None:
 _ESTADOS_QUE_AVANZAN = ("nuevo", "en_cola", "llamando", "contactado", "sin_respuesta", "calificado")
 
 
+def _misma_hora(a: Any, b: Any) -> bool:
+    """La base devuelve las horas en UTC y aquí van en hora de Colombia: se comparan como instantes, no como texto."""
+    if not a or not b:
+        return (a or None) == (b or None)
+    try:
+        return datetime.fromisoformat(str(a).replace("Z", "+00:00")) == datetime.fromisoformat(str(b).replace("Z", "+00:00"))
+    except (ValueError, TypeError):
+        return a == b
+
+
+def _prospecto_nuevo(registro: Dict[str, Any], v: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+    """Quien escribe primero al WhatsApp de Machea no está en la lista de Camila. Si es una inmobiliaria o constructora (o dejó
+    una demo acordada) se crea, para que llegue al CRM. Lo demás (curiosos, compradores de vivienda) no se guarda."""
+    tipo = str(v.get("tipo_empresa") or "").lower()
+    if tipo not in ("inmobiliaria", "constructora") and not (_bool(v.get("demo_agendada")) is True and tipo != "otro"):
+        return None
+    nombre, empresa = str(v.get("nombre_contacto") or "").strip()[:120], str(v.get("empresa") or "").strip()[:200]
+    fila = {"telefono": captacion._digitos(registro["telefono"]), "origen": "manual", "estado": "contactado",
+            "empresa": empresa if len(empresa) > 1 else (f"{nombre} (WhatsApp)" if nombre else "Escribió por WhatsApp"),
+            "calificacion": {"canal_entrada": "whatsapp"},
+            "notas": "\n".join(t for t in ("Escribió al WhatsApp de Machea.", str(v.get("resumen") or "").strip()[:900]) if t)}
+    return captacion.almacen().crear_o_traer(fila)[0]
+
+
 def aplicar_a_prospecto(registro: Dict[str, Any]) -> Optional[str]:
     """Lo que se habló por WhatsApp con Camila Texto pasa al prospecto (y de ahí al CRM de Machea).
 
-    Solo para `agente=camila` y solo si la conversación trae el teléfono de un prospecto que ya existe. Devuelve lo que
-    hizo («no_contactar», «demo_agendada», «calificado», «no_interesado») o None si no hizo nada."""
+    Solo para `agente=camila` y solo si la conversación trae un teléfono colombiano. Si ese teléfono no era un prospecto y es de
+    una empresa del sector, lo crea. Devuelve lo que hizo («no_contactar», «demo_agendada», «calificado», «no_interesado») o None
+    si no hizo nada."""
     if registro.get("agente") != "camila" or not registro.get("telefono"):
         return None
     a = captacion.almacen()
-    p = a.por_telefono(captacion._digitos(registro["telefono"]))
-    if p is None:
+    if "unanswered" in (registro.get("cierre"), registro.get("motivo")):       # plantilla sin respuesta: nadie dijo nada
         return None
     v = registro.get("variables") or {}
+    p = a.por_telefono(captacion._digitos(registro["telefono"]))
+    if p is None and _bool(v.get("no_contactar")) is True:                     # pidió la baja sin ser prospecto: igual se respeta
+        exclusiones.excluir(registro["telefono"], "whatsapp", "no_contactar")
+        return "no_contactar"
+    if p is None:
+        p = _prospecto_nuevo(registro, v)
+    if p is None:
+        return None
     calif = {**(p.get("calificacion") or {})}
     for k in ("leads_mes", "crm_actual", "fuente_leads"):
         if v.get(k) not in (None, ""):
@@ -161,10 +195,11 @@ def aplicar_a_prospecto(registro: Dict[str, Any]) -> Optional[str]:
         if demo:
             cambios.update(estado="demo_agendada", score=letra, puntos=puntos)
             inicio = captacion._inicio_cita(v.get("fecha_hora_demo"))
-            if not any(c.get("prospecto_id") == p["id"] and c.get("inicio") == inicio and c.get("tipo") == "demo" for c in a.listar_citas()):
+            if not any(c.get("prospecto_id") == p["id"] and _misma_hora(c.get("inicio"), inicio) and c.get("tipo") == "demo" for c in a.listar_citas()):
                 a.crear_cita({"prospecto_id": p["id"], "tipo": "demo", "inicio": inicio,
                               "texto_acordado": str(v.get("fecha_hora_demo") or "")[:160] or None,
-                              "canal": "whatsapp", "estado": "confirmada", "origen": "agente_camila"})
+                              "canal": "whatsapp", "estado": "confirmada", "origen": "agente_camila",
+                              "notas": str(v.get("resumen") or "")[:500] or None})
             resultado = "demo_agendada"
             if inicio and seguimiento.b2b_activo():          # la cita se agendó (o se cambió) por WhatsApp: recordatorios nuevos
                 wa = {**(calif.get("whatsapp") or {})}

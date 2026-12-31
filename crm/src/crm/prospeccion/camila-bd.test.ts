@@ -127,6 +127,17 @@ test("agendó demo con Camila: pasa a Leads una sola vez, con su dueño y la cit
   assert.equal(await m.cola.encolar(db, A, p, "2027-01-20"), "ya_hablo");
 });
 
+test("quien escribe primero al WhatsApp de Machea entra a Leads con su origen y su demo en la agenda", { timeout: 30_000 }, async () => {
+  await filas(`insert into public.prospectos (telefono, empresa, origen, estado, notas, calificacion) values ('3105550109', 'Por WhatsApp', 'manual', 'contactado', 'Escribió al WhatsApp de Machea.', '{"canal_entrada":"whatsapp"}')`);
+  await filas("update public.prospectos set estado = 'demo_agendada', contacto_nombre = 'Ana', score = 'A', puntos = 80 where telefono = '3105550109'");
+  await filas("insert into public.citas (prospecto_id, tipo, inicio, canal, notas) select id, 'demo', '2027-01-05T15:00:00-05:00', 'whatsapp', 'Quiere ver la demo.' from public.prospectos where telefono = '3105550109'");
+  await bandeja();
+  const leads = await db.select().from(m.e.candidatos).where(m.o.eq(m.e.candidatos.compania, "Por WhatsApp"));
+  assert.deepEqual(leads.map((l) => [l.origen, l.nombre, l.estado, l.valoracion]), [["whatsapp", "Ana", "calificado", "caliente"]]);
+  const citas = await db.select().from(m.e.eventos).where(m.o.eq(m.e.eventos.quienId, leads[0]!.id));
+  assert.deepEqual(citas.map((c) => [c.asunto, c.inicio?.toISOString()]), [["Demo – Por WhatsApp", "2027-01-05T20:00:00.000Z"]]);
+});
+
 test("no le interesa y no contactar cierran la empresa sin crear leads", { timeout: 30_000 }, async () => {
   for (const [nombre, tel, estado, analisis] of [["Sin interés", "3105550106", "no_interesado", { interes: "bajo" }], ["Bloquea", "3105550107", "no_contactar", { no_contactar: true }]] as const) {
     const p = await crear(nombre, tel, { estado: "en_secuencia", paso: 3, proximoEn: "2027-01-05", conCamilaEn: new Date() });

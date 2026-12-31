@@ -58,6 +58,7 @@ export const origenesCandidato: Opcion[] = [
   { valor: "formulario_empresa", etiqueta: "Formulario de la empresa" },
   { valor: "camila", etiqueta: "Llamada de Camila" },
   { valor: "demo_web", etiqueta: "Pidió una demo en la web" },
+  { valor: "whatsapp", etiqueta: "Escribió por WhatsApp" },
   { valor: "proyecto_machea", etiqueta: "Tu proyecto en Machea" },
   { valor: "otro", etiqueta: "Otro" },
 ];

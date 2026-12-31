@@ -107,6 +107,8 @@ export function claveDeOrigen(origen: unknown): { clave: string; motivo: string 
   switch (origen) {
     case "camila":
       return { clave: "llamada", motivo: "Lo llamó Camila." };
+    case "whatsapp":
+      return { clave: "whatsapp", motivo: "Escribió al WhatsApp de Machea." };
     case "referencia_empleado":
     case "referencia_externa":
     case "boca_a_boca":

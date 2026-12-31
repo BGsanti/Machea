@@ -433,11 +433,48 @@ def _bool(v: Any) -> Optional[bool]:
     return None
 
 
-def _inicio_cita(texto: Any) -> Optional[str]:
-    """'2026-10-21 16:00' (hora de Colombia) -> ISO con zona, o None si no es una hora exacta."""
+_MESES_NUM = {m: i for i, m in enumerate(("enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre",
+                                         "octubre", "noviembre", "diciembre"), 1)}
+_DIAS_NUM = {d: i for i, d in enumerate(("lunes", "martes", "miercoles", "jueves", "viernes", "sabado", "domingo"))}
+_HORA = re.compile(r"\b(\d{1,2})(?::(\d{2}))?\s*(a\.?\s*m\b|p\.?\s*m\b|m\b|de la manana|de la tarde|de la noche)")
+
+
+def _inicio_en_palabras(texto: str, ahora: datetime) -> Optional[str]:
+    """'martes 5 de enero de 2027, 3:00 p. m.' -> ISO con zona. Es como lo escribe el agente de texto. Ante cualquier duda (dos
+    horas, un día de la semana que no es el de esa fecha, sin a. m. ni p. m.) devuelve None: queda como «por coordinar»."""
+    t = _sin_tildes(texto)
+    fechas = re.findall(r"\b(\d{1,2})\s+de\s+(" + "|".join(_MESES_NUM) + r")\b(?:\s+del?\s+(\d{4}))?", t)
+    horas = _HORA.findall(t)
+    if len(fechas) != 1 or len(horas) != 1:
+        return None
+    dia, mes, anio = int(fechas[0][0]), _MESES_NUM[fechas[0][1]], fechas[0][2]
+    h, minuto, momento = int(horas[0][0]), int(horas[0][1] or 0), horas[0][2].replace(".", "").replace(" ", "")
+    if not 1 <= h <= 12:
+        return None
+    if momento == "m":                                  # «12:00 m.» es mediodía; con otra hora no se entiende
+        if h != 12:
+            return None
+    elif momento in ("am", "delamanana"):
+        h %= 12
+    else:
+        h = h % 12 + 12
+    try:
+        inicio = datetime(int(anio) if anio else ahora.year, mes, dia, h, minuto, tzinfo=TZ)
+        if not anio and inicio.date() < ahora.astimezone(TZ).date():
+            inicio = inicio.replace(year=inicio.year + 1)
+    except ValueError:
+        return None
+    nombrados = {n for d, n in _DIAS_NUM.items() if re.search(rf"\b{d}\b", t)}
+    if nombrados and nombrados != {inicio.weekday()}:
+        return None
+    return inicio.isoformat()
+
+
+def _inicio_cita(texto: Any, ahora: Optional[datetime] = None) -> Optional[str]:
+    """'2026-10-21 16:00' o 'miércoles 21 de octubre, 4:00 p. m.' (hora de Colombia) -> ISO con zona, o None si no es una hora exacta."""
     m = re.match(r"^\s*(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})", str(texto or ""))
     if not m:
-        return None
+        return _inicio_en_palabras(str(texto or ""), ahora or datetime.now(TZ))
     try:
         return datetime(*[int(x) for x in m.groups()], tzinfo=TZ).isoformat()
     except ValueError:
