@@ -11,7 +11,7 @@ export const AGENTES: HerramientaMachi[] = [
   definir({
     nombre: "preparar_agente",
     titulo: "Preparar un agente",
-    descripcion: "Escribe el encargo completo de un agente de voz o de WhatsApp (a quién le habla, saludo, preguntas, qué hace según la respuesta) para mandárselo al equipo de Machea. NO crea el agente. Antes de usarla pregunta, todo en un solo mensaje, lo que falte: para qué es, a quién le habla, qué tiene que averiguar y qué hace si le interesa.",
+    descripcion: "Escribe el encargo de un agente de voz o WhatsApp para el equipo de Machea. NO lo crea. Solo si la persona quiere el encargo; saludo, tono y preguntas los propones tú. Si no se sabe para qué es, pregunta solo eso.",
     entrada: z.object({
       nombre: corto(60).describe("Cómo se llama el agente."),
       tipo: z.enum(["voz", "whatsapp"]),

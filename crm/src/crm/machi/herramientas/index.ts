@@ -56,10 +56,10 @@ export function parametrosDe(h: HerramientaMachi): unknown {
     if (Array.isArray(v)) return v.map(pasar);
     if (!v || typeof v !== "object") return v;
     const o = v as Record<string, unknown>;
-    if (o.format === "uuid") return { type: "string", description: typeof o.description === "string" && o.description.includes("ficha") ? o.description : "La ficha del lead, por ejemplo L1." };
-    if (o.format === "email") return { type: "string", description: "La ficha del correo, por ejemplo C1." };
-    // Los topes de largo los revisa el CRM: aquí solo gastarían fichas.
-    return Object.fromEntries(Object.entries(o).filter(([k]) => !["$schema", "additionalProperties", "minLength", "maxLength", "pattern"].includes(k)).map(([k, x]) => [k, pasar(x)]));
+    if (o.format === "uuid") return { type: "string", description: typeof o.description === "string" && o.description.includes("ficha") ? o.description : "Ficha, como L1." };
+    if (o.format === "email") return { type: "string", description: "Ficha, como C1." };
+    // Los topes los revisa el CRM: aquí solo gastarían fichas.
+    return Object.fromEntries(Object.entries(o).filter(([k]) => !["$schema", "additionalProperties", "minLength", "maxLength", "pattern", "minimum", "maximum", "minItems", "maxItems", "default"].includes(k)).map(([k, x]) => [k, pasar(x)]));
   };
   return pasar(z.toJSONSchema(h.entrada, { io: "input", unrepresentable: "any" }));
 }

@@ -31,6 +31,8 @@ const FRASES: [RegExp, AtajoId][] = [
 /** «¿Puede el agente llamar a mis contactos?», «¿y las llamadas con el agente?». No «hazme un agente que llame…». */
 const AGENTE = /\b(agentes?|robot|bot|ia|inteligencia artificial)\b/;
 const PREGUNTA_AGENTE = /^((el|tu|un|mi) )?((agente|robot|bot|ia)( de voz)? )?(puede|puedes|podria|se puede|es posible|podemos|puedo|que pasa con las llamadas|las llamadas)\b/;
+/** «Me gustaría que el robot les marcara a…» también es preguntar si se puede. */
+const QUIERE_AGENTE = /^(me gustaria|quisiera|quiero|necesito) que (el|la|un|mi) (agente|robot|bot|ia)( de voz)? (los |las |les |me |lo |la |le )?(llam|marc)\w*/;
 const LLAMAR_AQUI = /^((necesito|quiero) llamar .{0,30})?(se puede|puedo|puedes)( hacer)?( llamar)?( .{0,30})? ?(desde )?(aqui|aca|el crm)$/;
 
 export async function respuestaDirecta(pregunta: string, u: Usuario, boveda: Boveda): Promise<Respuesta | null> {
@@ -39,7 +41,7 @@ export async function respuestaDirecta(pregunta: string, u: Usuario, boveda: Bov
   if (/^(gracias|muchas gracias|mil gracias|listo gracias)$/.test(t)) return { texto: "Con gusto. Aquí estoy si necesitas algo más.", boveda };
   const id = FRASES.find(([e]) => e.test(t))?.[1];
   if (id) return responderAtajo(id, u, boveda);
-  if (t.length <= 90 && AGENTE.test(t) && /\bllam\w*/.test(t) && PREGUNTA_AGENTE.test(t)) {
+  if (t.length <= 90 && AGENTE.test(t) && ((/\bllam\w*/.test(t) && PREGUNTA_AGENTE.test(t)) || QUIERE_AGENTE.test(t))) {
     const r = await responderAtajo("nuevos", u, boveda);
     return { ...r, texto: `${temaDe("agentes").texto}\n\n${r.vista ? "Por ahora te dejé en fila a tus leads nuevos, por si quieres empezar." : "¿Te ayudo a escribir el encargo? Dime para qué es el agente."}` };
   }

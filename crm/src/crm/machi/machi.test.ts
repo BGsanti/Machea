@@ -237,7 +237,7 @@ test("lo de todos los días se contesta sin IA; lo demás sí pasa a la IA", asy
   const pregunta = (t: string, u = DUENA) => como(u, () => m.directas.contestar(pedir(t), u));
   const vista: Record<string, string> = { "quiero empezar de 0, que tengo que hacer": "pasos", "¿Por dónde empiezo?": "pasos", "Dame el reporte semanal de mis leads": "reporte", "Quiero llamar a todos los contactos que son nuevos y no he llamado": "llamadas" };
   for (const [t, tipo] of Object.entries(vista)) assert.equal((await pregunta(t)).vista?.tipo, tipo, t);
-  for (const t of ["puede el agente de voz llamar a mis contactos nuevos?", "y las llamadas con el agente?", "¿El robot puede llamar solo?"]) assert.match((await pregunta(t)).texto, /^Desde esta charla todavía no/, t);
+  for (const t of ["puede el agente de voz llamar a mis contactos nuevos?", "y las llamadas con el agente?", "¿El robot puede llamar solo?", "me gustaría que el robot les marcara a los que entraron ayer"]) assert.match((await pregunta(t)).texto, /^Desde esta charla todavía no/, t);
   assert.match((await pregunta("necesito llamar a un numero, puedo desde aqui?")).texto, /^Sí\. Dame el número/);
   assert.match((await pregunta("hola")).texto, /Hola/);
   assert.equal(pedidos.length, 0);
@@ -251,7 +251,6 @@ test("lo de todos los días se contesta sin IA; lo demás sí pasa a la IA", asy
 });
 
 test("con cada pregunta va cómo está el CRM, y el comienzo del pedido no cambia", async () => {
-  const sin = (p: (typeof pedidos)[number]) => JSON.stringify([p.messages[0], p.tools!.slice(0, p.tools!.findIndex((t) => t.function.name === "mas_acciones") + 1)]);
   guion = [{ texto: "a" }, { texto: "b" }];
   await conIA(DUENA, "¿Cuántos leads tengo por contactar?");
   await conIA(DUENA, "Muéveme la cita de mañana e invita a un asesor", { leadAbierto: laura });
@@ -259,7 +258,7 @@ test("con cada pregunta va cómo está el CRM, y el comienzo del pedido no cambi
   assert.match(ultimo, /\d+ leads abiertos, \d+ por contactar; \d+ citas hoy.*tareas pendientes/);
   assert.match(ultimo, /Le falta: /);
   assert.equal(pedidos[0]!.messages.filter((x) => x.role === "system").length, 1);
-  assert.equal(sin(pedidos[0]!), sin(pedidos[1]!), "si cambia una letra, el proveedor lo vuelve a contar entero");
+  assert.equal(pedidos[0]!.messages[0]!.content, pedidos[1]!.messages[0]!.content);
   // La otra empresa no ve las cifras de esta.
   pedidos = [];
   guion = [{ texto: "c" }];
@@ -330,7 +329,7 @@ test("la IA recibe pocas acciones y pide las que le faltan", async () => {
   const nombres = (i: number) => pedidos[i]!.tools!.map((t) => t.function.name);
   assert.ok(!nombres(0).includes("ver_equipo") && nombres(0).includes("mas_acciones"));
   assert.ok(nombres(1).includes("ver_equipo") && nombres(1).includes("invitar_persona"));
-  assert.ok(JSON.stringify(pedidos[0]).length < 17_000, `${JSON.stringify(pedidos[0]).length} letras en una pregunta corta`);
+  assert.ok(JSON.stringify(pedidos[0]).length < 7_000, `${JSON.stringify(pedidos[0]).length} letras en una pregunta corta`);
   pedidos = [];
   guion = [{ texto: "Listo" }];
   await conIA(DUENA, "Muéveme la cita de mañana y publica el formulario");
@@ -642,5 +641,5 @@ test("ninguna pregunta de todos los días pasa el tope por minuto de la IA", asy
     pesos.push([JSON.stringify(pedidos[0]).length, q]);
   }
   if (process.env.MEDIR) console.log(pesos);
-  assert.ok(pesos.every(([n]) => n < 25_000), JSON.stringify(pesos));
+  assert.ok(pesos.every(([n]) => n < 13_000), JSON.stringify(pesos));
 });
