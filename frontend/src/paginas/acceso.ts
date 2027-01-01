@@ -18,6 +18,13 @@ import {
 } from './ui.ts';
 
 const RUTA_PRIVACIDAD = '/privacidad/';
+
+// Lo define /crm/api/visita.js: le avisa a Meta que se creó una cuenta, solo si la persona aceptó las cookies.
+declare global {
+  interface Window {
+    MacheaSitio?: { cuentaCreada(): void };
+  }
+}
 const p = proveedor();
 const params = new URLSearchParams(location.search);
 const volver = destinoSeguro(params.get('volver'));
@@ -230,6 +237,7 @@ function conectar(): void {
       try {
         const r = await ocupado(enviar, () => p.crearCuenta(datos));
         correoActual = r.correo;
+        window.MacheaSitio?.cuentaCreada();
         refrescarPrueba();
         ir('correo', { conservarCorreo: true });
       } catch (err) {
