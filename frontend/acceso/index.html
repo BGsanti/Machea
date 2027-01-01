@@ -18,5 +18,7 @@
 <div id="app"><p class="cargando">Cargando…</p></div>
 <noscript>Para entrar a Machea necesitas activar JavaScript en tu navegador.</noscript>
 <script type="module" src="/src/paginas/acceso.ts"></script>
+<!-- Avisa a Meta que se creó una cuenta, sin cargar su script en esta página. `async`: no frena el inicio de sesión. -->
+<script src="/crm/api/visita.js?sitio=machea" async></script>
 </body>
 </html>
